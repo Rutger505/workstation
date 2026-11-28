@@ -1,0 +1,2 @@
+# ydotool's own rule opens uinput to the input group, which would also let the user read every keyboard
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

@@ -2,6 +2,10 @@
 # Sourced by install.sh. Defines setup_repos and install_packages.
 
 setup_repos() {
+  # Steam and the lib32 libraries
+  if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+    sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+  fi
   if ! grep -q '^\[chaotic-aur\]' /etc/pacman.conf; then
     sudo pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com
     sudo pacman-key --lsign-key 3056513887B78AEB

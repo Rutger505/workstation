@@ -4,12 +4,17 @@
 # COPR repos, owner/project
 coprs=(
   sdegler/hyprland
+  sneexy/zen-browser
   scottames/ghostty
   brycensranch/gpu-screen-recorder-git
   mineiro/utility-belt
   seaweed/bluetui
   atim/starship
   lihaohong/yazi
+  lizardbyte/stable
+  zeno/scrcpy
+  sunwire/envycontrol
+  g3tchoo/prismlauncher
 )
 
 setup_repos() {
@@ -18,6 +23,9 @@ setup_repos() {
   sudo dnf install -y \
     "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
     "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
+  sudo dnf install -y https://download.onlyoffice.com/repo/centos/main/noarch/onlyoffice-repo.noarch.rpm
+  printf '[code]\nname=Visual Studio Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\nenabled=1\ngpgcheck=1\ngpgkey=https://packages.microsoft.com/keys/microsoft.asc\n' |
+    sudo tee /etc/yum.repos.d/vscode.repo >/dev/null
   for copr in "${coprs[@]}"; do
     sudo dnf copr enable -y "$copr"
   done
