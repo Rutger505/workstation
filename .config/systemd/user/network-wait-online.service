@@ -1,0 +1,11 @@
+# User units can't order after the system's network-online.target, so the user manager gets its own (network-online.target).
+# networkd's own OnlineState instead of systemd-networkd-wait-online, which also waits for links stuck configuring (DHCPv6 nobody answers).
+# partial: at least one link online, e.g. WiFi while the ethernet port is empty.
+[Unit]
+Description=Wait for the network to be online
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'until busctl get-property org.freedesktop.network1 /org/freedesktop/network1 org.freedesktop.network1.Manager OnlineState | grep -q -e online -e partial; do sleep 1; done'
+TimeoutStartSec=30

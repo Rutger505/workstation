@@ -1,0 +1,2 @@
+# kubectl ships versioned (kubernetes1.NN-client), the path picks the newest
+/usr/bin/kubectl

@@ -1,9 +1,13 @@
 #!/bin/bash
 
 # Stow links a whole directory when it doesn't exist yet, but some programs ignore symlinked
-# directories, like systemd with drop-in directories. These get created as real directories.
+# directories, like systemd with drop-in directories, and some write their state next to their config
+# (onedrive). These get created as real directories.
 real_dirs=(
+  .config/onedrive
+  .config/systemd/user/app-steam@autostart.service.d
   .config/systemd/user/hypridle.service.d
+  .config/systemd/user/onedrive.service.d
 )
 
 cd "$(dirname "$(realpath "$0")")/.." || exit 1

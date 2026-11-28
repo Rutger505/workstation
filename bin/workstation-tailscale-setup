@@ -1,0 +1,11 @@
+#!/bin/bash
+# Shared by the optional groups that need the tailnet (tailscale, ssh-server, sunshine, workstation-connect)
+set -euo pipefail
+
+sudo systemctl enable --now tailscaled.service
+# login instead of up: up refuses once other groups set non-default flags
+if ! tailscale status >/dev/null; then
+  sudo tailscale login
+fi
+# The groups' tailscale set calls run without sudo. Only sticks once logged in.
+sudo tailscale set --operator="$USER"
