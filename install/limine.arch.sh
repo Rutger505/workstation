@@ -23,7 +23,7 @@ if ! grep -Eq "^HOOKS=.*[( ]${hook}[ )]" /etc/mkinitcpio.conf; then
   sudo sed -i -E "/^HOOKS=/ s/([( ])filesystems([ )])/\1filesystems $hook\2/" /etc/mkinitcpio.conf
 fi
 
-# Laptop: resume from hibernate.sh's swapfile. /etc/default/limine is read after limine-entry-tool.d, so the args go here.
+# Laptop: resume from hibernate.arch.sh's swapfile. /etc/default/limine is read after limine-entry-tool.d, so the args go here.
 if [ -f /swap/swapfile ]; then
   resume="resume=UUID=$(findmnt -no UUID -T /swap/swapfile) resume_offset=$(sudo btrfs inspect-internal map-swapfile -r /swap/swapfile)"
   # suspend-then-hibernate needs an RTC wakeup from s2idle to hibernate on time

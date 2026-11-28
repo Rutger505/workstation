@@ -124,7 +124,7 @@ Each part tested in `test/vm`, committed + pushed on its own.
 5. Done (2026-11-27): hyprlock, hypridle, power menu, idle inhibit, laptop suspend-then-hibernate; see step 2. Tested in `arch` (laptop bits with the fake battery). VM snapshot `lock` (replaced by `tools`). Hardware only: real lid, backlight dim, resume from hibernate into the session (VM: image written and read back at the right offset, then KVM hangs restoring devices).
 6. Done (2026-11-27): mako, clipboard history, emoji picker, screenshots, recording, webcam photo, cheat sheet, iwd + bluez + TUIs; see step 2. Tested in `arch`. VM snapshot `tools`. Hardware only: recording (gsr refuses llvmpipe; stop/notify logic tested with a fake gsr), webcam capture (no camera in QEMU; no-camera notification tested, capture pipeline with ffmpeg `testsrc`), WiFi and bluetooth (no adapters: impala says "No adapter found", bluetui exits).
 7. Done (2026-11-28): Granite palette in `theme/colors`, `workstation-theme` renders `theme/templates/` for hyprland, waybar, mako, fuzzel, hyprlock, ghostty, btop; JetBrainsMonoNL Nerd Font, Adwaita cursor, GTK/Qt dark; see step 2. Tested in `arch` (incl. swapping the accent live). VM snapshot `theme` (replaced `hyprland`, `tools`).
-8. Fedora on paper: Fedora name or TODO for every package of 2-7. No Fedora test VM (Rutger: only has to be theoretically correct).
+8. Done (2026-11-28): Fedora on paper, see step 3. All Fedora lists install in a `fedora:latest` container (COPR sdegler/hyprland instead of solopasha, impala + bluetui from COPRs, ffmpeg swap, dnf5 snapper actions). `hibernate`/`network` scripts Arch-only until their Fedora TODOs. No Fedora VM (Rutger: only has to be theoretically correct).
 
 Not in the VM, Rutger on hardware: battery/charger, lid, hibernate, real webcam, screen recording, WiFi, bluetooth, real monitors, GPU performance.
 
@@ -161,13 +161,13 @@ Not in the VM, Rutger on hardware: battery/charger, lid, hibernate, real webcam,
   - `workstation-record`: slurp (`-o`: click an output for all of it) → gpu-screen-recorder in transient user unit `workstation-record` (KillSignal=SIGINT; the GSR replay also runs gpu-screen-recorder, so no pkill), desktop audio, `~/Videos`; `ExecStopPost` notifies saved/failed. TODO on hardware: a real recording; maybe a bar indicator while recording.
   - `workstation-webcam`: first `/sys/class/video4linux/*` with index 0, largest MJPEG size (else the camera's current mode), drops 10 frames, `~/Pictures/Webcam/<timestamp>.jpg`, `wl-copy -t image/jpeg`, imv. TODO on the laptop: size detection, exposure after 10 frames.
   - `workstation-cheatsheet`: `hyprctl -j binds` → `SUPER CTRL W   WiFi` in fuzzel.
-  - Network: iwd only authenticates (`EnableNetworkConfiguration` off, its default); systemd-networkd + resolved from the base install (archinstall's ISO network config: `20-ethernet/wlan/wwan.network`) do DHCP on every link. `install/network.sh` enables iwd + bluetooth. TUIs impala, bluetui, wiremix (bar clicks open the same).
+  - Network: iwd only authenticates (`EnableNetworkConfiguration` off, its default); systemd-networkd + resolved from the base install (archinstall's ISO network config: `20-ethernet/wlan/wwan.network`) do DHCP on every link. `install/network.arch.sh` enables iwd + bluetooth. TUIs impala, bluetui, wiremix (bar clicks open the same).
 - Done (part 5): lock and idle.
   - hyprlock (`.config/hypr/hyprlock.conf`), PAM `/etc/pam.d/hyprlock` from the package (includes `login`).
   - hypridle: one user unit on both machines; drop-in `hypridle.service.d/machine.conf` (real dir via `workstation-stow`: systemd ignores symlinked drop-in dirs) starts `hypridle-laptop.conf` (sources `hypridle.conf` + dim 270s, lock + suspend-then-hibernate 300s) on a laptop, else plain `hypridle.conf` (lock before sleep only, `inhibit_sleep = 3` waits for the lock; logs "No rules configured", harmless).
   - Idle inhibit: fullscreen window rule + `workstation-idle-toggle` (transient user unit `workstation-idle-inhibit` holding `systemd-inhibit --what=idle`, hypridle honors it; no-op on desktop), bar `custom/idle` (signal 8) only while on.
   - `workstation-power-menu`: Lock (`loginctl lock-session`), Suspend (laptop: suspend-then-hibernate), Reboot, Shutdown, Logout (`uwsm stop`).
-  - Laptop (`install/hibernate.sh`): logind lid → suspend-then-hibernate, `HibernateDelaySec=30min`, `HibernateOnACPower=no` (Omarchy's old values), swapfile `/swap/swapfile` = RAM size in subvolume `/swap` (nested in `@`, so not in snapshots), fstab. `install/limine.arch.sh` adds `resume=UUID= resume_offset=` (+ `rtc_cmos.use_acpi_alarm=1` on s2idle) as a `KERNEL_CMDLINE[default]+=` line in `/etc/default/limine` (read after `limine-entry-tool.d`) and the `resume` hook (udev initramfs; systemd initramfs resumes by itself). Snapshot boot entries have no resume args.
+  - Laptop (`install/hibernate.arch.sh`): logind lid → suspend-then-hibernate, `HibernateDelaySec=30min`, `HibernateOnACPower=no` (Omarchy's old values), swapfile `/swap/swapfile` = RAM size in subvolume `/swap` (nested in `@`, so not in snapshots), fstab. `install/limine.arch.sh` adds `resume=UUID= resume_offset=` (+ `rtc_cmos.use_acpi_alarm=1` on s2idle) as a `KERNEL_CMDLINE[default]+=` line in `/etc/default/limine` (read after `limine-entry-tool.d`) and the `resume` hook (udev initramfs; systemd initramfs resumes by itself). Snapshot boot entries have no resume args.
   - Not ported from dev-env: pm_freeze_timeout/image_size, btusb sleep hook (add on the laptop if hibernate aborts or BT hangs).
   - TODO on the laptop: lid, dim (backlight via brightnessctl), suspend-then-hibernate cycle, hibernate resume.
 - Wallpaper: hyprpaper.
@@ -179,20 +179,19 @@ Not in the VM, Rutger on hardware: battery/charger, lid, hibernate, real webcam,
 
 ## 3. Fedora specifics
 
-- Hyprland stack: `hyprland` is not in the Fedora 45 repos (checked 2026-11-10), so COPR (solopasha/hyprland or similar). Check each hypr* package.
-- AUR packages from dev-env (zen-browser, spotatui, visual-studio-code, ...): Flatpak, vendor repo or install script.
-- Kernel/hibernate, sudo-rs, kanata, ydotool: check each one.
-- Hyprland stack not in Fedora (checked 2026-11-27): hyprland, uwsm, xdg-desktop-portal-hyprland, hyprpolkitagent need a COPR (solopasha/hyprland or similar); now in `packages.arch.lst`.
-- Snapshots: `snapper` (same name, in `packages.lst`) + `python3-dnf-plugin-snapper` instead of snap-pac; `install/snapper.sh` is shared. Check that the plugin's snapshots use cleanup "number".
-- TODO: bootable snapshots. limine-snapper-sync isn't packaged for Fedora; Fedora's default is GRUB, so grub-btrfs is the likely route. Its kernel cmdline: no `rhgb quiet` (Fedora's default) via grubby.
-- `install/login.sh` should work as is (agetty via PATH, zsh at /usr/bin/zsh).
-- Part 4: `waybar` same name (ships `waybar.service`, Fedora patches its target conflicts; built with playerctl for mpris).
-- Part 3 packages: same names in `packages.lst` (fuzzel, wl-clipboard, brightnessctl, playerctl, pipewire, wireplumber, btop, jq); ghostty from COPR `scottames/ghostty` (in `fedora.sh`), `pipewire-pulseaudio` instead of `pipewire-pulse`.
-- Part 5: hyprlock, hypridle not in Fedora: COPR solopasha/hyprland (in `packages.arch.lst` for now). TODO: resume on Fedora (dracut `resume` module, `resume=`/`resume_offset=` via grubby); `install/hibernate.sh` itself is distro-neutral.
-- Part 6: same names in `packages.lst` (mako, libnotify, cliphist, unicode-emoji, grim, slurp, imv, iwd, bluez, wiremix; `ffmpeg` from RPM Fusion: `dnf swap ffmpeg-free ffmpeg --allowerasing` first, Fedora ships ffmpeg-free); `google-noto-color-emoji-fonts`. Not in Fedora (checked 2026-11-27): satty (COPR solopasha/hyprland), gpu-screen-recorder (COPR brycensranch/gpu-screen-recorder-git), impala, bluetui (no maintained COPR: `cargo install` script or build); in `packages.arch.lst` for now.
-- TODO: network. Fedora runs NetworkManager; impala needs iwd. Disable NetworkManager, enable systemd-networkd + resolved (`systemd-networkd` package) with `.network` files like archinstall's, then iwd as on Arch.
-- Part 7: `dconf`, `gsettings-desktop-schemas` same names; `adwaita-cursor-theme`; Qt gtk3 platform theme is in `qt6-qtbase-gui`. No JetBrainsMono Nerd Font package (checked 2026-11-28: Fedora has only plain `jetbrains-mono-nl-fonts`, COPR `che/nerd-fonts` is symbols only): `install/fonts.fedora.sh` puts the 16 NL files of the pinned release (sha256 checked) in `/usr/local/share/fonts` (tested in a Fedora container).
-- TODOs for features blocked on Fedora go here.
+Checked on paper 2026-11-28 against Fedora 45: `setup_repos` + every list installed in a `fedora:latest` container, all 39 packages OK. No Fedora VM yet.
+
+- Repos (`install/distro/fedora.sh`): RPM Fusion free + nonfree, COPRs, then `dnf swap ffmpeg-free ffmpeg --allowerasing` (also replaces the `-free` libs; no-op on rerun). `dnf5-plugins` for `dnf copr`. dnf replaces paru, COPRs replace chaotic-aur/AUR.
+- Same name, Fedora repos (`packages.lst`): bluez, brightnessctl, btop, cliphist, dconf, fuzzel, grim, gsettings-desktop-schemas, imv, iwd, jq, libnotify, mako, pipewire, playerctl, slurp, snapper, unicode-emoji, waybar, wiremix, wireplumber, wl-clipboard, zsh. RPM Fusion: ffmpeg.
+- Same name, COPR (`packages.lst`): `sdegler/hyprland` (hyprland, hypridle, hyprlock, hyprpolkitagent, uwsm, xdg-desktop-portal-hyprland, satty; solopasha/hyprland has no F45 build), `scottames/ghostty`, `brycensranch/gpu-screen-recorder-git` (gpu-screen-recorder), `mineiro/utility-belt` (impala), `seaweed/bluetui`. sdegler also ships waybar + cliphist; Fedora's won (same version).
+- Other names (`packages.fedora.lst`): adwaita-cursor-theme, google-noto-color-emoji-fonts, pipewire-pulseaudio; Qt gtk3 platform theme is in `qt6-qtbase-gui` (pulled in).
+- Install scripts: `fonts.fedora.sh` (JetBrainsMonoNL Nerd Font from the pinned release, sha256 checked; Fedora has only plain `jetbrains-mono-nl-fonts`, COPR `che/nerd-fonts` is symbols only). `snapper.fedora.sh`: snap-pac equivalent, dnf5 actions plugin (`libdnf5-plugin-actions`; `python3-dnf-plugin-snapper` is dnf4 only) with pre/post snapshots, cleanup "number" (checked in the container with a fake snapper).
+- Shared scripts fine on Fedora: login (agetty, `/usr/bin/zsh`), snapper, theme, clipboard (own unit, Fedora's cliphist ships none), idle, waybar (units present in the Fedora/COPR packages).
+- TODO bootable snapshots: limine-snapper-sync, limine-mkinitcpio-hook, inotify-tools (its watcher) are Arch-only (`limine.arch.sh`). Fedora boots GRUB: grub-btrfs (not packaged, install script) or Limine without the sync tool. Cmdline without `rhgb quiet` via grubby.
+- TODO hibernate: `hibernate.arch.sh` until Fedora resumes (lid close would cold boot): dracut `resume` module, `resume=`/`resume_offset=` via grubby, SELinux label `swapfile_t` on `/swap/swapfile`.
+- TODO network: `network.arch.sh` (iwd + bluetooth). Fedora runs NetworkManager + wpa_supplicant, which fights iwd. Either NM off + systemd-networkd/resolved with archinstall-like `.network` files, or NM's iwd backend (`wifi.backend=iwd`); then iwd + bluetooth as on Arch.
+- TODO later parts: dev-env's AUR packages (zen-browser, spotatui, visual-studio-code, ...) via Flatpak, vendor repo or install script; kernel, sudo-rs, kanata, ydotool each checked when ported.
+- TODO `test/vm fedora`.
 
 ## 4. Port from dev-env
 

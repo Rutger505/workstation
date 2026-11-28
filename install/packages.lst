@@ -1,4 +1,5 @@
 # Same package name on Arch and Fedora. Distro-specific names go in packages.<distro>.lst.
+bluetui
 bluez
 brightnessctl
 btop
@@ -6,8 +7,15 @@ cliphist
 dconf
 ffmpeg
 fuzzel
+ghostty
+gpu-screen-recorder
 grim
 gsettings-desktop-schemas
+hypridle
+hyprland
+hyprlock
+hyprpolkitagent
+impala
 imv
 iwd
 jq
@@ -15,11 +23,14 @@ libnotify
 mako
 pipewire
 playerctl
+satty
 slurp
 snapper
 unicode-emoji
+uwsm
 waybar
 wiremix
 wireplumber
 wl-clipboard
+xdg-desktop-portal-hyprland
 zsh
