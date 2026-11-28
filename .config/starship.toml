@@ -1,0 +1,9 @@
+scan_timeout = 100
+format = "${custom.workstation}$all"
+
+[custom.workstation]
+when = '[ -f "$WORKSTATION_ERROR_FILE" ]'
+shell = ["sh"]
+symbol = "󰓦"
+format = "[$symbol]($style) "
+style = "red"

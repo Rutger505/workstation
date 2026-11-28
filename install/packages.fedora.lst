@@ -1,5 +1,9 @@
 # Fedora-only names (Fedora, RPM Fusion, COPR in install/distro/fedora.sh).
 adwaita-cursor-theme
+fd-find
+gh
 google-noto-color-emoji-fonts
 libdnf5-plugin-actions
+nodejs-npm
 pipewire-pulseaudio
+wget2-wget

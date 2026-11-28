@@ -1,9 +1,15 @@
 # Arch-only names (repo, chaotic-aur, AUR).
 adwaita-cursors
+claude-code
+fd
+github-cli
 inotify-tools
 limine-mkinitcpio-hook
 limine-snapper-sync
 noto-fonts-emoji
+npm
 pipewire-pulse
+prettier
 snap-pac
 ttf-jetbrains-mono-nerd
+wget

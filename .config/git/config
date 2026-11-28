@@ -1,0 +1,44 @@
+[user]
+  email = rutger.pronk11@gmail.com
+  name = Rutger Pronk
+
+[alias]
+  s = status
+  d = diff
+  r = restore
+
+  a = add
+
+  c = commit
+  p = push
+
+  u = pull
+
+  sw = switch
+
+[push]
+	autoSetupRemote = true
+[pull]
+	rebase = false
+[init]
+	defaultBranch = main
+[core]
+	autocrlf = input
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+	detect-dark-light = never
+	dark = true
+[merge]
+	conflictstyle = zdiff3
+[diff]
+	colorMoved = default
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
