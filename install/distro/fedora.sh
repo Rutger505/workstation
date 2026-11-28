@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by install.sh. Defines setup_repos and install_packages.
 
 # COPR repos, owner/project
