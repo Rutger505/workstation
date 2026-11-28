@@ -11,3 +11,4 @@
 /\.claude/(?!CLAUDE\.md$|settings\.json$|skills($|/)).*
 ^/system
 ^/test
+^/theme

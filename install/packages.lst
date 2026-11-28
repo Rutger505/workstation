@@ -3,9 +3,11 @@ bluez
 brightnessctl
 btop
 cliphist
+dconf
 ffmpeg
 fuzzel
 grim
+gsettings-desktop-schemas
 imv
 iwd
 jq

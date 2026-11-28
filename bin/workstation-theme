@@ -1,0 +1,39 @@
+#!/bin/bash
+# Renders theme/templates/* with the palette in theme/colors ({{name}} → hex without #) into
+# ~/.config/workstation/theme, which the app configs include, then reloads what's running.
+set -euo pipefail
+
+theme=$(dirname "$(realpath "$0")")/../theme
+out=$HOME/.config/workstation/theme
+palette='^([a-z]+)=#?([0-9a-fA-F]{6})$'
+
+if grep -Ev "^(#.*)?$" "$theme/colors" | grep -Ev "$palette"; then
+  echo "workstation-theme: invalid lines in $theme/colors, expected name=#rrggbb" >&2
+  exit 1
+fi
+substitutions=$(sed -En "s/$palette/s|{{\1}}|\2|g/p" "$theme/colors")
+
+mkdir -p "$out" "$HOME/.config/btop/themes"
+for template in "$theme"/templates/*; do
+  name=$(basename "$template")
+  case $name in
+    btop.theme) target=$HOME/.config/btop/themes/workstation.theme ;;
+    *) target=$out/$name ;;
+  esac
+  sed "$substitutions" "$template" >"$target.tmp"
+  if grep -o "{{[^}]*}}" "$target.tmp"; then
+    echo "workstation-theme: $template uses colors missing from $theme/colors" >&2
+    rm "$target.tmp"
+    exit 1
+  fi
+  mv "$target.tmp" "$target"
+done
+
+if pgrep -x Hyprland >/dev/null; then
+  hyprctl -i 0 reload >/dev/null
+fi
+pkill -USR2 -x waybar || true
+pkill -USR2 -x ghostty || true
+if pgrep -x mako >/dev/null; then
+  makoctl reload
+fi

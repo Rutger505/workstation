@@ -1,4 +1,4 @@
-local colors = require("colors")
+local colors = dofile(os.getenv("HOME") .. "/.config/workstation/theme/hyprland.lua")
 
 hl.config({
   general = {
@@ -6,8 +6,8 @@ hl.config({
     gaps_out = 8,
     border_size = 2,
     col = {
-      active_border = colors.active_border,
-      inactive_border = colors.inactive_border,
+      active_border = colors.accent,
+      inactive_border = colors.border,
     },
     layout = "dwindle",
   },

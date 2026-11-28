@@ -1,7 +1,8 @@
-@import "colors.css";
+/* Relative: GTK resolves it against the unresolved ~/.config/waybar path */
+@import "../workstation/theme/waybar.css";
 
 * {
-  font-family: "JetBrainsMono NL Nerd Font", monospace;
+  font-family: "JetBrainsMonoNL Nerd Font", monospace;
   font-size: 13px;
   border: none;
   border-radius: 0;
@@ -12,8 +13,8 @@
 
 window#waybar {
   background: @background;
-  color: @foreground;
-  border-bottom: 1px solid @inactive;
+  color: @text;
+  border-bottom: 1px solid @border;
 }
 
 #workspaces button {
@@ -23,16 +24,16 @@ window#waybar {
 }
 
 #workspaces button.active {
-  color: @foreground;
-  border-bottom: 2px solid @active;
+  color: @text;
+  border-bottom: 2px solid @accent;
 }
 
 #workspaces button.urgent {
-  color: @critical;
+  color: @red;
 }
 
 #workspaces button:hover {
-  background: @inactive;
+  background: @border;
 }
 
 #clock,
@@ -60,9 +61,9 @@ window#waybar {
 #custom-idle,
 #custom-claude.high,
 #custom-battery.low {
-  color: @warning;
+  color: @yellow;
 }
 
 #custom-battery.critical {
-  color: @critical;
+  color: @red;
 }

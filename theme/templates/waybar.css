@@ -1,0 +1,12 @@
+@define-color background #{{background}};
+@define-color surface #{{surface}};
+@define-color border #{{border}};
+@define-color text #{{text}};
+@define-color muted #{{muted}};
+@define-color accent #{{accent}};
+@define-color red #{{red}};
+@define-color green #{{green}};
+@define-color yellow #{{yellow}};
+@define-color blue #{{blue}};
+@define-color magenta #{{magenta}};
+@define-color cyan #{{cyan}};

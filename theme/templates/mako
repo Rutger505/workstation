@@ -1,0 +1,7 @@
+background-color=#{{surface}}
+text-color=#{{text}}
+border-color=#{{accent}}
+progress-color=over #{{border}}
+
+[urgency=critical]
+border-color=#{{red}}

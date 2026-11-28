@@ -1,4 +1,5 @@
 # Arch-only names (repo, chaotic-aur, AUR).
+adwaita-cursors
 bluetui
 ghostty
 gpu-screen-recorder
@@ -14,5 +15,6 @@ noto-fonts-emoji
 pipewire-pulse
 satty
 snap-pac
+ttf-jetbrains-mono-nerd
 uwsm
 xdg-desktop-portal-hyprland
