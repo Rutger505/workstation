@@ -15,7 +15,8 @@
 #   test/vm <distro> status
 #
 # Distros: arch (btrfs, Limine), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
-# Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_SSH_PORT (2222 arch, 2223 arch-luks).
+# Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_SSH_PORT (2222 arch, 2223 arch-luks),
+#      VM_GUI=1: window with virgl (host GPU), Ctrl+Alt+G grabs the keyboard so Super reaches the guest.
 set -euo pipefail
 
 VM_DIR=${VM_DIR:-$HOME/.cache/workstation-vm}
@@ -104,17 +105,23 @@ type_text() {
 
 start_vm() { # extra qemu args...
   : >"$serial"
-  qemu-system-x86_64 \
+  rm -f "$pidfile"
+  local display=(-device virtio-vga -display none)
+  [[ -n ${VM_GUI:-} ]] && display=(-device virtio-vga-gl -display 'gtk,gl=on')
+  setsid -f qemu-system-x86_64 \
     -name "workstation-$distro" -machine q35,accel=kvm -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
     -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.4m.fd" \
     -drive "if=pflash,format=raw,file=$vars" \
     -drive "file=$disk,format=qcow2,if=virtio,discard=unmap" \
-    -device virtio-vga -display none \
+    "${display[@]}" \
     -device virtio-keyboard-pci -device virtio-tablet-pci \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net0 \
     -serial "file:$serial" \
     -qmp "unix:$qmp_sock,server,nowait" \
-    -daemonize -pidfile "$pidfile" "$@"
+    -pidfile "$pidfile" "$@" >>"$VM_DIR/$distro.qemu.log" 2>&1
+  local i
+  for ((i = 0; i < 30; i++)); do [[ -s $pidfile ]] && return; sleep 1; done
+  die "qemu didn't start, see $VM_DIR/$distro.qemu.log"
 }
 
 wait_down() {

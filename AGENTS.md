@@ -76,5 +76,5 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - Guest: user/password arch (passwordless sudo, set by `up`), root locked, 2 GB (`VM_MEM`), Limine + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
 - archinstall JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Disk: each installed qcow2 ~2 GB, ISO 1.3 GB; delete what's not needed (`install` recreates).
-- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base). virgl impossible without a host GPU. `test/vm fedora`: TODO.
+- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base). virgl impossible without a host GPU; on a machine with one `VM_GUI=1` (window, `virtio-vga-gl`, needs qemu-desktop), wrapped by dev-env's `workstation-vm`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: TODO.
 - Not testable in the VM: battery (scripts: fake dir via `WORKSTATION_POWER_SUPPLY`, PLAN step 2; for user units `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 suspend works: QMP `system_wakeup`), real monitors (headless outputs cover the monitor logic), real GPU → real hardware.
