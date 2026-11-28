@@ -44,7 +44,8 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - `.config/hypr/`: Lua config; per-machine bits in `hosts/<hostname>.lua` (loaded if present), monitors and monitor-bound workspaces in `monitors.lua`.
 - `theme/`: the only colors: palette `theme/colors` + `templates/` (`{{name}}` → hex without `#`); `workstation-theme` renders them into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which the app configs include. Swap the theme: edit `theme/colors`, run `workstation-theme`.
 - `test/vm`: headless test VM (QEMU/KVM + OVMF, Hyprland on llvmpipe), see README; `test/archinstall/`: its archinstall config.
-- Everything else (`.config/`, `.claude/`, `.ssh/`) is stowed into `$HOME`.
+- Everything else (`.config/`, `.claude/`, `.ssh/`, `.local/share/applications/`) is stowed into `$HOME`.
+  Directories apps write into (`~/.ssh`, `~/.local/share/applications`, ...) are created by `install.sh` first, systemd drop-in dirs and `.config/onedrive` are real dirs via `workstation-stow`: else stow folds them into a symlink to the repo.
   `.stow-local-ignore` lists what isn't.
 
 ## Rules
@@ -61,6 +62,8 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - `workstation-stow`: restow the configs, which also prunes links to deleted files.
   Add `--adopt` when stow reports conflicts with existing files, then check `git diff`.
 - `bash -n` and `shellcheck` (via `bunx shellcheck`) for scripts.
+- `workstation-webapp-install NAME URL ICON_URL`: launcher entry opening URL in a Chromium app window.
+- `workstation-tailscale-setup`: tailscaled + login + operator, for the optional groups that need the tailnet; they open ports with `ufw` on top of `install/firewall.sh` (deny incoming).
 - Package names: check both distros (`pacman -Si` / aur.archlinux.org, packages.fedoraproject.org or `docker run --rm fedora dnf info <pkg>`).
 
 ## Test VM
@@ -73,7 +76,8 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
   Headless QEMU/KVM + OVMF; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
   Always `test/vm <distro> down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via a cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`. `reset` = `restore base`.
-- Guest: user/password arch (passwordless sudo, set by `up`), root locked, 2 GB (`VM_MEM`), Limine + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
+- Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), Limine + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
+- Optional group `ssh-server` replaces `~/.ssh/authorized_keys` (GitHub keys) and turns off password auth, which locks `test/vm` out: run its script by hand and undo both before `down`.
 - archinstall JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Disk: each installed qcow2 ~2 GB, ISO 1.3 GB; delete what's not needed (`install` recreates).
 - Host needs `qemu-hw-display-virtio-vga` (not in qemu-base). virgl impossible without a host GPU; on a machine with one `VM_GUI=1` (window, `virtio-vga-gl`, needs qemu-desktop), wrapped by dev-env's `workstation-vm`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: TODO.
