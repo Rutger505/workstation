@@ -199,6 +199,8 @@ case $cmd in
     wait_for 180 ssh_pass true || die "no SSH after 3 minutes"
     authorize_key
     ssh_guest "echo $guest_pass | sudo -S -p '' sh -c 'echo \"$guest_user ALL=(ALL) NOPASSWD: ALL\" >/etc/sudoers.d/test-vm'"
+    # install/firewall.sh denies incoming traffic; QEMU's user network forwards SSH from 10.0.2.2
+    ssh_guest "sudo sh -c 'mkdir -p /etc/systemd/system/ufw.service.d && printf \"[Service]\\nExecStartPost=/usr/bin/ufw allow from 10.0.2.2 to any port 22 proto tcp comment test-vm\\n\" >/etc/systemd/system/ufw.service.d/test-vm.conf && systemctl daemon-reload'"
     echo "up: test/vm $distro ssh"
     ;;
   ssh) ssh_guest "$@" ;;
