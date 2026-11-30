@@ -66,7 +66,7 @@ end
 bind("SUPER + V", "Type clipboard", type_clipboard)
 
 -- gsr's own hotkeys don't work: kanata grabs the keyboards and gsr skips kanata's virtual device
-bind("SUPER + C", "GSR save replay + share", "gsr-clip-share replay-save")
+bind("SUPER + C", "GSR save replay + share", "workstation-clip-share")
 bind("SUPER + SHIFT + C", "GSR show/hide", "gsr-ui-cli toggle-show")
 
 -- The autoclicker runs on XWayland and can't see global key presses on Wayland

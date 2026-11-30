@@ -1,4 +1,4 @@
--- No float rules: dialogs and pop-ups float by Hyprland's own detection, everything else tiles
+-- Dialogs and pop-ups float by Hyprland's own detection, everything else tiles; float rules only for what it misses
 
 hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 
@@ -13,3 +13,8 @@ hl.window_rule({
 })
 
 hl.window_rule({ name = "ghostty-scroll", match = { class = "^(com\\.mitchellh\\.ghostty|org\\.workstation\\..*)$" }, scroll_touchpad = 0.2 })
+
+-- Arc Raiders' launcher and console windows
+hl.window_rule({ name = "arc-raiders", match = { class = "^(pioneergame|conhost)\\.exe$" }, float = true })
+
+hl.window_rule({ name = "roose", match = { title = ".*roose-spawned-.*" }, float = true, pin = true })

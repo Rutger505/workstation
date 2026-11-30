@@ -2,6 +2,7 @@ require("looknfeel")
 require("input")
 require("rules")
 require("bindings")
+require("autostart")
 local monitors = require("monitors")
 
 local file = io.open("/proc/sys/kernel/hostname")

@@ -1,0 +1,4 @@
+akmod-nvidia
+libva-nvidia-driver
+xorg-x11-drv-nvidia-cuda
+xorg-x11-drv-nvidia-libs.i686

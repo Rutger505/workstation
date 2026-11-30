@@ -1,0 +1,40 @@
+#!/bin/bash
+# Every minute (workstation-update-self.timer): push local commits, fast-forward to upstream, restow.
+# Packages and install scripts only change on the next install.sh run.
+
+cd "$(dirname "$(realpath "$0")")/.." || exit 1
+error_file="${WORKSTATION_ERROR_FILE:-$HOME/.local/state/workstation-sync-error}"
+
+fail() {
+  echo "$1"
+  mkdir -p "$(dirname "$error_file")"
+  touch "$error_file"
+  exit 1
+}
+
+spell_file=.config/nvim/spell/en.utf-8.add
+if ! git diff --quiet HEAD -- "$spell_file"; then
+  git commit --quiet -m "chore(nvim): update spell word list" -- "$spell_file" || fail "Committing the spell file failed"
+fi
+
+git diff --quiet HEAD || fail "Repository has uncommitted changes"
+git fetch --quiet || fail "Fetch failed"
+
+if [ -n "$(git rev-list '@{upstream}..@')" ]; then
+  git push --quiet || fail "Push failed"
+fi
+
+if git diff --quiet @ '@{upstream}' && [ ! -f "$error_file" ]; then
+  exit 0
+fi
+
+old=$(git rev-parse @)
+git merge --quiet --ff-only '@{upstream}' || fail "Local branch diverged from upstream"
+bin/workstation-stow --adopt || fail "Stow failed"
+# The tree was clean, so this only undoes what --adopt pulled in, like apps' own default configs
+git checkout -- .
+if ! git diff --quiet "$old" @ -- theme bin/workstation-theme; then
+  bin/workstation-theme || fail "Rendering the theme failed"
+fi
+systemctl --user daemon-reload || fail "Reloading user units failed"
+rm -f "$error_file"

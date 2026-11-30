@@ -1,0 +1,14 @@
+#!/bin/bash
+# workstation-dgpu-run COMMAND...: run COMMAND on the laptop's NVIDIA dGPU, with the panel at 144Hz until it exits
+# The host file keeps the panel at 60Hz to save battery, reload restores it
+hyprctl -q eval 'hl.monitor({ output = "eDP-1", mode = "1920x1080@144", position = "auto", scale = 1 })'
+trap 'hyprctl -q reload' EXIT
+
+# The laptop session hides the dGPU from Vulkan, CUDA and EGL, so undo each of those here; the last three are what prime-run sets (Arch only)
+VK_LOADER_DRIVERS_SELECT='*nvidia*' \
+  CUDA_VISIBLE_DEVICES=0 \
+  __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json:/usr/share/glvnd/egl_vendor.d/50_mesa.json \
+  __NV_PRIME_RENDER_OFFLOAD=1 \
+  __VK_LAYER_NV_optimus=NVIDIA_only \
+  __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  "$@"

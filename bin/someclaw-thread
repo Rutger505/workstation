@@ -1,0 +1,173 @@
+#!/bin/bash
+# Read rocky's someclaw threads (Rutger505/someclaw) for Claude Code, and hand work over to rocky (send).
+set -euo pipefail
+
+url=${SOMECLAW_URL:-https://rocky.homelab.rutgerpronk.com}
+token_file=$HOME/.local/state/someclaw-thread/token
+
+# Gateway timestamps are UTC with nanoseconds; fromdate wants whole seconds.
+when='def when: .[:19] + "Z" | fromdate | strflocaltime("%Y-%m-%d %H:%M"); '
+
+usage() {
+  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send <id|term|new> <file|-> | wait <id|term> | pair" >&2
+  exit 2
+}
+
+die() {
+  echo "someclaw-thread: $*" >&2
+  exit 1
+}
+
+# Token goes to curl as a config file, not argv, so it never shows up in ps. With a second argument: POST that JSON.
+api() {
+  [[ -s $token_file ]] || die "not paired on this machine: run someclaw-thread pair"
+  local out code post=()
+  [[ -n ${2:-} ]] && post=(-H 'content-type: application/json' --data-binary @-)
+  out=$(curl -sS -K <(printf 'header = "Authorization: Bearer %s"\n' "$(<"$token_file")") -w '\n%{http_code}' \
+    "${post[@]}" "$url$1" <<<"${2:-}") || die "$1 failed"
+  code=${out##*$'\n'}
+  out=${out%$'\n'*}
+  [[ $code == 401 ]] && die "unauthorized (token expired or revoked): run someclaw-thread pair"
+  [[ $code == 2?? ]] || die "$1: HTTP $code: $out"
+  printf '%s\n' "$out"
+}
+
+# Same set as someclaw's sidebar (server/broker.ts): rocky's sessions without titler sessions and empty ones.
+threads() {
+  api /api/sessions | jq --arg term "${1:-}" '
+    [.sessions[]
+      | select(.agent_alias == "rocky" and (.session_id | startswith("someclaw-title-") | not) and .message_count > 0)
+      | select(((.name // "") | ascii_downcase) as $n | all($term | ascii_downcase | splits("\\s+") | select(. != ""); . as $w | $n | contains($w)))]
+    | sort_by(.last_activity) | reverse'
+}
+
+print_threads() {
+  jq -r "$when"'.[] | "\(.session_id)\t\(.last_activity | when)\t\(.name // "(untitled)")"'
+}
+
+# Exact id, else title words; prints the one matching thread.
+resolve() {
+  local match
+  match=$(threads | jq --arg id "$1" '[.[] | select(.session_id == $id)]')
+  [[ $(jq length <<<"$match") == 1 ]] || match=$(threads "$1")
+  case $(jq length <<<"$match") in
+    0) die "no thread matches '$1' (someclaw-thread list)" ;;
+    1) jq '.[0]' <<<"$match" ;;
+    *)
+      echo "someclaw-thread: '$1' matches several threads, pick an id:" >&2
+      print_threads <<<"$match" >&2
+      exit 3
+      ;;
+  esac
+}
+
+show() {
+  local last=0 terms=() term match id
+  while (($#)); do
+    if [[ $1 == --last ]]; then
+      [[ ${2:-} =~ ^[0-9]+$ ]] || usage
+      last=$2
+      shift 2
+    else
+      terms+=("$1")
+      shift
+    fi
+  done
+  term=${terms[*]:-}
+  [[ -n $term ]] || usage
+  match=$(resolve "$term")
+  id=$(jq -r .session_id <<<"$match")
+  jq -r "$when"'. | "THREAD: \(.name // "(untitled)") (\(.session_id), last activity \(.last_activity | when))\n"' <<<"$match"
+  # Hidden blocks per someclaw shared/protocol.ts; tool calls/results and empty tool-only turns are dropped.
+  api "/api/sessions/$(jq -rn --arg id "$id" '$id | @uri')/messages" | jq -r --argjson last "$last" '
+    def body: (try fromjson catch null) as $v
+      | if ($v | type) == "object" and ($v | has("tool_calls") or has("reasoning_content")) then $v.content // "" else . end;
+    [.messages[]
+      | if .role == "user" then
+          .content
+          | sub("^\\[(CURRENT DATE & TIME: [^\\]]*|\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d [^\\]]*)\\]\\s*"; "")
+          | sub("^<cut-off-turn [^>]*>[\\s\\S]*?</cut-off-turn>\\n\\n"; "")
+          | until(test("^<loaded-skill ") | not; sub("^<loaded-skill [^>]*>[\\s\\S]*?</loaded-skill>\\n\\n"; ""))
+          | (capture("^<continued-from id=\"(?<id>[^\"]*)\" channel=\"(?<ch>[^\"]*)\"") // null) as $f
+          | sub("^<continued-from [^>]*>[\\s\\S]*?</continued-from>\\n\\n"; "")
+          | sub("^\\[someclaw\\] Rate limit reset: continue where you left off\\.(\\n\\n)?"; "")
+          | (if $f then "[continued from \($f.ch) session \($f.id)]\n" else "" end) + .
+          | select(. != "") | "USER: \(.)"
+        elif .role == "assistant" then
+          (.content | capture("^<cron-run job=\"(?<job>[^\"]*)\" name=\"(?<name>[^\"]*)\" run=\"[0-9]+\" status=\"(?<status>[^\"]*)\" at=\"(?<at>[^\"]*)\">") // null) as $c
+          | if $c then "ROCKY: [cron run \($c.name | if . == "" then $c.job else . end): \($c.status), \($c.at)]"
+            else .content | body | select(test("\\S")) | "ROCKY: \(.)" end
+        else empty end]
+    | (if $last > 0 and length > $last then ["[\(length - $last) earlier messages omitted]"] + .[-$last:] else . end)
+    | join("\n\n")'
+}
+
+# Via someclaw's broker, not the gateway: only the broker starts a turn, queues behind a running one and forks channel threads.
+send() {
+  [[ $# == 2 ]] || usage
+  local to=null resp
+  [[ $1 == new ]] || to=$(resolve "$1" | jq .session_id)
+  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" '
+    if test("\\S") then {to: $to, text: "<handoff from=\"claude-code\" host=\"\($host)\">\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
+    else error end' 2>/dev/null) || die "empty handoff"
+  resp=$(api /someclaw/send "$resp")
+  jq -r --arg url "$url" '"\(.action)\nthread: \(.id)\n\($url)/#\(.id)"' <<<"$resp"
+}
+
+# The gateway stores a turn's messages only when it ends, so "done" is: not running anymore, and either it ran
+# while we waited or new messages arrived since we started.
+wait_reply() {
+  [[ $# == 1 ]] || usage
+  local id start count ran=0
+  id=$(resolve "$1" | jq -r .session_id)
+  start=$(message_count "$id")
+  while :; do
+    if api /api/sessions/running | jq -e --arg id "$id" 'any(.sessions[]; .session_id == $id)' >/dev/null; then
+      ran=1
+    else
+      count=$(message_count "$id")
+      ((ran || count > start)) && break
+    fi
+    sleep 15
+  done
+  show --last 1 "$id"
+}
+
+message_count() {
+  api /api/sessions | jq --arg id "$1" '.sessions[] | select(.session_id == $id) | .message_count'
+}
+
+pair() {
+  local req id code status pairing_code resp
+  req=$(curl -sS --fail-with-body -X POST -A "someclaw-thread on $HOSTNAME" "$url/someclaw/pair/request") ||
+    die "pair request failed: $req"
+  id=$(jq -r .id <<<"$req")
+  code=$(jq -r .code <<<"$req")
+  echo "tell rocky: approve pairing $code"
+  echo "waiting (expires $(jq -r .expires_at <<<"$req"))..."
+  while :; do
+    sleep 3
+    status=$(curl -sS --fail-with-body "$url/someclaw/pair/request/$id") || die "poll failed: $status"
+    case $(jq -r .status <<<"$status") in
+      pending) ;;
+      approved) break ;;
+      *) die "pairing $(jq -r .status <<<"$status")" ;;
+    esac
+  done
+  pairing_code=$(jq -r .pairing_code <<<"$status")
+  resp=$(PAIRING_CODE=$pairing_code jq -n --arg name "someclaw-thread@$HOSTNAME" '{code: env.PAIRING_CODE, device_name: $name, device_type: "cli"}' |
+    curl -sS --fail-with-body -H 'content-type: application/json' --data @- "$url/api/pair") || die "pair failed: $resp"
+  jq -e '.token | strings' <<<"$resp" >/dev/null || die "pair: no token in gateway response"
+  mkdir -p "$(dirname "$token_file")"
+  (umask 077 && jq -r .token <<<"$resp" >"$token_file")
+  echo "paired as someclaw-thread@$HOSTNAME"
+}
+
+case ${1:-} in
+  list) threads "${2:-}" | print_threads ;;
+  show) shift && show "$@" ;;
+  send) shift && send "$@" ;;
+  wait) shift && wait_reply "$@" ;;
+  pair) pair ;;
+  *) usage ;;
+esac

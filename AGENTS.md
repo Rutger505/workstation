@@ -40,7 +40,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
   The group name is the file name without the distro suffix.
 - `install/*.sh`: setup steps, run alphabetically after the packages are installed.
 - `system/`: files for outside `$HOME` (mirrors `/`), copied as root by `install.sh`; removing one here doesn't remove it from machines. Files that need the user or machine (getty autologin, kernel cmdline) are written by their install script instead.
-- `bin/`: on `PATH` (via `.config/shell/env.sh`, sourced by zsh and `.config/uwsm/env`), not stowed. Scripts are named `workstation-<thing>`.
+- `bin/`: on `PATH` (via `.config/shell/env.sh`, sourced by zsh and `.config/uwsm/env`), not stowed. Scripts are named `workstation-<thing>`, except `someclaw-thread` (name shared with dev-env and the Claude Code skill).
 - `.config/hypr/`: Lua config; per-machine bits in `hosts/<hostname>.lua` (loaded if present), monitors and monitor-bound workspaces in `monitors.lua`.
 - `theme/`: the only colors: palette `theme/colors` + `templates/` (`{{name}}` → hex without `#`); `workstation-theme` renders them into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which the app configs include. Swap the theme: edit `theme/colors`, run `workstation-theme`.
 - `test/vm`: headless test VM (QEMU/KVM + OVMF, Hyprland on llvmpipe), see README; `test/archinstall/`: its archinstall config.

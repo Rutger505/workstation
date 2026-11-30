@@ -1,0 +1,42 @@
+#!/bin/bash
+# Super+C: save the gsr-ui replay, upload it to the CDN, copy its URL
+set -euo pipefail
+trap 'notify-send -u critical "Clip delen mislukt"' ERR
+
+clips_dir=$(jq -r '.replay.save_directory // empty' "$XDG_CONFIG_HOME/gpu-screen-recorder/config_ui" 2>/dev/null || true)
+clips_dir=${clips_dir:-$HOME/Videos}
+mkdir -p "$clips_dir"
+
+# gsr-ui writes the clip in the root and only moves it into a per-window
+# subfolder once it's complete, so clips in subfolders are always finished.
+# Names only have second precision and a save in the same second overwrites the
+# previous one, so new clips are recognised by mtime instead of by path.
+newest_since() {
+  find "$clips_dir" -mindepth 2 -type f -name '*.mp4' -newermt "@$1" -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-
+}
+
+start=$(date +%s.%N)
+gsr-ui-cli replay-save
+
+clip=""
+for _ in $(seq 1 60); do
+  sleep 0.5
+  clip=$(newest_since "$start")
+  if [ -n "$clip" ]; then break; fi
+done
+[ -n "$clip" ]
+
+name=$(basename "$clip" | tr ' ' '_' | tr -cd 'A-Za-z0-9._-')
+# 5s plus 1s per 10 MB, a 120 MB clip normally uploads in ~2s
+upload_timeout=$((5 + $(stat -c%s "$clip") / 10000000))
+uploaded=false
+for _ in 1 2 3; do
+  if timeout "$upload_timeout" mcli cp --quiet "$clip" "homecdn/clips/$name"; then
+    uploaded=true
+    break
+  fi
+done
+$uploaded
+
+printf '%s' "https://cdn.rutgerpronk.com/clips/$name" | wl-copy
+notify-send "Clip geüpload" "URL gekopieerd naar klembord"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the workstation checkout
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Offline (train, no WiFi) is skipped instead of a failed fetch that sets the sync error in every prompt
+ExecCondition=/bin/sh -c 'busctl get-property org.freedesktop.network1 /org/freedesktop/network1 org.freedesktop.network1.Manager OnlineState | grep -q -e online -e partial'
+ExecStart=%h/.local/share/workstation/bin/workstation-update-self

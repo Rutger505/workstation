@@ -14,7 +14,10 @@ setup_repos() {
       https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst
     printf '[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null
   fi
-  sudo pacman -Syu --needed --noconfirm paru
+  # Before the upgrade, in its own transaction (pacman only runs hooks it had at the start): keeps the
+  # running kernel's modules after a kernel upgrade, else ufw, USB drives etc. break until the next reboot
+  sudo pacman -Sy --needed --noconfirm kernel-modules-hook
+  sudo pacman -Su --needed --noconfirm paru
 }
 
 install_packages() {

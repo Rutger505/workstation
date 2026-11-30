@@ -1,0 +1,2 @@
+# Stable name for the laptop's AMD iGPU (hosts/rutger-laptop.lua AQ_DRM_DEVICES); card numbers change between boots
+SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ATTRS{vendor}=="0x1002", SYMLINK+="dri/amd-igpu"
