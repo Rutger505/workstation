@@ -7,8 +7,9 @@ Don't port things from dev-env unless asked.
 
 ## Git workflow
 
-Commit directly to `main`, no feature branch or PR; push when done.
-This overrides the global branch-first rule for this repo.
+Work on a branch in a worktree `../workstation-<name>`, never commit on `main` itself, no PR.
+Done: in the main checkout `git pull --ff-only && git merge --no-ff <branch> && git push`.
+This overrides the global branch+PR rule for this repo.
 One branch for both distros, never arch/fedora branches.
 
 ## Distros
