@@ -15,13 +15,17 @@
 #   test/vm <distro> status
 #
 # Distros: arch (btrfs, Limine), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
-# Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_SSH_PORT (2222 arch, 2223 arch-luks),
-#      VM_GUI=1: window with virgl (host GPU), Ctrl+Alt+G grabs the keyboard so Super reaches the guest.
+# Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_DISK (GiB, 20; install only),
+#      VM_SSH_PORT (2222 arch, 2223 arch-luks), VM_SCREENS (1): guest outputs Virtual-1..N,
+#      VM_GUI=1: SDL window per output with virgl (host GPU); a click grabs mouse + keyboard (Super reaches the guest),
+#      Ctrl+Alt+G releases. Closing a window does nothing: test/vm down. More than 1 screen: relative mouse.
 set -euo pipefail
 
 VM_DIR=${VM_DIR:-$HOME/.cache/workstation-vm}
 VM_MEM=${VM_MEM:-2048}
 VM_CPUS=${VM_CPUS:-2}
+VM_DISK=${VM_DISK:-20}
+VM_SCREENS=${VM_SCREENS:-1}
 iso_url=https://geo.mirror.pkgbuild.com/iso/latest
 ovmf=/usr/share/edk2/x64
 here=$(dirname "$(realpath "$0")")
@@ -106,15 +110,17 @@ type_text() {
 start_vm() { # extra qemu args...
   : >"$serial"
   rm -f "$pidfile"
-  local display=(-device virtio-vga -display none)
-  [[ -n ${VM_GUI:-} ]] && display=(-device virtio-vga-gl -display 'gtk,gl=on')
-  setsid -f qemu-system-x86_64 \
+  local display=(-device "virtio-vga,max_outputs=$VM_SCREENS" -display none) pointer=virtio-tablet-pci
+  [[ -n ${VM_GUI:-} ]] && display=(-device "virtio-vga-gl,max_outputs=$VM_SCREENS" -display "sdl,gl=on,window-close=off")
+  # An absolute tablet maps onto the whole guest layout, not onto the window it came from
+  ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
+  SDL_GRAB_KEYBOARD=1 setsid -f qemu-system-x86_64 \
     -name "workstation-$distro" -machine q35,accel=kvm -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
     -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.4m.fd" \
     -drive "if=pflash,format=raw,file=$vars" \
     -drive "file=$disk,format=qcow2,if=virtio,discard=unmap" \
     "${display[@]}" \
-    -device virtio-keyboard-pci -device virtio-tablet-pci \
+    -device virtio-keyboard-pci -device "$pointer" \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net0 \
     -serial "file:$serial" \
     -qmp "unix:$qmp_sock,server,nowait" \
@@ -162,7 +168,7 @@ install() {
   running && die "install needs the VM down"
   fetch_iso
   rm -f "$disk" "$vars"
-  qemu-img create -q -f qcow2 "$disk" 20G
+  qemu-img create -q -f qcow2 "$disk" "${VM_DISK}G"
   cp "$ovmf/OVMF_VARS.4m.fd" "$vars"
   seed=$(mktemp -d)
   trap 'rm -rf "$seed"' EXIT
@@ -175,7 +181,10 @@ install() {
   wait_for 300 ssh_live true || die "no SSH into the live ISO after 5 minutes"
   layers=("$here/archinstall/user_configuration.json")
   [[ -n $luks ]] && layers+=("$here/archinstall/luks.json")
-  jq -s 'reduce .[1:][] as $l (.[0]; . * $l + {custom_commands: (.custom_commands + $l.custom_commands)})' "${layers[@]}" \
+  # root fills the disk after the 1 MiB gap and the 2 GiB ESP, minus 1 MiB for the backup GPT
+  jq -s --argjson root $((VM_DISK * 1024 - 2050)) \
+    'reduce .[1:][] as $l (.[0]; . * $l + {custom_commands: (.custom_commands + $l.custom_commands)})
+     | .disk_config.device_modifications[0].partitions[1].size.value = $root' "${layers[@]}" \
     | ssh_live 'cat > /root/user_configuration.json'
   ssh_live 'cat > /root/user_credentials.json' <"$here/archinstall/user_credentials.json"
   echo "running archinstall $(ssh_live 'pacman -Q archinstall 2>/dev/null | cut -d" " -f2'), output in $VM_DIR/$distro.install.log"
