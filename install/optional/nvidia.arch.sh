@@ -7,5 +7,5 @@ modules='MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)'
 if [ "$(cat "$conf" 2>/dev/null)" != "$modules" ]; then
   sudo mkdir -p /etc/mkinitcpio.conf.d
   echo "$modules" | sudo tee "$conf" >/dev/null
-  sudo limine-update
+  sudo mkinitcpio -P
 fi

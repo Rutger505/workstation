@@ -1,0 +1,100 @@
+#!/bin/bash
+# systemd-boot entries: the live system plus one per pinned snapper root snapshot. Runs as root.
+#   workstation-boot-sync [sync]   (re)write the entries, drop stale ones and unreferenced kernel copies
+#   workstation-boot-sync pin N    copy the current kernel + initramfs for snapshot N (snapper plugin)
+# The ESP only holds the current kernel, snapshots keep their modules: each snapshot boots its own copy from /boot/snapshots/<hash>.
+set -euo pipefail
+
+entries=/boot/loader/entries
+pins=/boot/snapshots
+
+# Booted into a snapshot / is an overlay, /.snapshots is empty and /etc/kernel/cmdline is the snapshot's
+if [ "$(findmnt -no FSTYPE /)" = overlay ]; then
+  echo "workstation-boot-sync: booted into a snapshot, nothing to do" >&2
+  exit 0
+fi
+
+write() {
+  local tmp=$1.tmp
+  cat >"$tmp"
+  if cmp -s "$tmp" "$1"; then rm "$tmp"; else mv "$tmp" "$1"; fi
+}
+
+xml() {
+  sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$2" | sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&amp;/\&/g'
+}
+
+pin() {
+  local hash
+  hash=$(cat /boot/vmlinuz-linux /boot/initramfs-linux.img | sha256sum | cut -d' ' -f1)
+  if [ ! -d "$pins/$hash" ]; then
+    rm -rf "$pins/$hash.tmp"
+    mkdir -p "$pins/$hash.tmp"
+    cp /boot/vmlinuz-linux /boot/initramfs-linux.img "$pins/$hash.tmp/"
+    mv "$pins/$hash.tmp" "$pins/$hash"
+  fi
+  echo "$hash" >"/.snapshots/$1/workstation-boot"
+}
+
+sync() {
+  local cmdline=() arg resume="" snapshots="" snap num hash date description options
+  read -ra cmdline </etc/kernel/cmdline
+
+  # Laptop: resume from hibernate.arch.sh's swapfile, whose offset changes if it's recreated
+  if [ -f /swap/swapfile ]; then
+    resume=" resume=UUID=$(findmnt -no UUID -T /swap/swapfile) resume_offset=$(btrfs inspect-internal map-swapfile -r /swap/swapfile)"
+    # suspend-then-hibernate needs an RTC wakeup from s2idle to hibernate on time
+    if grep -q '\[s2idle\]' /sys/power/mem_sleep; then
+      resume+=" rtc_cmos.use_acpi_alarm=1"
+    fi
+  fi
+
+  mkdir -p "$entries" "$pins"
+  write "$entries/workstation-linux.conf" <<EOF
+title Arch Linux
+sort-key workstation
+linux /vmlinuz-linux
+initrd /initramfs-linux.img
+options ${cmdline[*]}$resume
+EOF
+
+  local keep=(workstation-linux.conf) used=()
+  for snap in /.snapshots/*/workstation-boot; do
+    num=$(basename "$(dirname "$snap")")
+    hash=$(<"$snap")
+    [ -f "/.snapshots/$num/info.xml" ] && [ -d "/.snapshots/$num/snapshot" ] && [ -f "$pins/$hash/vmlinuz-linux" ] || continue
+    # Path from the btrfs top level; /.snapshots is either nested in the root subvolume or its own one
+    [ -n "$snapshots" ] || snapshots=$(btrfs subvolume show /.snapshots | head -1)
+    date=$(date -d "$(xml date "/.snapshots/$num/info.xml") UTC" '+%Y-%m-%d %H:%M')
+    description=$(xml description "/.snapshots/$num/info.xml")
+    options=()
+    for arg in "${cmdline[@]}"; do
+      [[ $arg == rootflags=* ]] && arg=$(sed -E "s:(^rootflags=|,)subvol=[^,]*:\1subvol=/${snapshots#/}/$num/snapshot:" <<<"$arg")
+      options+=("$arg")
+    done
+    write "$entries/workstation-snapshot-$num.conf" <<EOF
+title Snapshot $num${description:+: $description} ($date)
+sort-key workstation-snapshot
+version $num
+linux /snapshots/$hash/vmlinuz-linux
+initrd /snapshots/$hash/initramfs-linux.img
+options ${options[*]} systemd.volatile=overlay noresume
+EOF
+    keep+=("workstation-snapshot-$num.conf")
+    used+=("$hash")
+  done
+
+  for snap in "$entries"/workstation-snapshot-*.conf; do
+    [[ " ${keep[*]} " == *" $(basename "$snap") "* ]] || rm "$snap"
+  done
+  for hash in "$pins"/*; do
+    [[ " ${used[*]} " == *" $(basename "$hash") "* ]] || rm -rf "$hash"
+  done
+}
+
+shopt -s nullglob
+case ${1:-sync} in
+  sync) sync ;;
+  pin) pin "$2" ;;
+  *) echo "usage: workstation-boot-sync [sync | pin N]" >&2; exit 1 ;;
+esac

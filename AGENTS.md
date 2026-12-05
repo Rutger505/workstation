@@ -71,13 +71,13 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 
 - `test/vm arch|arch-luks install|up|ssh|sync|key|type|shot|down|save|restore|reset|status` (usage at the top of the script, README).
 - Test a change: `sync` (working tree incl. uncommitted changes → guest `~/.local/share/workstation`), then `test/vm arch ssh '~/.local/share/workstation/install.sh'` (quote the `~`).
-- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once), `theme` (`arch`: part 7). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars aren't in snapshots: the `Limine` boot entry stays after `restore base`, OVMF skips it.
+- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars aren't in snapshots: boot entries added after `base` stay after `restore base`.
 - After part 2 Hyprland runs on tty1 via autologin (once per boot). Over ssh: `hyprctl -i 0 ...`; Lua dispatch syntax, e.g. `hyprctl -i 0 dispatch 'hl.dsp.exit()'`.
   Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (fires the monitor events; only the first QEMU head shows in `shot`).
   Headless QEMU/KVM + OVMF; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
   Always `test/vm <distro> down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via a cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`. `reset` = `restore base`.
-- Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), Limine + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
+- Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
 - Optional group `ssh-server` replaces `~/.ssh/authorized_keys` (GitHub keys) and turns off password auth, which locks `test/vm` out: run its script by hand and undo both before `down`.
 - archinstall JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Disk: each installed qcow2 ~2 GB, ISO 1.3 GB; delete what's not needed (`install` recreates).

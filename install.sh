@@ -66,9 +66,11 @@ link_configs() {
 
 # Files outside $HOME, which stow can't link: copied, so a file deleted from system/ stays on the machine
 install_system_files() {
-  local file
+  local file mode
   while IFS= read -r -d '' file; do
-    sudo install -Dm644 "$file" "/${file#../system/}"
+    mode=644
+    [ -x "$file" ] && mode=755
+    sudo install -Dm"$mode" "$file" "/${file#../system/}"
   done < <(find ../system -type f -print0)
 }
 

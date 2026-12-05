@@ -14,7 +14,7 @@
 #   test/vm <distro> reset            back to snapshot "base"
 #   test/vm <distro> status
 #
-# Distros: arch (btrfs, Limine), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
+# Distros: arch (btrfs, systemd-boot), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
 # Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_DISK (GiB, 20; install only),
 #      VM_SSH_PORT (2222 arch, 2223 arch-luks), VM_SCREENS (1): guest outputs Virtual-1..N,
 #      VM_GUI=1: SDL window per output; a click grabs mouse + keyboard (Super reaches the guest),

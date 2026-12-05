@@ -10,10 +10,7 @@ github-cli
 go-yq
 hunspell-en_us
 hunspell-nl
-inotify-tools
 kanata
-limine-mkinitcpio-hook
-limine-snapper-sync
 magic-wormhole
 noto-fonts
 noto-fonts-cjk

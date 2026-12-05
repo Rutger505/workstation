@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# The systemd hook lacks systemd-volatile-root; the initrd's fstab generator pulls it in on systemd.volatile=
+build() {
+    add_module overlay
+    add_systemd_unit systemd-volatile-root.service
+}
+
+help() {
+    echo 'systemd.volatile=overlay support, used to boot read-only snapshots'
+}

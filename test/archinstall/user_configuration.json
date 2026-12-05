@@ -1,7 +1,7 @@
 {
     "bootloader_config": {
-        "bootloader": "Limine",
-        "removable": true,
+        "bootloader": "Systemd-boot",
+        "removable": false,
         "uki": false
     },
     "custom_commands": [
