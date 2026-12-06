@@ -35,7 +35,7 @@ sudo chmod 755 /etc/initcpio/post/sbctl
 echo 'lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1' |
   sudo install -Dm644 /dev/stdin /etc/kernel/cmdline-linux-omarchy
 
-sudo pacman -Sy --needed --noconfirm omarchy-keyring linux-omarchy systemd-boot-omarchy-signed
+sudo pacman -Syu --needed --noconfirm omarchy-keyring linux-omarchy systemd-boot-omarchy-signed
 
 cert=$(mktemp)
 trap 'rm -f "$cert"' EXIT
