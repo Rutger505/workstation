@@ -84,14 +84,15 @@ EOF
       [[ $arg == rootflags=* ]] && arg=$(sed -E "s:(^rootflags=|,)subvol=[^,]*:\1subvol=/${snapshots#/}/$num/snapshot:" <<<"$arg")
       options+=("$arg")
     done
-    # remount-fs would remount the overlay / with the btrfs options from fstab, which overlayfs refuses
+    # remount-fs would remount the overlay / with the btrfs options from fstab, which overlayfs refuses.
+    # ESP stays unmounted: a kernel update in the throwaway session would otherwise overwrite the live kernel
     write "$entries/workstation-snapshot-$num.conf" <<EOF
 title Snapshot $num${description:+: $description} ($date)
 sort-key workstation-snapshot
 version $num
 linux /snapshots/$hash/vmlinuz-linux
 initrd /snapshots/$hash/initramfs-linux.img
-options ${options[*]} systemd.volatile=overlay noresume systemd.mask=systemd-remount-fs.service
+options ${options[*]} systemd.volatile=overlay noresume systemd.mask=systemd-remount-fs.service systemd.mask=boot.mount systemd.mask=boot.automount
 EOF
     keep+=("workstation-snapshot-$num.conf")
     used+=("$hash")
