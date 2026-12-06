@@ -38,7 +38,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - `install/packages*.lst`: packages every machine gets.
   One per line, `#` comments allowed.
 - `install/optional/<group>[.<distro>].lst` / `.sh`: optional groups.
-  The group name is the file name without the distro suffix.
+  The group name is the file name without the distro suffix; `install/optional/<group>/`: files its script uses.
 - `install/*.sh`: setup steps, run alphabetically after the packages are installed.
 - `system/`: files for outside `$HOME` (mirrors `/`), copied as root by `install.sh`; removing one here doesn't remove it from machines. Files that need the user or machine (getty autologin, kernel cmdline) are written by their install script instead.
 - `bin/`: on `PATH` (via `.config/shell/env.sh`, sourced by zsh and `.config/uwsm/env`), not stowed. Scripts are named `workstation-<thing>`, except `someclaw-thread` (name shared with dev-env and the Claude Code skill).
@@ -71,10 +71,10 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 
 - `test/vm arch|arch-luks install|up|ssh|sync|key|type|shot|down|save|restore|reset|status` (usage at the top of the script, README).
 - Test a change: `sync` (working tree incl. uncommitted changes → guest `~/.local/share/workstation`), then `test/vm arch ssh '~/.local/share/workstation/install.sh'` (quote the `~`).
-- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars and TPM state (`$VM_DIR/<distro>.tpm`) aren't in snapshots: boot entries, enrolled keys and TPM contents added after `base` stay after `restore base`; `install` resets both.
+- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM state (`$VM_DIR/<distro>.tpm`) aren't in snapshots: boot entries, enrolled keys and TPM contents added after `base` stay after `restore base`; `install` resets both.
 - After part 2 Hyprland runs on tty1 via autologin (once per boot). Over ssh: `hyprctl -i 0 ...`; Lua dispatch syntax, e.g. `hyprctl -i 0 dispatch 'hl.dsp.exit()'`.
   Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (fires the monitor events; only the first QEMU head shows in `shot`).
-  Headless QEMU/KVM + OVMF (Secure Boot firmware in setup mode, no keys) + swtpm TPM 2.0; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
+  Headless QEMU/KVM + OVMF (Secure Boot firmware in setup mode, no keys) + swtpm TPM 2.0 + Intel IOMMU; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
   Always `test/vm <distro> down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via a cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`. `reset` = `restore base`.
 - Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.

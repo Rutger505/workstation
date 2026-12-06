@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0, no GPU, Hyprland renders in software (llvmpipe).
+# Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0 + Intel IOMMU, no GPU, Hyprland renders in software (llvmpipe).
 # Screen via QMP screendump, input via QMP send-key, shell via SSH, serial console in $VM_DIR/<distro>.serial.log.
 #
 #   test/vm <distro> install          fresh archinstall from the latest ISO, then snapshot "base"
@@ -134,7 +134,7 @@ start_vm() { # extra qemu args...
   ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
   SDL_GRAB_KEYBOARD=1 setsid -f qemu-system-x86_64 \
     -name "workstation-$distro" -machine q35,accel=kvm,smm=on -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
-    -global driver=cfi.pflash01,property=secure,value=on \
+    -global driver=cfi.pflash01,property=secure,value=on -device intel-iommu \
     -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.secboot.4m.fd" \
     -drive "if=pflash,format=raw,file=$vars" \
     -drive "file=$disk,format=qcow2,if=virtio,discard=unmap" \
