@@ -1,5 +1,5 @@
 #!/bin/bash
-# systemd-boot entries: the live system plus one per pinned snapper root snapshot. Runs as root.
+# systemd-boot entries: one per kernel in /boot plus one per pinned snapper root snapshot. Runs as root.
 #   workstation-boot-sync [sync]   (re)write the entries, drop stale ones and unreferenced kernel copies
 #   workstation-boot-sync pin N    copy the current kernel + initramfs for snapshot N (snapper plugin)
 # The ESP only holds the current kernel, snapshots keep their modules: each snapshot boots its own copy from /boot/snapshots/<hash>.
@@ -50,15 +50,27 @@ sync() {
   fi
 
   mkdir -p "$entries" "$pins"
-  write "$entries/workstation-linux.conf" <<EOF
-title Arch Linux
-sort-key workstation
-linux /vmlinuz-linux
-initrd /initramfs-linux.img
-options ${cmdline[*]}$resume
+  local keep=() used=() kernel pkgbase title extra
+  # One entry per kernel package; extra args from /etc/kernel/cmdline-<pkgbase>, resume only on linux
+  for kernel in /boot/vmlinuz-*; do
+    pkgbase=${kernel#/boot/vmlinuz-}
+    [ -f "/boot/initramfs-$pkgbase.img" ] || continue
+    case $pkgbase in
+      linux) title="Arch Linux" extra=$resume ;;
+      linux-omarchy*) title="Gaming (Secure Boot)" extra="" ;;
+      *) title="Arch Linux ($pkgbase)" extra="" ;;
+    esac
+    if [ -f "/etc/kernel/cmdline-$pkgbase" ]; then extra+=" $(<"/etc/kernel/cmdline-$pkgbase")"; fi
+    write "$entries/workstation-$pkgbase.conf" <<EOF
+title $title
+sort-key workstation-$pkgbase
+linux /vmlinuz-$pkgbase
+initrd /initramfs-$pkgbase.img
+options ${cmdline[*]}$extra
 EOF
+    keep+=("workstation-$pkgbase.conf")
+  done
 
-  local keep=(workstation-linux.conf) used=()
   for snap in /.snapshots/*/workstation-boot; do
     num=$(basename "$(dirname "$snap")")
     hash=$(<"$snap")
@@ -85,7 +97,7 @@ EOF
     used+=("$hash")
   done
 
-  for snap in "$entries"/workstation-snapshot-*.conf; do
+  for snap in "$entries"/workstation-*.conf; do
     [[ " ${keep[*]} " == *" $(basename "$snap") "* ]] || rm "$snap"
   done
   for hash in "$pins"/*; do
