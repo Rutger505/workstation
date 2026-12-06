@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless test VM for workstation: KVM + OVMF (UEFI), no GPU, Hyprland renders in software (llvmpipe).
+# Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0, no GPU, Hyprland renders in software (llvmpipe).
 # Screen via QMP screendump, input via QMP send-key, shell via SSH, serial console in $VM_DIR/<distro>.serial.log.
 #
 #   test/vm <distro> install          fresh archinstall from the latest ISO, then snapshot "base"
@@ -48,6 +48,9 @@ vars=$VM_DIR/$distro.vars.fd
 serial=$VM_DIR/$distro.serial.log
 qmp_sock=$VM_DIR/$distro.qmp
 pidfile=$VM_DIR/$distro.pid
+tpm=$VM_DIR/$distro.tpm
+tpm_sock=$VM_DIR/$distro.tpm.sock
+tpm_pid=$VM_DIR/$distro.tpm.pid
 iso=$VM_DIR/archlinux-x86_64.iso
 mkdir -p "$VM_DIR"
 
@@ -102,6 +105,12 @@ char_key() {
   esac
 }
 
+# swtpm exits with qemu (ctrl terminate); the kill covers a qemu that never connected
+stop_tpm() {
+  [[ -f $tpm_pid ]] && kill "$(cat "$tpm_pid")" 2>/dev/null || true
+  rm -f "$tpm_pid" "$tpm_sock"
+}
+
 type_text() {
   local i
   for ((i = 0; i < ${#1}; i++)); do send_key "$(char_key "${1:i:1}")"; done
@@ -110,6 +119,9 @@ type_text() {
 start_vm() { # extra qemu args...
   : >"$serial"
   rm -f "$pidfile"
+  stop_tpm
+  mkdir -p "$tpm"
+  swtpm socket --tpm2 --daemon --tpmstate "dir=$tpm" --ctrl "type=unixio,path=$tpm_sock,terminate" --pid "file=$tpm_pid"
   local outputs='[' i
   for ((i = 1; i <= VM_SCREENS; i++)); do
     ((i > 1)) && outputs+=,
@@ -121,11 +133,13 @@ start_vm() { # extra qemu args...
   # An absolute tablet maps onto the whole guest layout, not onto the window it came from
   ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
   SDL_GRAB_KEYBOARD=1 setsid -f qemu-system-x86_64 \
-    -name "workstation-$distro" -machine q35,accel=kvm -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
-    -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.4m.fd" \
+    -name "workstation-$distro" -machine q35,accel=kvm,smm=on -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
+    -global driver=cfi.pflash01,property=secure,value=on \
+    -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.secboot.4m.fd" \
     -drive "if=pflash,format=raw,file=$vars" \
     -drive "file=$disk,format=qcow2,if=virtio,discard=unmap" \
     "${display[@]}" \
+    -chardev "socket,id=chrtpm,path=$tpm_sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
     -device virtio-keyboard-pci -device "$pointer" \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net0 \
     -serial "file:$serial" \
@@ -141,6 +155,7 @@ wait_down() {
   for ((i = 0; i < ${1:-30}; i++)); do running || break; sleep 1; done
   running && { qmp '{"execute":"quit"}' >/dev/null || true; sleep 1; }
   rm -f "$pidfile" "$qmp_sock"
+  stop_tpm
 }
 
 fetch_iso() {
@@ -173,7 +188,7 @@ install() {
   local layers
   running && die "install needs the VM down"
   fetch_iso
-  rm -f "$disk" "$vars"
+  rm -rf "$disk" "$vars" "$tpm"
   qemu-img create -q -f qcow2 "$disk" "${VM_DISK}G"
   cp "$ovmf/OVMF_VARS.4m.fd" "$vars"
   seed=$(mktemp -d)
