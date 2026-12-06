@@ -1,0 +1,14 @@
+#!/bin/bash
+# snapper plugin: boot entries for root snapshots (snapper(8) PLUGINS)
+set -euo pipefail
+
+[ "$2" = / ] || exit 0
+case $1 in
+  create-snapshot-post)
+    /usr/local/bin/workstation-boot-sync pin "$4"
+    /usr/local/bin/workstation-boot-sync
+    ;;
+  # snapper only removes the snapshot's directory when nothing else is in it
+  delete-snapshot-pre) rm -f "/.snapshots/$4/workstation-boot" ;;
+  delete-snapshot-post | modify-snapshot-post) /usr/local/bin/workstation-boot-sync ;;
+esac

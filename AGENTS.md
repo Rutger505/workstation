@@ -38,7 +38,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - `install/packages*.lst`: packages every machine gets.
   One per line, `#` comments allowed.
 - `install/optional/<group>[.<distro>].lst` / `.sh`: optional groups.
-  The group name is the file name without the distro suffix.
+  The group name is the file name without the distro suffix; `install/optional/<group>/`: files its script uses.
 - `install/*.sh`: setup steps, run alphabetically after the packages are installed.
 - `system/`: files for outside `$HOME` (mirrors `/`), copied as root by `install.sh`; removing one here doesn't remove it from machines. Files that need the user or machine (getty autologin, kernel cmdline) are written by their install script instead.
 - `bin/`: on `PATH` (via `.config/shell/env.sh`, sourced by zsh and `.config/uwsm/env`), not stowed. Scripts are named `workstation-<thing>`, except `someclaw-thread` (name shared with dev-env and the Claude Code skill).
@@ -71,15 +71,15 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 
 - `test/vm arch|arch-luks install|up|ssh|sync|key|type|shot|down|save|restore|reset|status` (usage at the top of the script, README).
 - Test a change: `sync` (working tree incl. uncommitted changes → guest `~/.local/share/workstation`), then `test/vm arch ssh '~/.local/share/workstation/install.sh'` (quote the `~`).
-- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once), `theme` (`arch`: part 7). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars aren't in snapshots: the `Limine` boot entry stays after `restore base`, OVMF skips it.
+- Snapshots: `base` (fresh archinstall), `system` (`arch`: part 2 installed and booted once). Delete extra ones (`qemu-img snapshot -d`), host disk is tight. UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM state (`$VM_DIR/<distro>.tpm`) aren't in snapshots: boot entries, enrolled keys and TPM contents added after `base` stay after `restore base`; `install` resets both.
 - After part 2 Hyprland runs on tty1 via autologin (once per boot). Over ssh: `hyprctl -i 0 ...`; Lua dispatch syntax, e.g. `hyprctl -i 0 dispatch 'hl.dsp.exit()'`.
   Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (fires the monitor events; only the first QEMU head shows in `shot`).
-  Headless QEMU/KVM + OVMF; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
+  Headless QEMU/KVM + OVMF (Secure Boot firmware in setup mode, no keys) + swtpm TPM 2.0 + Intel IOMMU; look at the screen via `shot`, kernel log in `~/.cache/workstation-vm/<distro>.serial.log` (arch-luks).
   Always `test/vm <distro> down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via a cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`. `reset` = `restore base`.
-- Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), Limine + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
+- Guest: user/password arch (passwordless sudo and a ufw rule allowing SSH from QEMU's 10.0.2.2, both set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB at /boot. `arch-luks`: LUKS root, passphrase arch, `up` types it.
 - Optional group `ssh-server` replaces `~/.ssh/authorized_keys` (GitHub keys) and turns off password auth, which locks `test/vm` out: run its script by hand and undo both before `down`.
 - archinstall JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Disk: each installed qcow2 ~2 GB, ISO 1.3 GB; delete what's not needed (`install` recreates).
-- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base). `VM_GUI=1` opens software-rendered SDL windows, one per output, and needs qemu-desktop; wrapped by dev-env's `workstation-vm` (daily-driver VM, one fullscreen window per host monitor). `VM_SCREENS=N`: guest outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1 (an absolute tablet spans the whole guest layout). `VM_DISK` (GiB) sizes disk + root partition at `install`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: TODO.
+- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base) and `swtpm`. `VM_GUI=1` opens software-rendered SDL windows, one per output, and needs qemu-desktop; wrapped by dev-env's `workstation-vm` (daily-driver VM, one fullscreen window per host monitor). `VM_SCREENS=N`: guest outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1 (an absolute tablet spans the whole guest layout). `VM_DISK` (GiB) sizes disk + root partition at `install`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: TODO.
 - Not testable in the VM: battery (scripts: fake dir via `WORKSTATION_POWER_SUPPLY`, PLAN step 2; for user units `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 suspend works: QMP `system_wakeup`), real monitors (headless outputs cover the monitor logic), real GPU → real hardware.

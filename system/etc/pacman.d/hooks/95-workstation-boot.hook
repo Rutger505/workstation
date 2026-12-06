@@ -1,0 +1,12 @@
+# After mkinitcpio's 90-mkinitcpio-install: an entry per kernel package, dropped with it
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Updating systemd-boot entries...
+When = PostTransaction
+Exec = /usr/local/bin/workstation-boot-sync

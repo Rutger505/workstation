@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Laptop only: lid and idle suspend-then-hibernate, which needs swap the size of RAM. limine.arch.sh adds the resume args.
+# Laptop only: lid and idle suspend-then-hibernate, which needs swap the size of RAM. workstation-boot-sync adds the resume args.
 [ "$(../bin/workstation-machine)" = laptop ] || exit 0
 
 sudo mkdir -p /etc/systemd/logind.conf.d /etc/systemd/sleep.conf.d
