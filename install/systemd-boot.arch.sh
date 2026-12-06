@@ -8,10 +8,13 @@ if [ ! -f /etc/kernel/cmdline ]; then
   for arg in "${args[@]}"; do
     case $arg in
       quiet | splash | BOOT_IMAGE=* | initrd=* | resume=* | resume_offset=* | rtc_cmos.use_acpi_alarm=*) ;;
-      # sd-encrypt ignores cryptdevice=
-      cryptdevice=UUID=*:root)
-        uuid=${arg#cryptdevice=UUID=}
-        cmdline+=("rd.luks.name=${uuid%:root}=root")
+      # sd-encrypt ignores cryptdevice=<device>:<name>, rd.luks.name= wants the LUKS UUID (archinstall writes a PARTUUID)
+      cryptdevice=*)
+        device=${arg#cryptdevice=}
+        name=${device#*:}
+        device=${device%%:*}
+        [[ $device == /* ]] || device=$(findfs "$device")
+        cmdline+=("rd.luks.name=$(sudo blkid -s UUID -o value "$device")=${name%%:*}")
         ;;
       *) cmdline+=("$arg") ;;
     esac
