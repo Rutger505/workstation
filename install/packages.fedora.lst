@@ -1,6 +1,5 @@
 # Fedora-only names (Fedora, RPM Fusion, COPR in install/distro/fedora.sh).
 adwaita-cursor-theme
-alsa-lib-devel
 code
 dbus-devel
 fd-find
@@ -13,8 +12,7 @@ hunspell-nl
 libdnf5-plugin-actions
 nodejs-npm
 onlyoffice-desktopeditors
-openssl-devel
-pipewire-devel
+openssl3-libs # spotatui (spotatui.fedora.sh) links libssl.so.3
 pipewire-pulseaudio
 pkgconf-pkg-config
 wget2-wget
