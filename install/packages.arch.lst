@@ -18,10 +18,12 @@ noto-fonts-emoji
 npm
 onlyoffice-bin
 ookla-speedtest-bin
+openssl-3 # spotatui-bin links libssl.so.3 but only depends on openssl (4)
 pipewire-pulse
 pkgconf
 prettier
 snap-pac
+spotatui-bin
 ttf-jetbrains-mono-nerd
 useful-autoclicker-git
 visual-studio-code-bin
