@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0 + Intel IOMMU, no GPU, Hyprland renders in software (llvmpipe).
+# Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0 + Intel IOMMU, no GPU, Hyprland renders in software (llvmpipe); VM_GUI=1 adds a virgl GPU.
 # Screen via QMP screendump, input via QMP send-key, shell via SSH, serial console in $VM_DIR/<distro>.serial.log.
 #
 #   test/vm <distro> install          fresh archinstall from the latest ISO, then snapshot "base"
@@ -17,7 +17,7 @@
 # Distros: arch (btrfs, systemd-boot), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
 # Env: VM_DIR (~/.cache/workstation-vm), VM_MEM (2048), VM_CPUS (2), VM_DISK (GiB, 20; install only),
 #      VM_SSH_PORT (2222 arch, 2223 arch-luks), VM_SCREENS (1): guest outputs Virtual-1..N,
-#      VM_GUI=1: SDL window per output; a click grabs mouse + keyboard (Super reaches the guest),
+#      VM_GUI=1: SDL window per output, guest GPU via virgl (host OpenGL); a click grabs mouse + keyboard (Super reaches the guest),
 #      Ctrl+Alt+G releases. Closing a window does nothing: test/vm down. More than 1 screen: relative mouse.
 set -euo pipefail
 
@@ -129,10 +129,15 @@ start_vm() { # extra qemu args...
   done
   outputs+=']'
   local display=(-device "{\"driver\":\"virtio-vga\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display none) pointer=virtio-tablet-pci
-  [[ -n ${VM_GUI:-} ]] && display=(-device "{\"driver\":\"virtio-vga\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display "sdl,window-close=off")
+  local env=(SDL_GRAB_KEYBOARD=1)
+  if [[ -n ${VM_GUI:-} ]]; then
+    display=(-device "{\"driver\":\"virtio-vga-gl\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display "sdl,gl=on,window-close=off")
+    # virgl on Mesa: NVIDIA's EGL on hybrid laptops gives black windows
+    env+=(__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json DRI_PRIME=0)
+  fi
   # An absolute tablet maps onto the whole guest layout, not onto the window it came from
   ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
-  SDL_GRAB_KEYBOARD=1 setsid -f qemu-system-x86_64 \
+  env "${env[@]}" setsid -f qemu-system-x86_64 \
     -name "workstation-$distro" -machine q35,accel=kvm,smm=on -cpu host -smp "$VM_CPUS" -m "$VM_MEM" \
     -global driver=cfi.pflash01,property=secure,value=on -device intel-iommu \
     -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.secboot.4m.fd" \

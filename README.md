@@ -20,7 +20,7 @@ git clone git@github.com:Rutger505/workstation.git ~/.local/share/workstation
 
 `test/vm` runs a headless QEMU/KVM test VM (UEFI via OVMF, Secure Boot in setup mode, TPM 2.0 via swtpm); Hyprland renders in software (llvmpipe), so no GPU is needed.
 Distros: `arch` (btrfs + systemd-boot, like the desktop) and `arch-luks` (same with LUKS root, like the laptop). Host needs qemu, edk2-ovmf, swtpm, socat, sshpass, jq.
-`VM_GUI=1` opens an SDL window per guest output (software rendering; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs. On a dev-env machine `workstation-vm` (optional group `workstation-vm`) runs it as a daily VM: one fullscreen window per monitor, never reset without asking.
+`VM_GUI=1` opens an SDL window per guest output (guest GPU via virgl on the host's Mesa OpenGL; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs. On a dev-env machine `workstation-vm` (optional group `workstation-vm`) runs it as a daily VM: one fullscreen window per monitor, never reset without asking.
 
 ```bash
 test/vm arch install            # archinstall from the latest ISO (test/archinstall/), snapshot "base"
