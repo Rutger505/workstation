@@ -16,9 +16,6 @@ hl.config({
     shadow = { enabled = false },
     blur = { enabled = false },
   },
-  animations = {
-    enabled = false,
-  },
   dwindle = {
     preserve_split = true,
   },
@@ -38,3 +35,14 @@ hl.config({
     no_donation_nag = true,
   },
 })
+
+hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
+hl.curve("linear", { type = "bezier", points = { {0, 0}, {1, 1} } })
+
+hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "easeOutQuint" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 2, bezier = "easeOutQuint", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1, bezier = "linear", style = "popin 90%" })
+hl.animation({ leaf = "fadeOut", enabled = true, speed = 1, bezier = "linear" })
+hl.animation({ leaf = "layersIn", enabled = true, speed = 1.5, bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 1, bezier = "linear", style = "fade" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 1.5, bezier = "easeOutQuint", style = "fade" })
