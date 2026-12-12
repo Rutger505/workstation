@@ -1,0 +1,11 @@
+[Unit]
+Description=Run workstation-update-self.service on pushes to GitHub
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/share/workstation/bin/workstation-update-listen
+Restart=always
+RestartSec=30s
+
+[Install]
+WantedBy=default.target
