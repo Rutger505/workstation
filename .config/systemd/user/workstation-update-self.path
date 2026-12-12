@@ -1,0 +1,9 @@
+[Unit]
+Description=Run workstation-update-self.service on local commits
+
+[Path]
+PathChanged=%h/.local/share/workstation/.git/logs/HEAD
+PathChanged=%h/.local/share/workstation/.config/nvim/spell/en.utf-8.add
+
+[Install]
+WantedBy=default.target

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every minute (workstation-update-self.timer): push local commits, fast-forward to upstream, restow.
+# On pushes (workstation-update-listen), local commits (.path) and every 15 minutes (.timer): push local commits, fast-forward to upstream, restow.
 # Packages and install scripts only change on the next install.sh run.
 
 cd "$(dirname "$(realpath "$0")")/.." || exit 1
