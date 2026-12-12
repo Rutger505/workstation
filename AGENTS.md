@@ -13,7 +13,7 @@ One branch for both distros, never arch/fedora branches.
 
 ## Distros
 
-`install.sh` reads `ID` from `/etc/os-release` and sources `install/distro/<id>.sh`, which defines `setup_repos` and `install_packages`.
+`install.sh` reads `ID` from `/etc/os-release` and sources `install/distro/<id>.sh`, which defines `setup_repos`, `install_packages` and `remove_packages`.
 Scripts see the distro in `$WORKSTATION_DISTRO`.
 Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it to the "Fedora support" issue (#12; edit its body, no comments).
 
@@ -31,18 +31,19 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 ## Layout
 
 - `install.sh`: the installer.
-  Sets up repos, stows the configs, picks optional groups with fzf (without a terminal: keeps the saved choice), installs the lists, copies `system/`, then runs `install/*.sh` and the chosen `install/optional/*.sh`.
+  Sets up repos, stows the configs, picks optional groups with fzf (without a terminal: keeps the saved choice), installs the lists, removes `packages-removed.lst`, copies `system/`, then runs `install/*.sh` and the chosen `install/optional/*.sh`.
   One run plus a reboot must give a finished machine.
 - `install/distro/<id>.sh`: package manager layer.
 - `install/packages*.lst`: packages every machine gets.
   One per line, `#` comments allowed.
+- `install/packages-removed.lst`: packages the shell replaced, removed from machines that still have them (both distros, same names). Dropping a package from the lists doesn't uninstall it: add it here when something else takes over its job.
 - `install/optional/<group>[.<distro>].lst` / `.sh`: optional groups.
   The group name is the file name without the distro suffix; `install/optional/<group>/`: files its script uses.
 - `install/*.sh`: setup steps, run alphabetically after the packages are installed.
 - `system/`: files for outside `$HOME` (mirrors `/`), copied as root by `install.sh`; removing one here doesn't remove it from machines. Files that need the user or machine (getty autologin, kernel cmdline) are written by their install script instead.
 - `bin/`: on `PATH` (via `.config/shell/env.sh`, sourced by zsh and `.config/uwsm/env`), not stowed. Scripts are named `workstation-<thing>`, except `someclaw-thread` (name shared with dev-env and the Claude Code skill).
 - `.config/hypr/`: Lua config; per-machine bits in `hosts/<hostname>.lua` (loaded if present), monitors and monitor-bound workspaces in `monitors.lua`.
-- `.config/quickshell/`: the shell, one `qs` process (user unit `quickshell.service`, live-reloads on file changes): `shell.qml` root, one dir per component (`bar/`, `notifications/` (the notification server), ...), `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json` and follows its changes). Scripts and binds reach it via `qs ipc call <target> <function>` (`bar refresh <script>`, `notifications dismiss|dismissAll`). `bin/workstation-*` status scripts print `{"text", "tooltip", "class"}` JSON (nothing = hidden), the bar renders it.
+- `.config/quickshell/`: the shell, one `qs` process (user unit `quickshell.service`, live-reloads on file changes): `shell.qml` root, one dir per component (`bar/`, `notifications/` (the notification server), `polkit/` (the polkit agent), `osd/` (volume/brightness, follows PipeWire and the backlight itself), ...), `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json` and follows its changes). Scripts and binds reach it via `qs ipc call <target> <function>` (`bar refresh <script>`, `notifications dismiss|dismissAll`). `bin/workstation-*` status scripts print `{"text", "tooltip", "class"}` JSON (nothing = hidden), the bar renders it.
 - `theme/`: the only colors: palette `theme/colors` + `templates/` (`{{name}}` → hex without `#`); `workstation-theme` renders them into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which the app configs include. Swap the theme: edit `theme/colors`, run `workstation-theme`.
 - `test/vm`: headless test VM (QEMU/KVM + OVMF, Hyprland on llvmpipe, virgl with `VM_GUI=1`), see README; `test/archinstall/`: its archinstall config.
 - Everything else (`.config/`, `.claude/`, `.ssh/`, `.local/share/applications/`) is stowed into `$HOME`.

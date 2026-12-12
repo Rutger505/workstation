@@ -87,6 +87,8 @@ What it must do, not how.
 
 - App launcher: yes.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
+- Polkit: centered password dialog on the focused monitor, Esc cancels.
+- OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
 - Theme: fresh, see Theme.
 
 ### Keybindings
