@@ -9,7 +9,9 @@ local state_file = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.loca
 local positions = { right = "auto-right", left = "auto-left", above = "auto-up" }
 local applied = {}
 local workspace_rules = {}
+local persistent_rules = {}
 local bound = ""
+local last_first = 1
 
 local function key(monitor)
   return monitor.description ~= "" and monitor.description or monitor.name
@@ -121,6 +123,34 @@ function M.apply(removed)
   end
 end
 
+-- Waybar shows persistent workspaces: every monitor's first one, and on the last monitor
+-- the rest up to the highest one with a window or on screen, so gaps stay visible.
+local function show_workspaces()
+  local used = {}
+  for _, window in ipairs(hl.get_windows()) do
+    if window.workspace and window.workspace.id then
+      used[window.workspace.id] = true
+    end
+  end
+  for _, monitor in ipairs(hl.get_monitors()) do
+    local workspace = hl.get_active_workspace(monitor.name)
+    if workspace and workspace.id then
+      used[workspace.id] = true
+    end
+  end
+  local highest = last_first
+  for id = last_first, 9 do
+    if used[id] then
+      highest = id
+    end
+  end
+  for id, rule in ipairs(persistent_rules) do
+    if rule:is_enabled() ~= (id <= highest) then
+      rule:set_enabled(id <= highest)
+    end
+  end
+end
+
 function M.bind_workspaces()
   local monitors = {}
   for _, monitor in ipairs(hl.get_monitors()) do
@@ -146,8 +176,12 @@ function M.bind_workspaces()
     workspace_rules = {}
     for id = 1, 9 do
       local index = math.min(id, #monitors)
-      workspace_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], default = id == index, persistent = true })
+      workspace_rules[#workspace_rules + 1] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], default = id == index })
+      -- Toggled by show_workspaces; a separate rule so disabling it keeps the binding
+      persistent_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], persistent = true, enabled = false })
+      workspace_rules[#workspace_rules + 1] = persistent_rules[id]
     end
+    last_first = #monitors
   end
 
   local focused, changed = hl.get_active_monitor(), false
@@ -173,6 +207,7 @@ function M.bind_workspaces()
   if changed and focused then
     hl.dispatch(hl.dsp.focus({ monitor = focused.name }))
   end
+  show_workspaces()
 end
 
 function M.start()
@@ -187,6 +222,10 @@ function M.start()
   end)
   hl.on("monitor.removed", M.apply)
   hl.on("monitor.layout_changed", M.bind_workspaces)
+  -- window.destroy, not window.close: a closing window is still listed during its close event
+  for _, event in ipairs({ "window.open", "window.destroy", "window.move_to_workspace", "workspace.active" }) do
+    hl.on(event, show_workspaces)
+  end
 
   M.apply()
   M.bind_workspaces()
