@@ -16,6 +16,9 @@ hl.config({
     shadow = { enabled = false },
     blur = { enabled = false },
   },
+  animations = {
+    enabled = false,
+  },
   dwindle = {
     preserve_split = true,
   },
