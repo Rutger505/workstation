@@ -7,4 +7,4 @@ hyprctl -j binds | jq -r '.[] | .description as $description | [
     ({"mouse:272": "LMB", "mouse:273": "RMB"}[.key] // .key)
   ] | "\(join(" "))\t\($description)"' |
   column -t -s $'\t' |
-  fuzzel --dmenu --prompt "Keys: " --width 60 --lines 20 >/dev/null || exit 0
+  workstation-menu --prompt "Keys: " --info || exit 0

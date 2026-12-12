@@ -1,0 +1,28 @@
+#!/bin/bash
+# workstation-menu [--prompt TEXT] [--info] [--with-nth N]: dmenu on the shell's menu (menu/Menu.qml).
+# Lines from stdin, prints the chosen line, exits 1 on cancel. --info: list to read, nothing to select.
+# --with-nth N: show tab-separated fields N and later, still print the whole line (cliphist ids).
+set -euo pipefail
+
+prompt="" info=false with_nth=1
+while [ $# -gt 0 ]; do
+  case $1 in
+    --prompt) prompt=$2; shift 2 ;;
+    --info) info=true; shift ;;
+    --with-nth) with_nth=$2; shift 2 ;;
+    *) echo "workstation-menu: unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+dir=$(mktemp -d "$XDG_RUNTIME_DIR/workstation-menu.XXXXXX")
+trap 'rm -rf "$dir"' EXIT
+trap 'exit 1' INT TERM HUP
+cat >"$dir/items"
+mkfifo "$dir/result"
+
+if ! qs ipc call menu open "$dir/items" "$dir/result" "$prompt" "$info" "$with_nth" >/dev/null; then
+  echo "workstation-menu: the shell (quickshell.service) isn't running" >&2
+  exit 2
+fi
+IFS= read -r choice <"$dir/result" || exit 1
+printf '%s\n' "$choice"
