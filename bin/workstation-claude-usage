@@ -1,5 +1,5 @@
 #!/bin/bash
-# Claude subscription limits (5h session, week) as waybar JSON, from the endpoint behind Claude Code's /usage.
+# Claude subscription limits (5h session, week) as bar JSON, from the endpoint behind Claude Code's /usage.
 # Borrows Claude Code's OAuth token but never refreshes it: refresh tokens rotate, so that would log Claude Code out.
 # Nothing when not logged in or the token expired (Claude Code refreshes it on its next run).
 set -euo pipefail

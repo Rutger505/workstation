@@ -1,5 +1,5 @@
 #!/bin/bash
-# The system battery as waybar JSON, or with --details as lines for workstation-battery-menu. Prints nothing on a desktop.
+# The system battery as bar JSON, or with --details as lines for workstation-battery-menu. Prints nothing on a desktop.
 set -euo pipefail
 
 battery=$(workstation-machine battery) || exit 0

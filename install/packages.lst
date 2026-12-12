@@ -34,6 +34,7 @@ hyprlock
 hyprpolkitagent
 impala
 imv
+iw
 iwd
 jq
 lazygit
@@ -63,7 +64,6 @@ ufw
 unicode-emoji
 unzip
 uwsm
-waybar
 which
 wiremix
 wireplumber
