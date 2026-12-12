@@ -108,7 +108,7 @@ Windows and workspaces (Super):
 - Escape: power menu (lock first, then suspend, reboot, shutdown; so Super+Esc, Enter locks)
 - V: type clipboard (kept from dev-env)
 - C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
-- F1: keybinding cheat sheet
+- F1: keybinding cheat sheet; holding a Super combo alone for 2 s shows its binds on a keyboard
 - X: dismiss newest notification; Shift+X: dismiss all
 
 Apps (Super+Shift):

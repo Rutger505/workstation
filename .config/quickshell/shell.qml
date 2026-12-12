@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 import Quickshell
 import qs.bar
+import qs.keybinds
 import qs.menu
 import qs.notifications
 import qs.osd
@@ -12,4 +13,5 @@ ShellRoot {
   Polkit {}
   Osd {}
   Menu {}
+  Keybinds {}
 }

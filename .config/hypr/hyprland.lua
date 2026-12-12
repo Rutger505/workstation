@@ -2,6 +2,7 @@ require("looknfeel")
 require("input")
 require("rules")
 require("bindings")
+require("keybinds")
 require("autostart")
 local monitors = require("monitors")
 
