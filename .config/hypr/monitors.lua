@@ -146,7 +146,7 @@ function M.bind_workspaces()
     workspace_rules = {}
     for id = 1, 9 do
       local index = math.min(id, #monitors)
-      workspace_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], default = id == index })
+      workspace_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], default = id == index, persistent = true })
     end
   end
 
