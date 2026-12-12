@@ -123,7 +123,7 @@ function M.apply(removed)
   end
 end
 
--- Waybar shows persistent workspaces: every monitor's first one, and on the last monitor
+-- The bar shows persistent workspaces: every monitor's first one, and on the last monitor
 -- the rest up to the highest one with a window or on screen, so gaps stay visible.
 local function show_workspaces()
   local used = {}

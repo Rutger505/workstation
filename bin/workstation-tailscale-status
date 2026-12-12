@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tailscale state as waybar JSON, nothing when it isn't installed
+# Tailscale state as bar JSON, nothing when it isn't installed
 command -v tailscale >/dev/null || exit 0
 { tailscale status --json 2>/dev/null || echo '{}'; } | jq -c '
   (.BackendState == "Running") as $on

@@ -1,0 +1,19 @@
+#!/bin/bash
+# The interface with the default route as bar JSON: wifi signal + SSID, ethernet, or disconnected
+interface=$(ip -j route show default | jq -r '.[0].dev // empty')
+if [ -z "$interface" ]; then
+  echo '{"text": "󰖪", "tooltip": "Disconnected", "class": "disconnected"}'
+  exit 0
+fi
+address=$(ip -j -4 addr show dev "$interface" | jq -r '.[0].addr_info[0].local // empty')
+
+if [ -d "/sys/class/net/$interface/wireless" ]; then
+  # Signal: -90 dBm (0%) to -30 dBm (100%)
+  iw dev "$interface" link | jq -Rsc --arg address "$address" '
+    (capture("SSID: (?<ssid>[^\n]*)").ssid // "") as $ssid
+    | (capture("signal: (?<dbm>-?[0-9]+)").dbm // "-90" | tonumber) as $dbm
+    | ([0, ([100, ($dbm + 90) * 100 / 60] | min)] | max | round) as $pct
+    | {text: "󰖩 \($pct)%", tooltip: "\($ssid) \($address)"}'
+else
+  jq -nc --arg interface "$interface" --arg address "$address" '{text: "󰈀", tooltip: "\($interface) \($address)"}'
+fi

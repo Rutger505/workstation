@@ -81,7 +81,7 @@ What it must do, not how.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
 - Claude usage: Claude subscription limits (5h session + weekly %), replaces Omarchy's agent usage panel (Super+Ctrl+U).
-- Low memory use: waybar + mako + hypr* tools instead of a quickshell shell (~350 MB in Omarchy).
+- Rendered by a Quickshell shell (#3) that also takes over notifications, polkit, OSD and menus: features over memory (~200 MB).
 
 ### Rest
 
@@ -144,5 +144,5 @@ Placeholder: will be refined/replaced later, keep colors in one place so swappin
 - Text `#d4d7de`, muted `#7b8190`
 - Accent (active border, focused workspace, selection) amber `#e5a54b`
 - Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
-- Same palette everywhere: hyprland, waybar, mako, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
+- Same palette everywhere: hyprland, quickshell, mako, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
 
