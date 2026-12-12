@@ -2,7 +2,6 @@
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
 Successor to dev-env (Omarchy), but without Omarchy: nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Status and what's left: `PLAN.md`.
 Don't port things from dev-env unless asked.
 
 ## Git workflow
@@ -16,7 +15,7 @@ One branch for both distros, never arch/fedora branches.
 
 `install.sh` reads `ID` from `/etc/os-release` and sources `install/distro/<id>.sh`, which defines `setup_repos` and `install_packages`.
 Scripts see the distro in `$WORKSTATION_DISTRO`.
-Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fedora TODO under step 3 in `PLAN.md`.
+Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it to the "Fedora support" issue (#12; edit its body, no comments).
 
 - A file without a distro suffix runs everywhere: `packages.lst`, `install/foo.sh`, `optional/<group>.lst`.
 - `<name>.arch.<ext>` / `<name>.fedora.<ext>` only on that distro.
@@ -81,5 +80,5 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add a Fe
 - Optional group `ssh-server` replaces `~/.ssh/authorized_keys` (GitHub keys) and turns off password auth, which locks `test/vm` out: run its script by hand and undo both before `down`.
 - archinstall JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Disk: each installed qcow2 ~2 GB, ISO 1.3 GB; delete what's not needed (`install` recreates).
-- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base) and `swtpm`. `VM_GUI=1` opens SDL windows, one per output, with a virgl guest GPU (`virtio-vga-gl`, `gl=on`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), needs qemu-desktop + host Mesa GL; not testable on the zeroclaw VM (no GPU); wrapped by dev-env's `workstation-vm` (daily-driver VM, one fullscreen window per host monitor). `VM_SCREENS=N`: guest outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1 (an absolute tablet spans the whole guest layout). `VM_DISK` (GiB) sizes disk + root partition at `install`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: TODO.
-- Not testable in the VM: battery (scripts: fake dir via `WORKSTATION_POWER_SUPPLY`, PLAN step 2; for user units `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 suspend works: QMP `system_wakeup`), real monitors (headless outputs cover the monitor logic), real GPU → real hardware.
+- Host needs `qemu-hw-display-virtio-vga` (not in qemu-base) and `swtpm`. `VM_GUI=1` opens SDL windows, one per output, with a virgl guest GPU (`virtio-vga-gl`, `gl=on`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), needs qemu-desktop + host Mesa GL; not testable on the zeroclaw VM (no GPU); wrapped by dev-env's `workstation-vm` (daily-driver VM, one fullscreen window per host monitor). `VM_SCREENS=N`: guest outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1 (an absolute tablet spans the whole guest layout). `VM_DISK` (GiB) sizes disk + root partition at `install`. qemu runs via `setsid -f`, its output in `$VM_DIR/<distro>.qemu.log`. `test/vm fedora`: #12.
+- Not testable in the VM: battery (scripts: fake dir (`BAT0/{type,scope,uevent}`, charger `ucsi-source-psy-*/{online,voltage_now,current_max}`) via `WORKSTATION_POWER_SUPPLY=<dir>`; for user units `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 suspend works: QMP `system_wakeup`), real monitors (headless outputs cover the monitor logic), real GPU → real hardware.

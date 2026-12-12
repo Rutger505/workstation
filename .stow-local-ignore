@@ -5,7 +5,6 @@
 ^/README.*
 ^/AGENTS.*
 ^/CLAUDE.*
-^/PLAN.*
 ^/install.*
 ^/bin
 /\.claude/(?!CLAUDE\.md$|settings\.json$|skills($|/)).*
