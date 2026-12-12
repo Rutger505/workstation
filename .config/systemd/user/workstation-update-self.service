@@ -2,6 +2,8 @@
 Description=Update the workstation checkout
 Wants=network-online.target
 After=network-online.target
+# Bursts of local commits (rebase) trigger the path unit faster than the default start limit allows
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
