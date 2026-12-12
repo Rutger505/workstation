@@ -49,7 +49,7 @@ Scope {
     function onMutedChanged() { root.showSource(); }
   }
 
-  // brightnessctl -m: device,class,current,percent,max
+  // brightnessctl -m: device,class,current,percent,max. The kernel only notifies inotify on actual_brightness, not brightness.
   Process {
     running: true
     command: ["brightnessctl", "-m", "-c", "backlight"]
@@ -59,7 +59,7 @@ Scope {
         if (fields.length < 5)
           return;
         brightness.max = Number(fields[4]);
-        brightness.path = `/sys/class/backlight/${fields[0]}/brightness`;
+        brightness.path = `/sys/class/backlight/${fields[0]}/actual_brightness`;
       }
     }
   }
