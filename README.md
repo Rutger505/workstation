@@ -85,12 +85,12 @@ What it must do, not how.
 
 ### Rest
 
-- App launcher: yes.
+- App launcher: shell picker like the menus, with icons; fuzzy search over installed apps and webapps (name, generic name, keywords, command), Terminal apps open in ghostty.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
 - Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
-- Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels. App launcher stays fuzzel for now.
+- Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Theme: fresh, see Theme.
 
 ### Keybindings
@@ -149,5 +149,5 @@ Placeholder: will be refined/replaced later, keep colors in one place so swappin
 - Text `#d4d7de`, muted `#7b8190`
 - Accent (active border, focused workspace, selection) amber `#e5a54b`
 - Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
-- Same palette everywhere: hyprland, quickshell, fuzzel, ghostty, btop, nvim, GTK/Qt dark.
+- Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 
