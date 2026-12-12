@@ -89,6 +89,7 @@ What it must do, not how.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
+- Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels. App launcher stays fuzzel for now.
 - Theme: fresh, see Theme.
 
 ### Keybindings

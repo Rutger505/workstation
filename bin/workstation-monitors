@@ -17,7 +17,7 @@ monitors=$(hyprctl -j monitors all)
 if [ "${1:-}" = ask ]; then
   output=$2
 else
-  output=$(jq -r '.[] | "\(.name)  \(.description)"' <<<"$monitors" | fuzzel --dmenu --prompt "Monitor: " | awk '{print $1}')
+  output=$(jq -r '.[] | "\(.name)  \(.description)"' <<<"$monitors" | workstation-menu --prompt "Monitor: " | awk '{print $1}')
 fi
 [ -n "$output" ] || exit 0
 
@@ -30,7 +30,7 @@ if [ "${1:-}" = ask ] && [ -n "$(saved)" ]; then
 fi
 
 choice=$(printf '%s\n' "Extend right" "Extend left" "Extend above" "Mirror" "Only this monitor" "Disable" |
-  fuzzel --dmenu --prompt "$output: " || true)
+  workstation-menu --prompt "$output: " || true)
 case $choice in
   "Extend right") choice=right ;;
   "Extend left") choice=left ;;
