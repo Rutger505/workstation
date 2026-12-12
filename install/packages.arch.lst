@@ -22,7 +22,6 @@ openssl-3 # spotatui-bin links libssl.so.3 but only depends on openssl (4)
 pipewire-pulse
 pkgconf
 prettier
-quickshell
 snap-pac
 spotatui-bin
 ttf-jetbrains-mono-nerd
