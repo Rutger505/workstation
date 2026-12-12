@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by install.sh. Defines setup_repos and install_packages.
+# Sourced by install.sh. Defines setup_repos, install_packages and remove_packages.
 
 # COPR repos, owner/project
 coprs=(
@@ -36,4 +36,14 @@ setup_repos() {
 
 install_packages() {
   sudo dnf install -y "$@"
+}
+
+remove_packages() {
+  local package installed=()
+  for package in "$@"; do
+    rpm -q --quiet "$package" && installed+=("$package")
+  done
+  if [ "${#installed[@]}" -gt 0 ]; then
+    sudo dnf remove -y "${installed[@]}"
+  fi
 }

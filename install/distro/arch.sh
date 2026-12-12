@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by install.sh. Defines setup_repos and install_packages.
+# Sourced by install.sh. Defines setup_repos, install_packages and remove_packages.
 
 setup_repos() {
   # Steam and the lib32 libraries
@@ -22,4 +22,14 @@ setup_repos() {
 
 install_packages() {
   paru -S --needed --noconfirm --skipreview "$@"
+}
+
+remove_packages() {
+  local package installed=()
+  for package in "$@"; do
+    pacman -Q "$package" &>/dev/null && installed+=("$package")
+  done
+  if [ "${#installed[@]}" -gt 0 ]; then
+    sudo pacman -Rns --noconfirm "${installed[@]}"
+  fi
 }
