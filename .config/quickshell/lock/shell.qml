@@ -29,7 +29,6 @@ ShellRoot {
       }
       if (!root.status)
         root.status = "Wrong password";
-      root.password = "";
     }
   }
 
@@ -75,7 +74,6 @@ ShellRoot {
             width: parent.width - 20
             anchors.verticalCenter: parent.verticalCenter
             focus: true
-            text: root.password
             onTextChanged: root.password = text
             readOnly: pam.active
             echoMode: TextInput.Password
@@ -88,6 +86,13 @@ ShellRoot {
                 return;
               root.status = "";
               pam.start();
+            }
+
+            Connections {
+              target: pam
+              function onCompleted() {
+                input.text = "";
+              }
             }
 
             Label {
