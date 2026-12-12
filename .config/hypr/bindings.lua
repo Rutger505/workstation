@@ -22,7 +22,7 @@ local function tui(name, command)
 end
 
 -- Windows and workspaces
-bind("SUPER + SPACE", "App launcher", "fuzzel")
+bind("SUPER + SPACE", "App launcher", "qs ipc call launcher toggle")
 bind("SUPER + RETURN", "Terminal", app("ghostty"))
 bind("SUPER + W", "Close window", hl.dsp.window.close())
 bind("SUPER + F", "Fullscreen", hl.dsp.window.fullscreen({ action = "toggle" }))
