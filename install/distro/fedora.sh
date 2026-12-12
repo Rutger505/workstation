@@ -15,6 +15,7 @@ coprs=(
   zeno/scrcpy
   sunwire/envycontrol
   g3tchoo/prismlauncher
+  errornointernet/quickshell
 )
 
 setup_repos() {

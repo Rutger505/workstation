@@ -48,6 +48,7 @@ nodejs
 pipewire
 plantuml
 playerctl
+quickshell
 ripgrep
 rustup
 satty
