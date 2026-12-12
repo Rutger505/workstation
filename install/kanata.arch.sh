@@ -32,7 +32,7 @@ sudo tee /etc/kanata/kanata.conf >/dev/null <<'CONF'
 CONF
 
 # kanata's grab surviving suspend leaves the keyboard dead for seconds after resume, so it stops before sleep
-# and hypridle's lock_cmd starts it again once hyprlock exits (unlocked). systemd-sleep only runs hooks from /usr/lib.
+# and hypridle's lock_cmd starts it again once the lock exits (unlocked). systemd-sleep only runs hooks from /usr/lib.
 sudo install -Dm755 /dev/stdin /usr/lib/systemd/system-sleep/kanata <<'HOOK'
 #!/bin/sh
 [ "$1" = pre ] && systemctl stop kanata.service
