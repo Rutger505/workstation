@@ -2,7 +2,12 @@
 
 My own desktop environment: Hyprland, packages, dotfiles linked with GNU Stow, and a few scripts. Successor to [dev-env](https://github.com/Rutger505/dev-env) without Omarchy: every piece of the desktop is configured here. Runs on Arch and Fedora from the same branch.
 
-Prototype. Status and next steps: [PLAN.md](PLAN.md).
+Prototype; dev-env stays the setup on real hardware. Fedora gaps: [#12](https://github.com/Rutger505/workstation/issues/12).
+
+## Open decisions
+
+- Arch vs Fedora after using both for a while. Drop the loser's `.fedora`/`.arch` files and `install/distro/` entry, or keep both.
+- Switch the desktop and laptop from dev-env once the prototype covers daily use.
 
 ## Install
 
@@ -31,3 +36,113 @@ test/vm arch key meta_l-q       # press keys (QEMU key names)
 test/vm arch shot /tmp/s.png    # screenshot
 test/vm arch down               # then: save/restore <name>, reset (= restore base)
 ```
+
+## Wishes
+
+What it must do, not how.
+
+### System
+
+- Arch AUR helper: paru (not yay).
+- Btrfs root with snapshots.
+  - Automatic snapshot once a week; always keep at least one that is a week or older.
+  - Snapshot around every package update, keep the last 5. Separate from the weekly ones: failed-update retries only rotate among themselves (Omarchy's "retention of 5" problem: 3 retries = 3 snapshots, useful old ones gone).
+  - Boot any snapshot from the boot menu.
+- No boot/shutdown eye candy: no Plymouth, no quiet boot, no splash, no graphical login manager.
+  - Raw kernel + systemd logs on boot and shutdown, so a service hanging on its stop deadline is visible.
+  - Keep systemd's default stop timeouts; seeing the hang is the point, not hiding it.
+- Disk encryption: chosen per machine at install. Desktop: none. Laptop: probably none. Everything must work with and without LUKS.
+  - With LUKS: plain console passphrase prompt, the only thing typed at boot.
+  - Without LUKS: nothing typed at boot, autologin straight into Hyprland (OK for the desktop at home).
+- Login: no password on the TTY at boot; Hyprland starts on its own.
+
+### Hyprland
+
+- Idle, laptop only: dim screen to 10% at 4m30s, at 5m lock + suspend (suspend-then-hibernate, same as dev-env). Without LUKS: after a hibernate resume just type the password in hyprlock (no hibernate-unlock).
+- Desktop: no idle actions at all, never dims, locks or suspends by itself (Sunshine, SSH). Locks only by hand.
+- Laptop: a fullscreen app (video, game) keeps it from dimming/locking. Super+Ctrl+I toggles idle inhibit by hand.
+- Lid close and suspend always lock first.
+- Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
+  - Laptop with only its own screen: it gets 1-9.
+  - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D to change it.
+- Tiling for everything, including apps Omarchy floats (Bitwarden etc.). Floating only for real pop-ups/dialogs. Never the scrolling layout.
+- No keybindings for theme switching, wallpaper cycling or other ricing; one fixed look.
+- Left-hand app launching: every app/tool shortcut reachable with the left hand only, so the right hand stays on the mouse. See Keybindings.
+- Keyboard-first apps where possible (e.g. spotatui instead of Spotify).
+- Font: JetBrainsMono NL Nerd Font (no ligatures).
+
+### Top bar
+
+- Top bar like Omarchy.
+- Left: workspaces.
+- Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, Tailscale, network, bluetooth, CPU, RAM, battery.
+- Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
+- Battery while charging: time until full instead of time left (same format).
+- Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
+- Claude usage: Claude subscription limits (5h session + weekly %), replaces Omarchy's agent usage panel (Super+Ctrl+U).
+- Low memory use: waybar + mako + hypr* tools instead of a quickshell shell (~350 MB in Omarchy).
+
+### Rest
+
+- App launcher: yes.
+- Notifications: plain popups only. No history panel, no Do Not Disturb.
+- Theme: fresh, see Theme.
+
+### Keybindings
+
+Scheme: Super = windows/workspaces, Super+Shift = apps, Super+Ctrl = system tools. Every app/tool bind uses left-hand keys (QWERT ASDFG ZXCVB, 1-5, Tab, Esc, Space). Navigation stays on hjkl.
+
+Windows and workspaces (Super):
+- Space: app launcher
+- Return: terminal
+- W: close window
+- F: fullscreen
+- T: toggle floating (escape hatch for the odd app that should float)
+- H/J/K/L or arrows: focus; +Shift: move window
+- 1-9: workspace; +Shift: move window there
+- Tab / Shift+Tab: next / previous workspace on this monitor
+- Escape: power menu (lock first, then suspend, reboot, shutdown; so Super+Esc, Enter locks)
+- V: type clipboard (kept from dev-env)
+- C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
+- F1: keybinding cheat sheet
+
+Apps (Super+Shift):
+- T: terminal (left-hand alias of Super+Return)
+- B: browser (Zen)
+- F: file manager (yazi)
+- D: Discord
+- S: spotatui (was Super+Shift+M, right hand)
+- W: Bitwarden
+- G: Steam
+- Rare apps (Snapchat webapp, Firefox, ...) via launcher only.
+
+System tools (Super+Ctrl):
+- W: WiFi (impala)
+- B: bluetooth (bluetui)
+- A: audio (wiremix)
+- T: btop
+- D: displays (same popup as on monitor connect)
+- I: toggle idle inhibit (laptop only; no dim/lock/suspend)
+- P: battery menu (laptop only): charger W/V/A, time to full/left
+- S: screenshot region (Print stays as alias)
+- R: screen recording start/stop
+- V: clipboard history
+- E: emoji picker
+- C: webcam photo, instant (no preview)
+
+Other:
+- Media keys: volume, brightness, play/pause/next
+- Alt+F6: autoclicker (kept from dev-env)
+
+### Theme
+
+Placeholder: will be refined/replaced later, keep colors in one place so swapping is cheap.
+
+"Granite": dark, low-contrast greys, one warm accent. Draft palette:
+- Background `#15171c`, surface `#1e2128`, inactive border `#2a2e37`
+- Text `#d4d7de`, muted `#7b8190`
+- Accent (active border, focused workspace, selection) amber `#e5a54b`
+- Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
+- Same palette everywhere: hyprland, waybar, mako, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
+
