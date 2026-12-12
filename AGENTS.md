@@ -2,7 +2,7 @@
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
 Successor to dev-env (Omarchy), but without Omarchy: nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Prototype, not on any machine yet; dev-env stays the live setup. Status and what's left: `PLAN.md`.
+Status and what's left: `PLAN.md`.
 Don't port things from dev-env unless asked.
 
 ## Git workflow
