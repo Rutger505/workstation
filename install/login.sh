@@ -12,5 +12,3 @@ sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null <<CO
 ExecStart=
 ExecStart=-/bin/sh -c 'mkdir /run/workstation-autologin 2>/dev/null && exec agetty --autologin $USER --noreset --noclear - "\$\$TERM"; exec agetty --noreset --noclear - "\$\$TERM"'
 CONF
-
-systemctl --user enable hyprpolkitagent.service
