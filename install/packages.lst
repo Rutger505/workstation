@@ -16,7 +16,6 @@ ffmpeg
 file
 firefox
 flatpak
-fuzzel
 gcc
 ghostty
 git-delta
@@ -30,7 +29,6 @@ gsettings-desktop-schemas
 hyperfine
 hypridle
 hyprland
-hyprlock
 impala
 imv
 iw

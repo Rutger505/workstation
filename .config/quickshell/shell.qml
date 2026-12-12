@@ -2,6 +2,7 @@
 import Quickshell
 import qs.bar
 import qs.keybinds
+import qs.launcher
 import qs.menu
 import qs.notifications
 import qs.osd
@@ -14,4 +15,5 @@ ShellRoot {
   Osd {}
   Menu {}
   Keybinds {}
+  Launcher {}
 }

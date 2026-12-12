@@ -26,6 +26,7 @@ hl.config({
     background_color = colors.background,
     key_press_enables_dpms = true,
     mouse_move_enables_dpms = true,
+    allow_session_lock_restore = true,
   },
   xwayland = {
     force_zero_scaling = true,
