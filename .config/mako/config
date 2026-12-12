@@ -1,8 +1,0 @@
-include=~/.config/workstation/theme/mako
-
-font=JetBrainsMonoNL Nerd Font 11
-border-size=2
-padding=10
-margin=10
-width=360
-default-timeout=5000

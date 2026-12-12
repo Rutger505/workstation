@@ -53,6 +53,8 @@ bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = tru
 
 bind("SUPER + ESCAPE", "Power menu", "workstation-power-menu")
 bind("SUPER + F1", "Keybindings", "workstation-cheatsheet")
+bind("SUPER + X", "Dismiss notification", "qs ipc call notifications dismiss")
+bind("SUPER + SHIFT + X", "Dismiss all notifications", "qs ipc call notifications dismissAll")
 
 -- Hyprland merges a held Super into the injected keys and runs Super + letter binds, so type after it's released
 local function type_clipboard()

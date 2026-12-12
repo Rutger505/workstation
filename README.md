@@ -86,7 +86,7 @@ What it must do, not how.
 ### Rest
 
 - App launcher: yes.
-- Notifications: plain popups only. No history panel, no Do Not Disturb.
+- Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Theme: fresh, see Theme.
 
 ### Keybindings
@@ -106,6 +106,7 @@ Windows and workspaces (Super):
 - V: type clipboard (kept from dev-env)
 - C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
 - F1: keybinding cheat sheet
+- X: dismiss newest notification; Shift+X: dismiss all
 
 Apps (Super+Shift):
 - T: terminal (left-hand alias of Super+Return)
@@ -144,5 +145,5 @@ Placeholder: will be refined/replaced later, keep colors in one place so swappin
 - Text `#d4d7de`, muted `#7b8190`
 - Accent (active border, focused workspace, selection) amber `#e5a54b`
 - Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
-- Same palette everywhere: hyprland, quickshell, mako, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
+- Same palette everywhere: hyprland, quickshell, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
 
