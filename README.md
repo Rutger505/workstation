@@ -58,7 +58,7 @@ What it must do, not how.
 
 ### Hyprland
 
-- Idle, laptop only: dim screen to 10% at 4m30s, at 5m lock + suspend (suspend-then-hibernate, same as dev-env). Without LUKS: after a hibernate resume just type the password in hyprlock (no hibernate-unlock).
+- Idle, laptop only: dim screen to 10% at 4m30s, at 5m lock + suspend (suspend-then-hibernate, same as dev-env). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
 - Desktop: no idle actions at all, never dims, locks or suspends by itself (Sunshine, SSH). Locks only by hand.
 - Laptop: a fullscreen app (video, game) keeps it from dimming/locking. Super+Ctrl+I toggles idle inhibit by hand.
 - Lid close and suspend always lock first.
@@ -81,13 +81,14 @@ What it must do, not how.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
 - Claude usage: Claude subscription limits (5h session + weekly %), replaces Omarchy's agent usage panel (Super+Ctrl+U).
-- Rendered by a Quickshell shell (#3) that also takes over notifications, polkit, OSD and menus: features over memory (~200 MB).
+- Rendered by a Quickshell shell (#3) that also takes over notifications, polkit, OSD, menus and the lock screen: features over memory (~200 MB).
 
 ### Rest
 
 - App launcher: yes.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
+- Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
 - Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels. App launcher stays fuzzel for now.
 - Theme: fresh, see Theme.
@@ -148,5 +149,5 @@ Placeholder: will be refined/replaced later, keep colors in one place so swappin
 - Text `#d4d7de`, muted `#7b8190`
 - Accent (active border, focused workspace, selection) amber `#e5a54b`
 - Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
-- Same palette everywhere: hyprland, quickshell, fuzzel, hyprlock, ghostty, btop, nvim, GTK/Qt dark.
+- Same palette everywhere: hyprland, quickshell, fuzzel, ghostty, btop, nvim, GTK/Qt dark.
 
