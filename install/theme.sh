@@ -4,7 +4,8 @@ set -euo pipefail
 ../bin/workstation-theme
 
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
+# GTK 3 only ships Adwaita-dark with gnome-themes-extra, unknown names fall back to light Adwaita; dark comes from gtk-3.0/settings.ini
+gsettings set org.gnome.desktop.interface gtk-theme Adwaita
 gsettings set org.gnome.desktop.interface cursor-theme Adwaita
 gsettings set org.gnome.desktop.interface cursor-size 24
 gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMonoNL Nerd Font 11"
