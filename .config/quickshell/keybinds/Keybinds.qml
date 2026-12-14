@@ -12,7 +12,7 @@ Scope {
   readonly property int gap: 3
   readonly property int tier: 20
   readonly property int padding: 18
-  readonly property int channel: 5
+  readonly property int reach: 8
   readonly property int fontSize: Theme.fontSize - 2
   property bool active
   property int modmask
@@ -66,7 +66,6 @@ Scope {
   }
   readonly property real keyboardWidth: 15 * unit - gap
   readonly property real keyboardHeight: rowHeights.reduce((sum, h) => sum + h * unit, 0) - gap
-  readonly property real labelsWidth: keyboardWidth * 1.6
 
   function build(binds: var): void {
     const bound = {};
@@ -99,65 +98,88 @@ Scope {
       return { text, width: metrics.advanceWidth(text) + 12, key: key.x + key.w / 2, fromY: key.y + key.h / 2 };
     }).filter(item => item !== null).sort((a, b) => a.key - b.key);
 
-    // More than two rows barely narrows it: every line into a higher row needs a gap in all rows below
-    const single = place(items, 1);
-    const rows = items.length === 0 ? 0 : Math.max(...single.map(l => l.left + l.width)) - Math.min(...single.map(l => l.left)) <= labelsWidth ? 1 : 2;
-    const labels = rows === 1 ? single : place(items, 2);
-    const channels = route(labels);
-    const base = -6 - Math.max(channels - 1, 0) * channel - 6;
+    const labels = place(items);
+    const rows = labels.reduce((max, l) => Math.max(max, l.row + 1), 0);
     for (const label of labels) {
-      label.y = base - (label.row + 1) * tier;
-      label.toY = label.straight ? label.y + tier - 2 : -6 - label.channel * channel;
+      label.y = -6 - (label.row + 1) * tier;
+      label.toY = label.straight ? label.y + tier - 2 : label.y + tier / 2;
     }
 
     root.bound = bound;
     layout = {
       labels,
       others,
-      top: base - rows * tier - (others.length > 0 ? tier : 0)
+      top: -6 - rows * tier - (others.length > 0 ? tier : 0)
     };
   }
 
-  // Labels in key order, dealt over `rows` rows bottom up and packed side by side, centred on the keyboard. A line
-  // goes up from its key, jogs sideways just above the keyboard and goes up into its label (its attach point), passing
-  // lower rows through the gaps between their labels. Keeping the attach points in key order means no lines cross.
-  // Lines into higher rows attach near the label's left edge so lower rows stay narrow.
-  function place(items: var, rows: int): var {
-    const free = Array(rows).fill(0);
-    let last = -8;
-    const labels = items.map((item, i) => {
-      const row = i % rows;
-      const min = Math.max(last + 8, ...free.slice(0, row));
-      const left = Math.max(free[row], min - item.width / 2);
-      const attach = Math.max(min, left + (row === 0 ? item.width / 2 : 8));
-      free[row] = left + item.width + 6;
-      for (let lower = 0; lower < row; lower++)
-        free[lower] = Math.max(free[lower], attach + 6);
-      last = attach;
-      return Object.assign({}, item, { row, left, attach });
-    });
-    const shift = keyboardWidth / 2 - (Math.min(...labels.map(l => l.left)) + Math.max(...labels.map(l => l.left + l.width))) / 2;
-    for (const label of labels) {
-      label.left += shift;
-      label.attach += shift;
+  // Labels in rows above the keyboard. A line goes straight up from its key, into the bottom of a label centred on it
+  // or to the label's middle and then sideways into a label beside it: one bend at most. A label (with its sideways part)
+  // must not cross the line of any key whose label sits higher, so keys under a label get lower rows. Dense keys with
+  // wide labels make that a pyramid; a hill climb over each label's side picks the fewest rows, then the fewest bends.
+  function place(items: var): var {
+    let best = null;
+    for (const start of [item => item.key < keyboardWidth / 2 ? "left" : "right", () => "left", () => "right", () => "centre"]) {
+      const sides = items.map(start);
+      let current = arrange(items, sides);
+      for (let improved = true; improved;) {
+        improved = false;
+        sides.forEach((side, i) => {
+          for (const other of ["left", "centre", "right"]) {
+            const tried = arrange(items, sides.map((s, j) => j === i ? other : s));
+            if (tried && (!current || tried.cost < current.cost)) {
+              current = tried;
+              sides[i] = other;
+              improved = true;
+            }
+          }
+        });
+      }
+      if (current && (!best || current.cost < best.cost))
+        best = current;
     }
-    return labels;
+    return best ?? [];
   }
 
-  // Each sideways jog gets a channel above the keyboard. Of two overlapping jogs to the same side, the one whose key lies
-  // further that way stays lower, so a line never crosses another. Returns the number of channels.
-  function route(labels: var): int {
-    let channels = 0;
-    for (const side of [-1, 1]) {
-      const movers = labels.filter(l => Math.sign(Math.round(l.attach - l.key)) === side).sort((a, b) => side * (b.key - a.key));
-      movers.forEach((label, i) => {
-        label.channel = movers.slice(0, i).filter(o => side * (label.attach - o.key) >= -4).reduce((max, o) => Math.max(max, o.channel + 1), 0);
-        channels = Math.max(channels, label.channel + 1);
-      });
+  // Rows for labels on the given sides, or null if two labels each need the other lower
+  function arrange(items: var, sides: var): var {
+    const spans = items.map((item, i) => sides[i] === "left" ? [item.key - reach - item.width, item.key]
+      : sides[i] === "right" ? [item.key, item.key + reach + item.width] : [item.key - item.width / 2, item.key + item.width / 2]);
+    const under = spans.map(([from, to], k) => items.map((_, j) => j).filter(j => j !== k && items[j].key > from - 4 && items[j].key < to + 4));
+    const order = [];
+    const state = [];
+    const visit = k => {
+      if (state[k] === 1)
+        return false;
+      if (state[k] !== 2) {
+        state[k] = 1;
+        if (!under[k].every(visit))
+          return false;
+        state[k] = 2;
+        order.push(k);
+      }
+      return true;
+    };
+    if (!items.every((_, k) => visit(k)))
+      return null;
+    const rows = [];
+    const taken = [];
+    for (const k of order) {
+      let row = Math.max(-1, ...under[k].map(j => rows[j])) + 1;
+      while ((taken[row] ?? []).some(([from, to]) => spans[k][0] < to + 6 && from < spans[k][1] + 6))
+        row++;
+      (taken[row] = taken[row] ?? []).push(spans[k]);
+      rows[k] = row;
     }
-    for (const label of labels)
-      label.straight = label.channel === undefined;
-    return channels;
+    const labels = items.map((item, i) => Object.assign({}, item, {
+      side: sides[i],
+      row: rows[i],
+      left: sides[i] === "left" ? spans[i][0] : sides[i] === "right" ? item.key + reach : spans[i][0],
+      attach: item.key + (sides[i] === "left" ? -reach : sides[i] === "right" ? reach : 0),
+      straight: sides[i] === "centre"
+    }));
+    labels.cost = (Math.max(...rows) + 1) * 1000 + labels.filter(l => !l.straight).length;
+    return labels;
   }
 
   // qs ipc call keybinds open MODMASK / close
@@ -242,15 +264,6 @@ Scope {
             y: line.modelData.toY
             width: Math.abs(line.modelData.attach - line.modelData.key) + 1
             height: 1
-            color: Theme.accent
-          }
-
-          Rectangle {
-            visible: !line.modelData.straight
-            x: line.modelData.attach
-            y: line.modelData.y + root.tier - 2
-            width: 1
-            height: line.modelData.toY - y
             color: Theme.accent
           }
         }
