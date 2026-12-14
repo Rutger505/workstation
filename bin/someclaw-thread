@@ -37,7 +37,7 @@ api() {
 threads() {
   local archived
   archived=$(api /someclaw/archive)
-  api /api/sessions | jq --arg term "${1:-}" --argjson archived "$archived" '
+  api /someclaw/sessions | jq --arg term "${1:-}" --argjson archived "$archived" '
     [.sessions[]
       | .archived = (.session_id as $id | $archived.archived | has($id))
       | select(.agent_alias == "rocky" and (.session_id | startswith("someclaw-title-") | not) and .message_count > 0)
@@ -83,7 +83,7 @@ show() {
   id=$(jq -r .session_id <<<"$match")
   jq -r "$when"'. | "THREAD: \(.name // "(untitled)") (\(.session_id), last activity \(.last_activity | when))\n"' <<<"$match"
   # Hidden blocks per someclaw shared/protocol.ts; tool calls/results and empty tool-only turns are dropped.
-  api "/api/sessions/$(jq -rn --arg id "$id" '$id | @uri')/messages" | jq -r --argjson last "$last" '
+  api "/someclaw/sessions/$(jq -rn --arg id "$id" '$id | @uri')/messages" | jq -r --argjson last "$last" '
     def body: (try fromjson catch null) as $v
       | if ($v | type) == "object" and ($v | has("tool_calls") or has("reasoning_content")) then $v.content // "" else . end;
     [.messages[]
@@ -166,7 +166,7 @@ wait_reply() {
   start=$(message_count "$id")
   start=${start:-0}
   while :; do
-    if api /api/sessions/running | jq -e --arg id "$id" 'any(.sessions[]; .session_id == $id)' >/dev/null; then
+    if api /someclaw/sessions/running | jq -e --arg id "$id" 'any(.sessions[]; .session_id == $id)' >/dev/null; then
       ran=1
     else
       count=$(message_count "$id")
@@ -179,7 +179,7 @@ wait_reply() {
 }
 
 message_count() {
-  api /api/sessions | jq --arg id "$1" '.sessions[] | select(.session_id == $id) | .message_count'
+  api /someclaw/sessions | jq --arg id "$1" '.sessions[] | select(.session_id == $id) | .message_count'
 }
 
 list() {
