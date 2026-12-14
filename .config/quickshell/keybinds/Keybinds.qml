@@ -15,7 +15,7 @@ Scope {
   readonly property int fontSize: Theme.fontSize - 2
   property int modmask
   property var binds: []
-  property var layout: ({ keys: [], labels: [], others: [], width: 0, height: 0, top: 0 })
+  property var layout: ({ keys: [], labels: [], others: [], width: 0, height: 0, top: 0, overflow: 0 })
 
   // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (never bound, only the left one fills when held), an array for stacked half-height keys
   readonly property var rows: [
@@ -69,30 +69,41 @@ Scope {
     const others = Object.entries(descriptions).map(([key, description]) =>
       `${mouseNames[key.toLowerCase()] ?? key}  ${description}`);
 
-    // Everything above the keyboard, so the window grows upwards and the keyboard never moves; each label in the first tier where it fits
+    // Everything above the keyboard, so the window grows upwards and the keyboard never moves.
+    // A vertical line from each key up to its tier, the label beside the line end. Filled tier by tier from the keyboard up:
+    // a label only goes in once no line still waiting for a higher tier runs under it, so lines never hide behind labels.
+    const boxX = (label, dir) => dir < 0 ? label.center - label.width : label.center;
+    const fits = x => x >= -padding + 4 && x <= keyboardWidth + padding - 4;
+    let waiting = keys.filter(key => key.description !== null).sort((a, b) => a.x - b.x).map(key =>
+      ({ key, text: key.description, width: metrics.advanceWidth(key.description) + 12, center: key.x + key.w / 2 }));
     const labels = [];
-    const tiers = [];
-    for (const key of keys.filter(key => key.description !== null).sort((a, b) => a.x - b.x)) {
-      const width = metrics.advanceWidth(key.description) + 10;
-      const center = key.x + key.w / 2;
-      const x = Math.max(-padding + 4, Math.min(center - width / 2, keyboardWidth + padding - 4 - width));
-      let t = tiers.findIndex(end => end + 6 <= x);
-      if (t === -1)
-        t = tiers.push(0) - 1;
-      tiers[t] = x + width;
-      labels.push({ key, tier: t, x, width, text: key.description });
+    for (let tier = 0; waiting.length > 0; tier++) {
+      const placed = [];
+      for (const label of waiting) {
+        const outward = label.center < keyboardWidth / 2 ? [-1, 1] : [1, -1];
+        const dirs = [...outward.filter(dir => fits(boxX(label, dir)) && fits(boxX(label, dir) + label.width)), ...outward];
+        const dir = dirs.find(dir => {
+          const x = boxX(label, dir);
+          return waiting.every(other => other === label || other.center === label.center || other.center < x - 4 || other.center > x + label.width + 4)
+            && placed.every(other => x + label.width + 6 <= other.x || other.x + other.width + 6 <= x);
+        });
+        if (dir !== undefined)
+          placed.push(Object.assign(label, { tier, x: boxX(label, dir) }));
+      }
+      waiting = waiting.filter(label => !placed.includes(label));
+      labels.push(...placed);
     }
+    const tiers = labels.reduce((max, label) => Math.max(max, label.tier + 1), 0);
+    const overflow = labels.reduce((max, label) => Math.max(max, -label.x - padding + 4, label.x + label.width - keyboardWidth - padding + 4), 0);
 
-    const top = (others.length > 0 ? tier : 0) + tiers.length * tier + (tiers.length > 0 ? 10 : 0);
+    const top = (others.length > 0 ? tier : 0) + tiers * tier + (tiers > 0 ? 8 : 0);
     for (const label of labels) {
-      label.y = top - (label.tier + 1) * tier - 10;
-      label.fromX = label.key.x + label.key.w / 2;
-      label.fromY = top + label.key.y;
-      label.toX = Math.max(label.x + 6, Math.min(label.fromX, label.x + label.width - 6));
-      label.toY = label.y + tier - 2;
+      label.y = top - (label.tier + 1) * tier - 8;
+      label.fromY = top + label.key.y + label.key.h / 2;
+      label.toY = label.y + tier / 2;
     }
 
-    layout = { keys, labels, others, top, width: keyboardWidth, height: top + keyboardHeight };
+    layout = { keys, labels, others, top, overflow, width: keyboardWidth, height: top + keyboardHeight };
   }
 
   // qs ipc call keybinds open MODMASK / close
@@ -141,7 +152,7 @@ Scope {
     anchors.bottom: true
     margins.bottom: 32
     mask: Region {}
-    implicitWidth: root.layout.width + root.padding * 2
+    implicitWidth: root.layout.width + (root.padding + root.layout.overflow) * 2
     implicitHeight: root.layout.height + root.padding * 2
     color: "transparent"
 
@@ -152,7 +163,7 @@ Scope {
     }
 
     Item {
-      x: root.padding
+      x: root.padding + root.layout.overflow
       y: root.padding
       width: root.layout.width
       height: root.layout.height
@@ -160,19 +171,22 @@ Scope {
       Canvas {
         id: lines
         anchors.fill: parent
-        anchors.margins: -root.padding
+        anchors.leftMargin: -root.padding - root.layout.overflow
+        anchors.rightMargin: anchors.leftMargin
+        anchors.topMargin: -root.padding
+        anchors.bottomMargin: -root.padding
         property var labels: root.layout.labels
         onLabelsChanged: requestPaint()
         onPaint: {
           const ctx = getContext("2d");
           ctx.reset();
-          ctx.translate(root.padding, root.padding);
+          ctx.translate(root.padding + root.layout.overflow, root.padding);
           ctx.strokeStyle = Theme.accent;
           ctx.lineWidth = 1;
           ctx.beginPath();
           for (const label of labels) {
-            ctx.moveTo(label.fromX, label.fromY);
-            ctx.lineTo(label.toX, label.toY);
+            ctx.moveTo(label.center, label.fromY);
+            ctx.lineTo(label.center, label.toY);
           }
           ctx.stroke();
         }
@@ -204,7 +218,6 @@ Scope {
       Repeater {
         model: root.layout.labels
 
-        // Covers the lines of other labels running behind it
         Rectangle {
           required property var modelData
           x: modelData.x
@@ -212,13 +225,12 @@ Scope {
           width: modelData.width
           height: root.tier - 4
           radius: 4
-          color: Theme.background
-          border.width: 1
-          border.color: Qt.alpha(Theme.accent, 0.5)
+          color: Theme.accent
 
           Label {
             anchors.centerIn: parent
             text: parent.modelData.text
+            color: Theme.background
             font.pixelSize: root.fontSize
           }
         }

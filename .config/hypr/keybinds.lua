@@ -34,7 +34,7 @@ local timer
 timer = hl.timer(function()
   timer:set_enabled(false)
   show()
-end, { timeout = 2000, type = "repeat" })
+end, { timeout = 1000, type = "repeat" })
 timer:set_enabled(false)
 
 local settle
