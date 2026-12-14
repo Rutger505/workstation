@@ -16,10 +16,11 @@ description: "someclaw + rocky (Rutger's ZeroClaw agent): pick up his threads, h
 - Status/"verified" lines are from when they were written: check the repo before relying on them.
 
 **Pick up a thread**
-- `someclaw-thread list <term>`: rocky's threads, newest activity first (`id  last activity  title`); words match the title, all must hit. Try shorter/other words (titles can be Dutch) before giving up.
+- `someclaw-thread list <term>`: rocky's threads, newest activity first (`id  last activity  title`); words match the title, all must hit. Archived ones hidden: `list --all` (marked `[archived]`). Try shorter/other words (titles can be Dutch) before giving up.
 - Pick the best match; more than one plausible: show Rutger the candidates and ask.
 - `someclaw-thread show <id>` (`--last N` for long threads): transcript as USER:/ROCKY:, tool calls left out. Exit 3 = term matched several threads, list on stderr.
 - Then summarize: decisions, current state, open points. Continue from there.
+- `someclaw-thread archive <id|term>` / `unarchive`: like the sidebar's archive button; only when Rutger asks. New activity unarchives a thread.
 
 **Hand over** ("draag dit over aan thread X", "geef dit aan rocky")
 - Write a self-contained handoff: goal, current state, decisions, changed files/commits/PRs (repo + branch), open points, the concrete question for rocky. rocky sees nothing of this session.

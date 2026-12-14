@@ -9,7 +9,7 @@ token_file=$HOME/.local/state/someclaw-thread/token
 when='def when: .[:19] + "Z" | fromdate | strflocaltime("%Y-%m-%d %H:%M"); '
 
 usage() {
-  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send [--issue owner/repo#n] [--from <name>] [--source <thread id>] <id|term|new> <file|-> | wait <id|term> | pair" >&2
+  echo "usage: someclaw-thread list [--all] [term] | show [--last N] <id|term> | send [--issue owner/repo#n] [--from <name>] [--source <thread id>] <id|term|new> <file|-> | wait <id|term> | archive <id|term> | unarchive <id|term> | pair" >&2
   exit 2
 }
 
@@ -32,17 +32,21 @@ api() {
   printf '%s\n' "$out"
 }
 
-# Same set as someclaw's sidebar (server/broker.ts): rocky's sessions without titler sessions and empty ones.
+# Same set as someclaw's sidebar (server/broker.ts): rocky's sessions without titler sessions and empty ones, archived
+# ones included (archived: from someclaw's own state, the gateway has none).
 threads() {
-  api /api/sessions | jq --arg term "${1:-}" '
+  local archived
+  archived=$(api /someclaw/archive)
+  api /api/sessions | jq --arg term "${1:-}" --argjson archived "$archived" '
     [.sessions[]
+      | .archived = (.session_id as $id | $archived.archived | has($id))
       | select(.agent_alias == "rocky" and (.session_id | startswith("someclaw-title-") | not) and .message_count > 0)
       | select(((.name // "") | ascii_downcase) as $n | all($term | ascii_downcase | splits("\\s+") | select(. != ""); . as $w | $n | contains($w)))]
     | sort_by(.last_activity) | reverse'
 }
 
 print_threads() {
-  jq -r "$when"'.[] | "\(.session_id)\t\(.last_activity | when)\t\(.name // "(untitled)")"'
+  jq -r "$when"'.[] | "\(.session_id)\t\(.last_activity | when)\t\(.name // "(untitled)")\(if .archived then " [archived]" else "" end)"'
 }
 
 # Exact id, else title words; prints the one matching thread.
@@ -178,6 +182,25 @@ message_count() {
   api /api/sessions | jq --arg id "$1" '.sessions[] | select(.session_id == $id) | .message_count'
 }
 
+list() {
+  local all=0
+  [[ ${1:-} == --all ]] && all=1 && shift
+  threads "$*" | jq --argjson all "$all" '[.[] | select($all == 1 or (.archived | not))]' | print_threads
+}
+
+# Like the sidebar's archive button (broker "archive" message, over HTTP). New activity unarchives a thread again.
+set_archived() {
+  local want=$1 id body resp
+  shift
+  (($#)) || usage
+  id=$(resolve "$*" | jq -r .session_id)
+  body=$(jq -n --arg id "$id" --argjson archived "$want" '{id: $id, archived: $archived}')
+  resp=$(api /someclaw/archive "$body")
+  jq -e --argjson want "$want" '.archived == $want' <<<"$resp" >/dev/null ||
+    die "$id: broker state after the change: $resp"
+  jq -r 'if .archived then "archived" else "unarchived" end + "\nthread: \(.id)"' <<<"$resp"
+}
+
 pair() {
   local req id code status pairing_code resp
   req=$(curl -sS --fail-with-body -X POST -A "someclaw-thread on $HOSTNAME" "$url/someclaw/pair/request") ||
@@ -205,10 +228,12 @@ pair() {
 }
 
 case ${1:-} in
-  list) threads "${2:-}" | print_threads ;;
+  list) shift && list "$@" ;;
   show) shift && show "$@" ;;
   send) shift && send "$@" ;;
   wait) shift && wait_reply "$@" ;;
+  archive) set_archived true "${@:2}" ;;
+  unarchive) set_archived false "${@:2}" ;;
   pair) pair ;;
   *) usage ;;
 esac
