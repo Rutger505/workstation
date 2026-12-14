@@ -26,12 +26,6 @@ printf '[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.RemoteDes
   >"$XDG_CONFIG_HOME/xdg-desktop-portal/hyprland-portals.conf"
 echo '{"remote": ["org.kde.kdeconnect.daemon"]}' >"$XDG_CONFIG_HOME/xdg-desktop-portal-luminous/whitelist.json"
 
-# The portal reads the app ID from the systemd unit, so D-Bus activation must start kdeconnectd in its app unit too
-services="$XDG_DATA_HOME/dbus-1/services"
-mkdir -p "$services"
-printf '[D-BUS Service]\nName=org.kde.kdeconnect\nExec=/usr/bin/kdeconnectd\nSystemdService=app-org.kde.kdeconnect.daemon@autostart.service\n' \
-  >"$services/org.kde.kdeconnect.service"
-
 # KDE Connect over Tailscale (no shared LAN)
 ../bin/workstation-tailscale-setup
 sudo ufw allow in on tailscale0 to any port 1714:1764 proto tcp comment kdeconnect
