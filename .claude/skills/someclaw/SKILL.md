@@ -1,11 +1,11 @@
 ---
 name: someclaw
-description: "someclaw + rocky (Rutger's ZeroClaw agent): pick up his threads, hand work to rocky, read rocky's skills/workspace (~/Source/zeroclaw-config) for project knowledge. Use when he mentions someclaw, rocky, rocky's skills ('kijk in someclaw skills'), a thread ('pak de thread over X op'), a handoff ('geef dit aan rocky'), or a task touches/compares to one of his projects ('like in fastify') and the repo lacks context."
+description: "someclaw + rocky (Rutger's ZeroClaw agent): pick up his threads, hand work to rocky, read rocky's skills/workspace (~/Source/zeroclaw-config) for project knowledge. Use when he mentions someclaw, rocky, the Rocky UI, rocky's skills ('kijk in someclaw skills'), a thread ('pak de thread over X op'), a handoff ('geef dit aan rocky'), or a task touches/compares to one of his projects ('like in fastify') and the repo lacks context."
 ---
 
 **What**
 - rocky: Rutger's ZeroClaw agent on the zeroclaw VM (192.168.178.218), config + workspace in Rutger505/zeroclaw-config (live at `~/.zeroclaw` on the VM).
-- someclaw: his custom web UI for rocky (Rutger505/someclaw, https://someclaw.homelab.rutgerpronk.com). Build/debug details: rocky's `someclaw` skill.
+- someclaw: his custom web UI for rocky, branded "Rocky" (Rutger505/someclaw, https://rocky.homelab.rutgerpronk.com). Build/debug details: rocky's `someclaw` skill.
 
 **rocky's skills** (project knowledge: design decisions, pitfalls, repo rules)
 - Local clone `~/Source/zeroclaw-config`, often far behind: `git -C ~/Source/zeroclaw-config pull --ff-only` first.
