@@ -21,7 +21,7 @@ setup_repos() {
 }
 
 install_packages() {
-  paru -S --needed --noconfirm --skipreview "$@"
+  paru -S --needed --noconfirm --useask --skipreview "$@"
 }
 
 remove_packages() {
