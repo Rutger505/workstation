@@ -51,6 +51,10 @@ Variants {
         colors: ({ off: Theme.muted })
       }
       ScriptModule {
+        script: Status.desktop
+        colors: ({ on: Theme.red, off: Theme.muted })
+      }
+      ScriptModule {
         script: Status.phone
         onClicked: mouse => {
           if (mouse.button === Qt.LeftButton)
