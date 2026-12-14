@@ -9,7 +9,7 @@ token_file=$HOME/.local/state/someclaw-thread/token
 when='def when: .[:19] + "Z" | fromdate | strflocaltime("%Y-%m-%d %H:%M"); '
 
 usage() {
-  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send [--issue owner/repo#n] <id|term|new> <file|-> | wait <id|term> | pair" >&2
+  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send [--issue owner/repo#n] [--from <name>] [--source <thread id>] <id|term|new> <file|-> | wait <id|term> | pair" >&2
   exit 2
 }
 
@@ -126,16 +126,23 @@ issue_block() {
 }
 
 # Via someclaw's broker, not the gateway: only the broker starts a turn, queues behind a running one and forks channel threads.
+# --from/--source: rocky on the VM starting another thread (from rocky, source = his current thread; someclaw links back).
 send() {
-  local to=null resp issue='""'
-  if [[ ${1:-} == --issue ]]; then
-    issue=$(issue_block "${2:-}")
+  local to=null resp issue='""' from=claude-code source=
+  while [[ ${1:-} == --* ]]; do
+    [[ -n ${2:-} ]] || usage
+    case $1 in
+      --issue) issue=$(issue_block "$2") ;;
+      --from) from=${2//[^[:alnum:]._-]/} ;;
+      --source) source=${2//[^[:alnum:]._-]/} ;;
+      *) usage ;;
+    esac
     shift 2
-  fi
+  done
   [[ $# == 2 ]] || usage
   [[ $1 == new ]] || to=$(resolve "$1" | jq .session_id)
-  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --argjson issue "$issue" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" '
-    if test("\\S") then {to: $to, text: "\($issue)<handoff from=\"claude-code\" host=\"\($host)\">\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
+  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --argjson issue "$issue" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" --arg from "$from" --arg source "$source" '
+    if test("\\S") then {to: $to, text: "\($issue)<handoff from=\"\($from)\" host=\"\($host)\"\(if $source != "" then " thread=\"\($source)\"" else "" end)>\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
     else error end' 2>/dev/null) || die "empty handoff"
   resp=$(api /someclaw/send "$resp")
   jq -r --arg url "$url" '"\(.action)\nthread: \(.id)\n\($url)/#\(.id)"' <<<"$resp"
