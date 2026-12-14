@@ -16,7 +16,7 @@ Scope {
   property bool active
   property int modmask
   property var bound: ({})
-  property var layout: ({ labels: [], others: [], top: 0, overflow: 0 })
+  property var layout: ({ labels: [], others: [], top: 0 })
 
   // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (only the left one fills when held),
   // an array for stacked half-height keys, an empty label without keysym for a gap
@@ -110,8 +110,7 @@ Scope {
     layout = {
       labels,
       others,
-      top: -channel - tiers * tier - (others.length > 0 ? tier : 0),
-      overflow: labels.reduce((max, label) => Math.max(max, -label.lo, label.hi - keyboardWidth), 0)
+      top: -channel - tiers * tier - (others.length > 0 ? tier : 0)
     };
   }
 
@@ -244,18 +243,6 @@ Scope {
       anchors.bottomMargin: 32 + root.padding
       width: root.keyboardWidth
       height: root.keyboardHeight
-
-      Rectangle {
-        x: -root.padding - root.layout.overflow
-        y: root.layout.top - root.padding
-        width: parent.width - 2 * x
-        height: parent.height - y + root.padding
-        radius: 12
-        color: Qt.alpha(Theme.background, 0.6)
-
-        Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-      }
 
       Repeater {
         model: root.layout.labels
