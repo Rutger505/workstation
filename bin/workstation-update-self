@@ -33,8 +33,12 @@ git merge --quiet --ff-only '@{upstream}' || fail "Local branch diverged from up
 bin/workstation-stow --adopt || fail "Stow failed"
 # The tree was clean, so this only undoes what --adopt pulled in, like apps' own default configs
 git checkout -- .
+# Before the theme: it restarts wallpaper.service, which must run the new unit file
+systemctl --user daemon-reload || fail "Reloading user units failed"
 if ! git diff --quiet "$old" @ -- theme bin/workstation-theme; then
   bin/workstation-theme || fail "Rendering the theme failed"
 fi
-systemctl --user daemon-reload || fail "Reloading user units failed"
+if ! git diff --quiet "$old" @ -- install; then
+  notify-send -a workstation "Workstation updated" "Packages or install scripts changed: run install.sh"
+fi
 rm -f "$error_file"
