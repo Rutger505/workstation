@@ -25,7 +25,7 @@ jq -c '
   (.five_hour | limit("Session")) as $session
   | (.seven_day | limit("Week")) as $week
   | {
-      text: "󰚩 \($session.pct)% \($week.pct)%",
+      text: "󰚩 S: \($session.pct)% W: \($week.pct)%",
       tooltip: "Claude usage\n\($session.line)\n\($week.line)",
       class: (if ([$session.pct, $week.pct] | max) >= 90 then "high" else "" end)
     }' "$cache"

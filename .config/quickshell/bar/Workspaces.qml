@@ -20,22 +20,21 @@ Row {
       required property HyprlandWorkspace modelData
 
       implicitWidth: label.implicitWidth + 14
-      implicitHeight: 19
+      implicitHeight: 20
       hoverEnabled: true
       onClicked: modelData.activate()
 
       Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: button.containsMouse ? Theme.border : "transparent"
-        border.color: button.modelData.active ? Theme.text : "transparent"
+        color: button.modelData.active ? Theme.accent : button.containsMouse ? Theme.border : "transparent"
       }
 
       Label {
         id: label
         anchors.centerIn: parent
         text: button.modelData.name
-        color: button.modelData.urgent ? Theme.red : button.modelData.toplevels.values.length === 0 ? Theme.muted : Theme.text
+        color: button.modelData.active ? Theme.background : button.modelData.urgent ? Theme.red : button.modelData.toplevels.values.length === 0 ? Theme.muted : Theme.text
       }
     }
   }
