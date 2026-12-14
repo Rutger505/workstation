@@ -41,33 +41,23 @@ Variants {
       spacing: 0
 
       Island {
-        Module {
-          text: "󰍛 " + SystemStats.cpu + "%"
-          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
-        }
-        Module {
-          text: "󰘚 " + SystemStats.memory + "%"
-          tooltip: SystemStats.memoryUsed.toFixed(1) + " / " + SystemStats.memoryTotal.toFixed(1) + " GiB"
-          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
+        ScriptModule {
+          script: Status.claude
+          colors: ({ high: Theme.yellow })
         }
         ScriptModule {
-          script: Status.battery
-          colors: ({ low: Theme.yellow, critical: Theme.red })
-          onClicked: Quickshell.execDetached(["workstation-battery-menu"])
+          script: Status.desktop
+          colors: ({ on: Theme.red, off: Theme.muted })
         }
+        Discord {}
       }
 
       Island {
+        Tray {}
         ScriptModule {
-          script: Status.network
-          colors: ({ disconnected: Theme.muted })
-          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.impala", "impala"])
-        }
-        Bluetooth {}
-        Audio {}
-        ScriptModule {
-          script: Status.tailscale
-          colors: ({ off: Theme.muted })
+          script: Status.idle
+          color: Theme.yellow
+          onClicked: Quickshell.execDetached(["workstation-idle-toggle"])
         }
         ScriptModule {
           script: Status.phone
@@ -77,23 +67,32 @@ Variants {
           }
         }
         ScriptModule {
-          script: Status.idle
-          color: Theme.yellow
-          onClicked: Quickshell.execDetached(["workstation-idle-toggle"])
+          script: Status.tailscale
+          colors: ({ off: Theme.muted })
         }
-        Tray {}
+        Audio {}
+        Bluetooth {}
+        ScriptModule {
+          script: Status.network
+          colors: ({ disconnected: Theme.muted })
+          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.impala", "impala"])
+        }
       }
 
       Island {
-        Discord {}
         ScriptModule {
-          script: Status.desktop
-          colors: ({ on: Theme.red, off: Theme.muted })
+          script: Status.battery
+          colors: ({ low: Theme.yellow, critical: Theme.red })
+          onClicked: Quickshell.execDetached(["workstation-battery-menu"])
         }
-        Media {}
-        ScriptModule {
-          script: Status.claude
-          colors: ({ high: Theme.yellow })
+        Module {
+          text: "󰘚 " + SystemStats.memory + "%"
+          tooltip: SystemStats.memoryUsed.toFixed(1) + " / " + SystemStats.memoryTotal.toFixed(1) + " GiB"
+          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
+        }
+        Module {
+          text: "󰍛 " + SystemStats.cpu + "%"
+          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
         }
       }
     }
