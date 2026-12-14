@@ -144,11 +144,11 @@ Other:
 
 Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation-theme` applies both.
 
-"Snow leopard": dark blue-greys, dusty pink accent, from the video wallpaper (`theme/wallpaper.mp4`, snow leopard paw, 8 s loop). Palette:
-- Background `#13151d`, surface `#1b1e29`, inactive border `#2a2e3d`
-- Text `#dde1ea`, muted `#7d8397`
+"Snow leopard": night blues, dusty pink accent, from the wallpaper (`theme/wallpaper.jpg`, a still of a snow leopard paw video). Palette:
+- Background `#111a2e`, surface `#18233d`, inactive border `#283a60`
+- Text `#dce4f2`, muted `#7a8aad`
 - Accent (active border, focused workspace, selection) pink `#d4a5bc`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
-- Wallpaper: mpvpaper on every monitor (new ones too), looped, muted, cropped to fill, paused while fully covered.
+- Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 
