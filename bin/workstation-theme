@@ -1,6 +1,7 @@
 #!/bin/bash
 # Renders theme/templates/* with the palette in theme/colors ({{name}} → hex without #) into
-# ~/.config/workstation/theme, which the app configs include, then reloads what's running.
+# ~/.config/workstation/theme, which the app configs include, links theme/wallpaper.mp4 there,
+# then reloads what's running.
 set -euo pipefail
 
 theme=$(dirname "$(realpath "$0")")/../theme
@@ -28,11 +29,13 @@ for template in "$theme"/templates/*; do
   fi
   mv "$target.tmp" "$target"
 done
+ln -sfn "$(realpath "$theme/wallpaper.mp4")" "$out/wallpaper"
 
 if pgrep -x Hyprland >/dev/null; then
   hyprctl -i 0 reload >/dev/null
 fi
 pkill -USR2 -x ghostty || true
+systemctl --user try-restart wallpaper.service
 if tmux has-session 2>/dev/null; then
   tmux source-file "$HOME/.config/tmux/tmux.conf"
 fi
