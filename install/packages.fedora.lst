@@ -15,6 +15,7 @@ onlyoffice-desktopeditors
 openssl3-libs # spotatui (spotatui.fedora.sh) links libssl.so.3
 pipewire-pulseaudio
 pkgconf-pkg-config
+tmux
 wget2-wget
 yq
 zen-browser

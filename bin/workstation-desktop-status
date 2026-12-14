@@ -1,8 +1,8 @@
 #!/bin/bash
 # Laptop bar: whether the desktop answers ping over Tailscale (the LAN IP only answers at home), as a reminder to shut it down.
-# Prints nothing on the desktop itself.
+# Prints nothing on the desktop itself. Pings both hostnames while the desktop moves from Omarchy (rutger-desktop-omarchy) to workstation.
 [ "$(workstation-machine)" = laptop ] || exit 0
-if ping -c 1 -W 2 rutger-desktop-omarchy >/dev/null 2>&1; then
+if ping -c 1 -W 2 rutger-desktop >/dev/null 2>&1 || ping -c 1 -W 2 rutger-desktop-omarchy >/dev/null 2>&1; then
   echo '{"text": "󰍹 󰀦", "tooltip": "Desktop is still on, don'\''t forget to shut it down", "class": "on"}'
 else
   echo '{"text": "󰍹", "tooltip": "Desktop is off", "class": "off"}'
