@@ -24,6 +24,7 @@ description: "someclaw + rocky (Rutger's ZeroClaw agent): pick up his threads, h
 **Hand over** ("draag dit over aan thread X", "geef dit aan rocky")
 - Write a self-contained handoff: goal, current state, decisions, changed files/commits/PRs (repo + branch), open points, the concrete question for rocky. rocky sees nothing of this session.
 - `someclaw-thread send <id|term|new> <file|->`: starts a rocky turn in that thread (queued after his running turn if busy). A WhatsApp thread forks into a new web thread. Prints thread id + URL: give Rutger the URL.
+- `--issue owner/repo#n` before the target (`send --issue o/r#7 new -`): starts the thread "under" that issue, like picking it in someclaw's Issues sidebar (issue as context, chip, linked to the issue).
 - `someclaw-thread wait <id|term>`: blocks until rocky's turn in that thread ends, then prints his last message. Start it right after send, in the background; you get a notification when it ends. Exits right away only when the turn has already ended and the message count has grown since the start.
 
 **Rules**

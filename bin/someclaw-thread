@@ -9,7 +9,7 @@ token_file=$HOME/.local/state/someclaw-thread/token
 when='def when: .[:19] + "Z" | fromdate | strflocaltime("%Y-%m-%d %H:%M"); '
 
 usage() {
-  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send <id|term|new> <file|-> | wait <id|term> | pair" >&2
+  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send [--issue owner/repo#n] <id|term|new> <file|-> | wait <id|term> | pair" >&2
   exit 2
 }
 
@@ -102,13 +102,40 @@ show() {
     | join("\n\n")'
 }
 
+# The block someclaw's sidebar puts before the first message of a conversation started from an issue (withIssue and
+# issueContext in someclaw shared/todos.ts): the broker then links the thread to that issue.
+issue_block() {
+  [[ $1 =~ ^([^/#]+/[^/#]+)#([0-9]+)$ ]] || die "--issue wants owner/repo#n, got '$1'"
+  gh issue view "${BASH_REMATCH[2]}" -R "${BASH_REMATCH[1]}" --json number,title,url,state,labels,author,createdAt,body,comments |
+    jq --arg repo "${BASH_REMATCH[1]}" '
+      def utc: if test("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d") then .[:16] | sub("T"; " ") + " UTC" elif . == "" then "?" else . end;
+      def attr: gsub("&"; "&amp;") | gsub("\""; "&quot;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+      def orelse($d): if test("\\S") then . else $d end;
+      ([
+        "GitHub issue \($repo)#\(.number): \(.title)",
+        .url,
+        "State: \(.state | ascii_downcase) · Labels: \(if (.labels | length) > 0 then [.labels[].name] | join(", ") else "none" end) · Author: @\(.author.login) · Opened \(.createdAt | utc)",
+        "",
+        (.body | gsub("^\\s+|\\s+$"; "") | orelse("(no description)"))
+      ] + (if (.comments | length) > 0 then
+        ["", "Comments (\(.comments | length)):"]
+          + [.comments[] | "", "**@\(.author.login)**, \(.createdAt | utc):", (.body | gsub("^\\s+|\\s+$"; "") | orelse("(empty)"))]
+      else [] end) | join("\n") | gsub("</issue>"; "<\\/issue>")) as $context
+      | "<issue repo=\"\($repo | attr)\" number=\"\(.number)\" title=\"\(.title | attr)\">\n\($context)\n</issue>\n\n"' ||
+    die "gh issue view $1 failed"
+}
+
 # Via someclaw's broker, not the gateway: only the broker starts a turn, queues behind a running one and forks channel threads.
 send() {
+  local to=null resp issue='""'
+  if [[ ${1:-} == --issue ]]; then
+    issue=$(issue_block "${2:-}")
+    shift 2
+  fi
   [[ $# == 2 ]] || usage
-  local to=null resp
   [[ $1 == new ]] || to=$(resolve "$1" | jq .session_id)
-  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" '
-    if test("\\S") then {to: $to, text: "<handoff from=\"claude-code\" host=\"\($host)\">\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
+  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --argjson issue "$issue" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" '
+    if test("\\S") then {to: $to, text: "\($issue)<handoff from=\"claude-code\" host=\"\($host)\">\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
     else error end' 2>/dev/null) || die "empty handoff"
   resp=$(api /someclaw/send "$resp")
   jq -r --arg url "$url" '"\(.action)\nthread: \(.id)\n\($url)/#\(.id)"' <<<"$resp"
