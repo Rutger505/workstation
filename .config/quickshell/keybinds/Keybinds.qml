@@ -17,7 +17,7 @@ Scope {
   property var binds: []
   property var layout: ({ keys: [], labels: [], others: [], width: 0, height: 0, top: 0 })
 
-  // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (never bound), an array for stacked half-height keys
+  // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (never bound, only the left one fills when held), an array for stacked half-height keys
   readonly property var rows: [
     [["Escape", "Esc"], ...Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, `F${i + 1}`]), ["Print", "PrtSc"], ["Delete", "Del"]],
     [["grave", "`"], ..."1234567890".split("").map(c => [c, c]), ["minus", "-"], ["equal", "="], ["BackSpace", "⌫", 2]],
@@ -38,6 +38,7 @@ Scope {
     }
 
     const keys = [];
+    const seenMods = new Set();
     let y = 0;
     rows.forEach((row, r) => {
       const height = rowHeights[r] * unit;
@@ -47,8 +48,11 @@ Scope {
         const parts = Array.isArray(id) ? [id, label] : [[id, label]];
         parts.forEach(([part, text], i) => {
           const h = (height - gap * (parts.length - 1)) / parts.length - (parts.length === 1 ? gap : 0);
-          const key = { x, y: y + i * (h + gap), w, h, text, description: null };
-          if (part !== "" && !part.startsWith("mod:"))
+          const key = { x, y: y + i * (h + gap), w, h, text, description: null, held: false };
+          if (part.startsWith("mod:")) {
+            key.held = !seenMods.has(part) && (modmask & Number(part.slice(4))) !== 0;
+            seenMods.add(part);
+          } else if (part !== "")
             key.description = descriptions[part.toUpperCase()] ?? null;
           if (key.description !== null)
             delete descriptions[part.toUpperCase()];
@@ -184,14 +188,14 @@ Scope {
           width: modelData.w
           height: modelData.h
           radius: 4
-          color: modelData.description !== null ? Theme.accent : Theme.background
+          color: modelData.description !== null || modelData.held ? Theme.accent : "transparent"
           border.width: 1
           border.color: Theme.accent
 
           Label {
             anchors.centerIn: parent
             text: parent.modelData.text
-            color: parent.modelData.description !== null ? Theme.background : Theme.muted
+            color: parent.modelData.description !== null || parent.modelData.held ? Theme.background : Theme.muted
             font.pixelSize: parent.height < 24 ? root.fontSize - 3 : root.fontSize
           }
         }
