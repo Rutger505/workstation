@@ -142,12 +142,13 @@ Other:
 
 ### Theme
 
-Placeholder: will be refined/replaced later, keep colors in one place so swapping is cheap.
+Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation-theme` applies both.
 
-"Granite": dark, low-contrast greys, one warm accent. Draft palette:
-- Background `#15171c`, surface `#1e2128`, inactive border `#2a2e37`
-- Text `#d4d7de`, muted `#7b8190`
-- Accent (active border, focused workspace, selection) amber `#e5a54b`
-- Red `#e06c6c`, green `#8fbf7f`, yellow `#d9c27a`, blue `#7aa2d6`, magenta `#b48ec7`, cyan `#78b8b0`
+"Snow leopard": dark blue-greys, dusty pink accent, from the video wallpaper (`theme/wallpaper.mp4`, snow leopard paw, 8 s loop). Palette:
+- Background `#13151d`, surface `#1b1e29`, inactive border `#2a2e3d`
+- Text `#dde1ea`, muted `#7d8397`
+- Accent (active border, focused workspace, selection) pink `#d4a5bc`
+- Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
+- Wallpaper: mpvpaper on every monitor (new ones too), looped, muted, cropped to fill, paused while fully covered.
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 

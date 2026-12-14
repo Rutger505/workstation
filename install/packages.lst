@@ -41,6 +41,7 @@ make
 man-db
 mkcert
 mpv
+mpvpaper
 neovim
 nodejs
 pipewire
