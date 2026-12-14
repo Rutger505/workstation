@@ -1,5 +1,7 @@
 -- Super = windows, Super+Shift = apps, Super+Ctrl = system tools; app and tool keys are left-hand only
 
+local keybinds = require("keybinds")
+
 local function bind(keys, description, action, opts)
   opts = opts or {}
   opts.description = description
@@ -48,8 +50,8 @@ end
 bind("SUPER + TAB", "Next workspace on this monitor", hl.dsp.focus({ workspace = "m+1" }))
 bind("SUPER + SHIFT + TAB", "Previous workspace on this monitor", hl.dsp.focus({ workspace = "m-1" }))
 
-bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
-bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
+bind("SUPER + mouse:272", "Move window", keybinds.mouse(hl.dsp.window.drag()), { mouse = true })
+bind("SUPER + mouse:273", "Resize window", keybinds.mouse(hl.dsp.window.resize()), { mouse = true })
 
 bind("SUPER + ESCAPE", "Power menu", "workstation-power-menu")
 bind("SUPER + F1", "Keybindings", "workstation-cheatsheet")

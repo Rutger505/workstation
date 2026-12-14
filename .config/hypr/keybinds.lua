@@ -1,4 +1,4 @@
--- Holding a Super combo alone for 2 s shows its binds on a keyboard (quickshell keybinds/).
+-- Holding a Super combo alone for 1 s shows its binds on a keyboard (quickshell keybinds/).
 -- Changing the held modifiers while it's open switches to that combo, releasing them all closes it,
 -- both after 100 ms so releasing a combo key by key doesn't flash the combos in between.
 
@@ -49,6 +49,13 @@ settle = hl.timer(function()
 end, { timeout = 100, type = "repeat" })
 settle:set_enabled(false)
 
+local function other(pressed)
+  others = math.max(others + (pressed and 1 or -1), 0)
+  if pressed then
+    timer:set_enabled(false)
+  end
+end
+
 hl.on("input.keyboard.key", function(keycode, _, state)
   if state == 2 then
     return
@@ -56,10 +63,7 @@ hl.on("input.keyboard.key", function(keycode, _, state)
   local pressed = state == 1
 
   if not modifiers[keycode] then
-    others = math.max(others + (pressed and 1 or -1), 0)
-    if pressed then
-      timer:set_enabled(false)
-    end
+    other(pressed)
     return
   end
 
@@ -75,3 +79,18 @@ hl.on("input.keyboard.key", function(keycode, _, state)
     timer:set_enabled(alone())
   end
 end)
+
+local M = {}
+
+-- Lua sees no mouse buttons, so mouse binds count their button themselves.
+-- Drag dispatchers request a release call, the bind runs on press and release without telling which: toggle.
+function M.mouse(dispatcher)
+  local down = false
+  return function()
+    down = not down
+    other(down)
+    return hl.dispatch(dispatcher)
+  end
+end
+
+return M
