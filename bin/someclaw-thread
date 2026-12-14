@@ -146,13 +146,20 @@ send() {
 wait_reply() {
   [[ $# == 1 ]] || usage
   local id start count ran=0
-  id=$(resolve "$1" | jq -r .session_id)
+  # A thread send just created has no stored messages until its first turn ends, so resolve can't find it yet.
+  if [[ $1 =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]; then
+    id=$1
+  else
+    id=$(resolve "$1" | jq -r .session_id)
+  fi
   start=$(message_count "$id")
+  start=${start:-0}
   while :; do
     if api /api/sessions/running | jq -e --arg id "$id" 'any(.sessions[]; .session_id == $id)' >/dev/null; then
       ran=1
     else
       count=$(message_count "$id")
+      count=${count:-0}
       ((ran || count > start)) && break
     fi
     sleep 15
