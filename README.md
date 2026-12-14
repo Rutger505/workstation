@@ -55,6 +55,7 @@ What it must do, not how.
   - With LUKS: plain console passphrase prompt, the only thing typed at boot.
   - Without LUKS: nothing typed at boot, autologin straight into Hyprland (OK for the desktop at home).
 - Login: no password on the TTY at boot; Hyprland starts on its own.
+- Keyring: gnome-keyring with an unencrypted default keyring (nothing to unlock it with at autologin), so apps like Discord and Chromium keep their secrets without a prompt.
 
 ### Hyprland
 
