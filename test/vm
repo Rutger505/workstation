@@ -134,6 +134,9 @@ start_vm() { # extra qemu args...
     display=(-device "{\"driver\":\"virtio-vga-gl\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display "sdl,gl=on,window-close=off")
     # virgl on Mesa: NVIDIA's EGL on hybrid laptops gives black windows
     env+=(__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json DRI_PRIME=0)
+    local fix_src=$here/qemu-sdl-gl-fix.c fix=$VM_DIR/qemu-sdl-gl-fix.so
+    [[ $fix -nt $fix_src ]] || cc -shared -fPIC -O2 -o "$fix" "$fix_src" -ldl
+    env+=("LD_PRELOAD=$fix")
   fi
   # An absolute tablet maps onto the whole guest layout, not onto the window it came from
   ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
