@@ -9,5 +9,5 @@ require("monitors").set({
 
 hl.on("hyprland.start", function()
   autostart.launch(2, "^zen$", autostart.after_network("zen-browser"))
-  autostart.launch(3, "^discord$", autostart.after_network("discord"))
+  autostart.launch(3, "^(discord|com\\.discord\\.libdiscord)$", autostart.after_network("discord"))
 end)

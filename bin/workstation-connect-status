@@ -1,0 +1,4 @@
+#!/bin/bash
+# workstation-connect's bar JSON, one line per change; nothing when the optional group isn't installed
+command -v workstation-connect >/dev/null || exit 0
+exec workstation-connect waybar

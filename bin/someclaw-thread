@@ -9,7 +9,7 @@ token_file=$HOME/.local/state/someclaw-thread/token
 when='def when: .[:19] + "Z" | fromdate | strflocaltime("%Y-%m-%d %H:%M"); '
 
 usage() {
-  echo "usage: someclaw-thread list [term] | show [--last N] <id|term> | send <id|term|new> <file|-> | wait <id|term> | pair" >&2
+  echo "usage: someclaw-thread list [--all] [term] | show [--last N] <id|term> | send [--issue owner/repo#n] [--from <name>] [--source <thread id>] <id|term|new> <file|-> | wait <id|term> | archive <id|term> | unarchive <id|term> | pair" >&2
   exit 2
 }
 
@@ -32,17 +32,21 @@ api() {
   printf '%s\n' "$out"
 }
 
-# Same set as someclaw's sidebar (server/broker.ts): rocky's sessions without titler sessions and empty ones.
+# Same set as someclaw's sidebar (server/broker.ts): rocky's sessions without titler sessions and empty ones, archived
+# ones included (archived: from someclaw's own state, the gateway has none).
 threads() {
-  api /api/sessions | jq --arg term "${1:-}" '
+  local archived
+  archived=$(api /someclaw/archive)
+  api /api/sessions | jq --arg term "${1:-}" --argjson archived "$archived" '
     [.sessions[]
+      | .archived = (.session_id as $id | $archived.archived | has($id))
       | select(.agent_alias == "rocky" and (.session_id | startswith("someclaw-title-") | not) and .message_count > 0)
       | select(((.name // "") | ascii_downcase) as $n | all($term | ascii_downcase | splits("\\s+") | select(. != ""); . as $w | $n | contains($w)))]
     | sort_by(.last_activity) | reverse'
 }
 
 print_threads() {
-  jq -r "$when"'.[] | "\(.session_id)\t\(.last_activity | when)\t\(.name // "(untitled)")"'
+  jq -r "$when"'.[] | "\(.session_id)\t\(.last_activity | when)\t\(.name // "(untitled)")\(if .archived then " [archived]" else "" end)"'
 }
 
 # Exact id, else title words; prints the one matching thread.
@@ -102,13 +106,47 @@ show() {
     | join("\n\n")'
 }
 
+# The block someclaw's sidebar puts before the first message of a conversation started from an issue (withIssue and
+# issueContext in someclaw shared/todos.ts): the broker then links the thread to that issue.
+issue_block() {
+  [[ $1 =~ ^([^/#]+/[^/#]+)#([0-9]+)$ ]] || die "--issue wants owner/repo#n, got '$1'"
+  gh issue view "${BASH_REMATCH[2]}" -R "${BASH_REMATCH[1]}" --json number,title,url,state,labels,author,createdAt,body,comments |
+    jq --arg repo "${BASH_REMATCH[1]}" '
+      def utc: if test("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d") then .[:16] | sub("T"; " ") + " UTC" elif . == "" then "?" else . end;
+      def attr: gsub("&"; "&amp;") | gsub("\""; "&quot;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+      def orelse($d): if test("\\S") then . else $d end;
+      ([
+        "GitHub issue \($repo)#\(.number): \(.title)",
+        .url,
+        "State: \(.state | ascii_downcase) · Labels: \(if (.labels | length) > 0 then [.labels[].name] | join(", ") else "none" end) · Author: @\(.author.login) · Opened \(.createdAt | utc)",
+        "",
+        (.body | gsub("^\\s+|\\s+$"; "") | orelse("(no description)"))
+      ] + (if (.comments | length) > 0 then
+        ["", "Comments (\(.comments | length)):"]
+          + [.comments[] | "", "**@\(.author.login)**, \(.createdAt | utc):", (.body | gsub("^\\s+|\\s+$"; "") | orelse("(empty)"))]
+      else [] end) | join("\n") | gsub("</issue>"; "<\\/issue>")) as $context
+      | "<issue repo=\"\($repo | attr)\" number=\"\(.number)\" title=\"\(.title | attr)\">\n\($context)\n</issue>\n\n"' ||
+    die "gh issue view $1 failed"
+}
+
 # Via someclaw's broker, not the gateway: only the broker starts a turn, queues behind a running one and forks channel threads.
+# --from/--source: rocky on the VM starting another thread (from rocky, source = his current thread; someclaw links back).
 send() {
+  local to=null resp issue='""' from=claude-code source=
+  while [[ ${1:-} == --* ]]; do
+    [[ -n ${2:-} ]] || usage
+    case $1 in
+      --issue) issue=$(issue_block "$2") ;;
+      --from) from=${2//[^[:alnum:]._-]/} ;;
+      --source) source=${2//[^[:alnum:]._-]/} ;;
+      *) usage ;;
+    esac
+    shift 2
+  done
   [[ $# == 2 ]] || usage
-  local to=null resp
   [[ $1 == new ]] || to=$(resolve "$1" | jq .session_id)
-  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" '
-    if test("\\S") then {to: $to, text: "<handoff from=\"claude-code\" host=\"\($host)\">\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
+  resp=$(cat -- "$2" | jq -Rs --argjson to "$to" --argjson issue "$issue" --arg host "${HOSTNAME//[^[:alnum:]._-]/}" --arg from "$from" --arg source "$source" '
+    if test("\\S") then {to: $to, text: "\($issue)<handoff from=\"\($from)\" host=\"\($host)\"\(if $source != "" then " thread=\"\($source)\"" else "" end)>\n\(gsub("</handoff>"; "</handoff_>") | sub("\\s+$"; ""))\n</handoff>"}
     else error end' 2>/dev/null) || die "empty handoff"
   resp=$(api /someclaw/send "$resp")
   jq -r --arg url "$url" '"\(.action)\nthread: \(.id)\n\($url)/#\(.id)"' <<<"$resp"
@@ -119,13 +157,20 @@ send() {
 wait_reply() {
   [[ $# == 1 ]] || usage
   local id start count ran=0
-  id=$(resolve "$1" | jq -r .session_id)
+  # A thread send just created has no stored messages until its first turn ends, so resolve can't find it yet.
+  if [[ $1 =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]; then
+    id=$1
+  else
+    id=$(resolve "$1" | jq -r .session_id)
+  fi
   start=$(message_count "$id")
+  start=${start:-0}
   while :; do
     if api /api/sessions/running | jq -e --arg id "$id" 'any(.sessions[]; .session_id == $id)' >/dev/null; then
       ran=1
     else
       count=$(message_count "$id")
+      count=${count:-0}
       ((ran || count > start)) && break
     fi
     sleep 15
@@ -135,6 +180,25 @@ wait_reply() {
 
 message_count() {
   api /api/sessions | jq --arg id "$1" '.sessions[] | select(.session_id == $id) | .message_count'
+}
+
+list() {
+  local all=0
+  [[ ${1:-} == --all ]] && all=1 && shift
+  threads "$*" | jq --argjson all "$all" '[.[] | select($all == 1 or (.archived | not))]' | print_threads
+}
+
+# Like the sidebar's archive button (broker "archive" message, over HTTP). New activity unarchives a thread again.
+set_archived() {
+  local want=$1 id body resp
+  shift
+  (($#)) || usage
+  id=$(resolve "$*" | jq -r .session_id)
+  body=$(jq -n --arg id "$id" --argjson archived "$want" '{id: $id, archived: $archived}')
+  resp=$(api /someclaw/archive "$body")
+  jq -e --argjson want "$want" '.archived == $want' <<<"$resp" >/dev/null ||
+    die "$id: broker state after the change: $resp"
+  jq -r 'if .archived then "archived" else "unarchived" end + "\nthread: \(.id)"' <<<"$resp"
 }
 
 pair() {
@@ -164,10 +228,12 @@ pair() {
 }
 
 case ${1:-} in
-  list) threads "${2:-}" | print_threads ;;
+  list) shift && list "$@" ;;
   show) shift && show "$@" ;;
   send) shift && send "$@" ;;
   wait) shift && wait_reply "$@" ;;
+  archive) set_archived true "${@:2}" ;;
+  unarchive) set_archived false "${@:2}" ;;
   pair) pair ;;
   *) usage ;;
 esac
