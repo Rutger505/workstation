@@ -47,7 +47,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - `theme/`: the only colors: palette `theme/colors` + `templates/` (`{{name}}` → hex without `#`); `workstation-theme` renders them into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which the app configs include. Swap the theme: edit `theme/colors`, run `workstation-theme`.
 - `test/vm`: headless test VM (QEMU/KVM + OVMF, Hyprland on llvmpipe, virgl with `VM_GUI=1`), see README; `test/archinstall/`: its archinstall config.
 - Everything else (`.config/`, `.claude/`, `.ssh/`, `.local/share/applications/`) is stowed into `$HOME`.
-  Directories apps write into (`~/.ssh`, `~/.local/share/applications`, ...) are created by `install.sh` first, systemd drop-in dirs and `.config/onedrive` are real dirs via `workstation-stow`: else stow folds them into a symlink to the repo.
+  Directories apps write into (`~/.ssh`, `~/.local/share/applications`, ...) are created by `install.sh` first, systemd drop-in dirs, `.config/onedrive` and `.config/gtk-3.0` are real dirs via `workstation-stow`: else stow folds them into a symlink to the repo.
   `.stow-local-ignore` lists what isn't.
 
 ## Rules
