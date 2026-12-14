@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Wayland
 
 Scope {
   id: root
@@ -26,6 +27,7 @@ Scope {
     margins.top: 10
     margins.right: 10
     exclusionMode: ExclusionMode.Normal
+    WlrLayershell.layer: WlrLayer.Overlay
     implicitWidth: 360
     implicitHeight: popups.implicitHeight
     color: "transparent"
