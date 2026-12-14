@@ -1,6 +1,6 @@
 -- Holding a Super combo alone for 1 s shows its binds on a keyboard (quickshell keybinds/).
 -- Changing the held modifiers while it's open switches to that combo, releasing them all closes it,
--- both after 100 ms so releasing a combo key by key doesn't flash the combos in between. Using a bind closes it.
+-- both after 30 ms so releasing a combo key by key doesn't flash the combos in between. Using a bind closes it.
 
 -- XKB keycode → hyprctl binds modmask bit
 local modifiers = { [133] = 64, [134] = 64, [50] = 1, [62] = 1, [37] = 4, [105] = 4, [64] = 8, [108] = 8 }
@@ -54,7 +54,7 @@ settle = hl.timer(function()
   else
     hide()
   end
-end, { timeout = 100, type = "repeat" })
+end, { timeout = 30, type = "repeat" })
 settle:set_enabled(false)
 
 local function other(pressed)
