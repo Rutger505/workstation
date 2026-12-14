@@ -8,15 +8,16 @@ import qs.common
 // Keyboard with the binds of the held modifiers, shown by hypr/keybinds.lua
 Scope {
   id: root
-  readonly property int unit: 52
-  readonly property int gap: 4
-  readonly property int tier: 24
-  readonly property int padding: 24
+  readonly property int unit: 40
+  readonly property int gap: 3
+  readonly property int tier: 20
+  readonly property int padding: 18
+  readonly property int fontSize: Theme.fontSize - 2
   property int modmask
   property var binds: []
   property var layout: ({ keys: [], labels: [], others: [], width: 0, height: 0, top: 0 })
 
-  // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers, an array for stacked half-height keys
+  // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (never bound), an array for stacked half-height keys
   readonly property var rows: [
     [["Escape", "Esc"], ...Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, `F${i + 1}`]), ["Print", "PrtSc"], ["Delete", "Del"]],
     [["grave", "`"], ..."1234567890".split("").map(c => [c, c]), ["minus", "-"], ["equal", "="], ["BackSpace", "⌫", 2]],
@@ -46,10 +47,8 @@ Scope {
         const parts = Array.isArray(id) ? [id, label] : [[id, label]];
         parts.forEach(([part, text], i) => {
           const h = (height - gap * (parts.length - 1)) / parts.length - (parts.length === 1 ? gap : 0);
-          const key = { x, y: y + i * (h + gap), w, h, text, row: r, held: false, description: null };
-          if (part.startsWith("mod:"))
-            key.held = (modmask & Number(part.slice(4))) !== 0;
-          else if (part !== "")
+          const key = { x, y: y + i * (h + gap), w, h, text, description: null };
+          if (part !== "" && !part.startsWith("mod:"))
             key.description = descriptions[part.toUpperCase()] ?? null;
           if (key.description !== null)
             delete descriptions[part.toUpperCase()];
@@ -62,39 +61,34 @@ Scope {
     const keyboardWidth = rows[0].reduce((sum, key) => sum + (key[2] ?? 1) * unit, 0) - gap;
     const keyboardHeight = y - gap;
 
-    // Labels above the keyboard for the top half, below for the bottom half, each in the first tier where it fits
-    const labels = [];
-    const tiers = { above: [], below: [] };
-    for (const key of keys.filter(key => key.description !== null).sort((a, b) => a.x - b.x)) {
-      const side = key.row <= 2 ? "above" : "below";
-      const width = metrics.advanceWidth(key.description) + 12;
-      const center = key.x + key.w / 2;
-      const x = Math.max(-padding + 4, Math.min(center - width / 2, keyboardWidth + padding - 4 - width));
-      let t = tiers[side].findIndex(end => end + 8 <= x);
-      if (t === -1)
-        t = tiers[side].push(0) - 1;
-      tiers[side][t] = x + width;
-      labels.push({ key, side, tier: t, x, width, text: key.description });
-    }
-
-    const top = tiers.above.length * tier + (tiers.above.length > 0 ? 12 : 0);
-    for (const label of labels) {
-      label.y = label.side === "above" ? top - (label.tier + 1) * tier - 12 : top + keyboardHeight + 12 + label.tier * tier;
-      label.fromX = label.key.x + label.key.w / 2;
-      label.fromY = label.side === "above" ? top + label.key.y : top + label.key.y + label.key.h;
-      label.toX = Math.max(label.x + 6, Math.min(label.fromX, label.x + label.width - 6));
-      label.toY = label.side === "above" ? label.y + tier - 2 : label.y + 2;
-    }
-
     // Binds without a key on the drawing: mouse buttons, media keys, ...
     const others = Object.entries(descriptions).map(([key, description]) =>
       `${mouseNames[key.toLowerCase()] ?? key}  ${description}`);
 
-    layout = {
-      keys, labels, others, top,
-      width: keyboardWidth,
-      height: top + keyboardHeight + 12 + tiers.below.length * tier + (others.length > 0 ? tier : 0)
-    };
+    // Everything above the keyboard, so the window grows upwards and the keyboard never moves; each label in the first tier where it fits
+    const labels = [];
+    const tiers = [];
+    for (const key of keys.filter(key => key.description !== null).sort((a, b) => a.x - b.x)) {
+      const width = metrics.advanceWidth(key.description) + 10;
+      const center = key.x + key.w / 2;
+      const x = Math.max(-padding + 4, Math.min(center - width / 2, keyboardWidth + padding - 4 - width));
+      let t = tiers.findIndex(end => end + 6 <= x);
+      if (t === -1)
+        t = tiers.push(0) - 1;
+      tiers[t] = x + width;
+      labels.push({ key, tier: t, x, width, text: key.description });
+    }
+
+    const top = (others.length > 0 ? tier : 0) + tiers.length * tier + (tiers.length > 0 ? 10 : 0);
+    for (const label of labels) {
+      label.y = top - (label.tier + 1) * tier - 10;
+      label.fromX = label.key.x + label.key.w / 2;
+      label.fromY = top + label.key.y;
+      label.toX = Math.max(label.x + 6, Math.min(label.fromX, label.x + label.width - 6));
+      label.toY = label.y + tier - 2;
+    }
+
+    layout = { keys, labels, others, top, width: keyboardWidth, height: top + keyboardHeight };
   }
 
   // qs ipc call keybinds open MODMASK / close
@@ -131,7 +125,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: root.fontSize
   }
 
   PanelWindow {
@@ -140,6 +134,8 @@ Scope {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "workstation-keybinds"
+    anchors.bottom: true
+    margins.bottom: 32
     mask: Region {}
     implicitWidth: root.layout.width + root.padding * 2
     implicitHeight: root.layout.height + root.padding * 2
@@ -149,8 +145,6 @@ Scope {
       anchors.fill: parent
       radius: 12
       color: Qt.alpha(Theme.background, 0.6)
-      border.width: 2
-      border.color: Qt.alpha(Theme.accent, 0.6)
     }
 
     Item {
@@ -189,16 +183,16 @@ Scope {
           y: root.layout.top + modelData.y
           width: modelData.w
           height: modelData.h
-          radius: 5
-          color: modelData.description !== null ? Theme.accent : modelData.held ? Qt.alpha(Theme.accent, 0.35) : "transparent"
+          radius: 4
+          color: modelData.description !== null ? Theme.accent : Theme.background
           border.width: 1
           border.color: Theme.accent
 
           Label {
             anchors.centerIn: parent
             text: parent.modelData.text
-            color: parent.modelData.description !== null ? Theme.background : parent.modelData.held ? Theme.text : Theme.muted
-            font.pixelSize: parent.height < 30 ? Theme.fontSize - 3 : Theme.fontSize
+            color: parent.modelData.description !== null ? Theme.background : Theme.muted
+            font.pixelSize: parent.height < 24 ? root.fontSize - 3 : root.fontSize
           }
         }
       }
@@ -221,18 +215,20 @@ Scope {
           Label {
             anchors.centerIn: parent
             text: parent.modelData.text
+            font.pixelSize: root.fontSize
           }
         }
       }
 
       Label {
         visible: root.layout.others.length > 0
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
         width: parent.width
         height: root.tier
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+        font.pixelSize: root.fontSize
         text: root.layout.others.join("     ")
         color: Theme.muted
       }
