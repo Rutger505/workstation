@@ -1,0 +1,30 @@
+--- a/ui/sdl2.c
++++ b/ui/sdl2.c
+@@ -120,6 +120,11 @@
+         SDL_SetHint(SDL_HINT_RENDER_DRIVER, driver);
+         SDL_SetHint(SDL_HINT_RENDER_BATCHING, "1");
+ 
++        if (scon != &sdl2_console[0] && sdl2_console[0].winctx) {
++            SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
++            SDL_GL_MakeCurrent(sdl2_console[0].real_window,
++                               sdl2_console[0].winctx);
++        }
+         scon->winctx = SDL_GL_CreateContext(scon->real_window);
+         SDL_GL_SetSwapInterval(0);
+ 
+--- a/ui/sdl2-gl.c
++++ b/ui/sdl2-gl.c
+@@ -90,13 +90,6 @@
+ 
+     scon->surface = new_surface;
+ 
+-    if (surface_is_placeholder(new_surface) && qemu_console_get_index(dcl->con)) {
+-        qemu_gl_fini_shader(scon->gls);
+-        scon->gls = NULL;
+-        sdl2_window_destroy(scon);
+-        return;
+-    }
+-
+     if (!scon->real_window) {
+         sdl2_window_create(scon);
+         scon->gls = qemu_gl_init_shader();

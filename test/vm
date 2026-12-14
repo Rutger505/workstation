@@ -116,6 +116,38 @@ type_text() {
   for ((i = 0; i < ${#1}; i++)); do send_key "$(char_key "${1:i:1}")"; done
 }
 
+# QEMU's SDL GL display destroys a secondary output's window when the guest switches that output off (11.1.3 then
+# aborts on the freed shader). The recreated window maps tiled before its fullscreen rule, the guest takes that size
+# as its mode and switches the output off again: an endless loop. Secondary windows also get a GL context outside
+# virgl's share group, so they stay grey. The patched ui-sdl.so keeps the window and shares the context. Built from
+# the installed release with Arch's configure options, so its module stamp matches and QEMU_MODULE_DIR loads it.
+sdl_module_dir() {
+  local version dir build installed
+  version=$(qemu-system-x86_64 --version | awk 'NR == 1 {print $4}')
+  dir=$VM_DIR/qemu-modules/$version
+  [[ -f $dir/ui-sdl.so ]] && { echo "$dir"; return; }
+  echo "building QEMU $version's SDL display with test/qemu-sdl-keep-window.patch (once per QEMU version)" >&2
+  rm -rf "$VM_DIR/qemu-modules"
+  build=$(mktemp -d)
+  curl -fsSL "https://download.qemu.org/qemu-$version.tar.xz" | tar -xJ -C "$build"
+  patch -s -d "$build/qemu-$version" -p1 <"$here/qemu-sdl-keep-window.patch" || die "patch doesn't apply to QEMU $version"
+  mkdir "$build/out"
+  (
+    cd "$build/out"
+    "../qemu-$version/configure" --prefix=/usr --sysconfdir=/etc --libexecdir=/usr/lib/qemu --localstatedir=/var \
+      --enable-modules --enable-sdl --enable-slirp --enable-tpm --enable-rutabaga-gfx --smbd=/usr/bin/smbd \
+      --with-coroutine=ucontext --target-list=x86_64-softmmu --disable-docs
+    ninja ui-sdl.so
+  ) >"$build/build.log" 2>&1 || die "building ui-sdl.so failed, see $build/build.log"
+  installed=$(nm -D /usr/lib/qemu/ui-sdl.so | grep -o 'qemu_stamp_[0-9a-f]*')
+  [[ $(nm -D "$build/out/ui-sdl.so" | grep -o 'qemu_stamp_[0-9a-f]*') == "$installed" ]] ||
+    die "built ui-sdl.so doesn't match the installed QEMU, see $build"
+  mkdir -p "$dir"
+  cp "$build/out/ui-sdl.so" "$dir/"
+  rm -rf "$build"
+  echo "$dir"
+}
+
 start_vm() { # extra qemu args...
   : >"$serial"
   rm -f "$pidfile"
@@ -134,9 +166,9 @@ start_vm() { # extra qemu args...
     display=(-device "{\"driver\":\"virtio-vga-gl\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display "sdl,gl=on,window-close=off")
     # virgl on Mesa: NVIDIA's EGL on hybrid laptops gives black windows
     env+=(__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json DRI_PRIME=0)
-    local fix_src=$here/qemu-sdl-gl-fix.c fix=$VM_DIR/qemu-sdl-gl-fix.so
-    [[ $fix -nt $fix_src ]] || cc -shared -fPIC -O2 -o "$fix" "$fix_src" -ldl
-    env+=("LD_PRELOAD=$fix")
+    local module_dir
+    module_dir=$(sdl_module_dir)
+    env+=("QEMU_MODULE_DIR=$module_dir")
   fi
   # An absolute tablet maps onto the whole guest layout, not onto the window it came from
   ((VM_SCREENS > 1)) && pointer=virtio-mouse-pci
