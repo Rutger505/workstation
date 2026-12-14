@@ -13,6 +13,10 @@ Singleton {
     command: ["workstation-tailscale-status"]
     interval: 15
   }
+  readonly property Script phone: Script {
+    command: ["workstation-connect-status"]
+    stream: true
+  }
   readonly property Script network: Script {
     command: ["workstation-network"]
     interval: 5

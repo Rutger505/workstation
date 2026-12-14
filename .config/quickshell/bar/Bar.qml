@@ -51,6 +51,13 @@ Variants {
         colors: ({ off: Theme.muted })
       }
       ScriptModule {
+        script: Status.phone
+        onClicked: mouse => {
+          if (mouse.button === Qt.LeftButton)
+            Quickshell.execDetached(["workstation-connect", "menu"]);
+        }
+      }
+      ScriptModule {
         script: Status.network
         colors: ({ disconnected: Theme.muted })
         onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.impala", "impala"])
