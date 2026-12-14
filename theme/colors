@@ -1,9 +1,9 @@
 # Snow leopard. After a change: workstation-theme
-background=#13151d
-surface=#1b1e29
-border=#2a2e3d
-text=#dde1ea
-muted=#7d8397
+background=#111a2e
+surface=#18233d
+border=#283a60
+text=#dce4f2
+muted=#7a8aad
 accent=#d4a5bc
 red=#d98a96
 green=#9cbfa3

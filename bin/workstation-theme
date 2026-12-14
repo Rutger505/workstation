@@ -1,6 +1,6 @@
 #!/bin/bash
 # Renders theme/templates/* with the palette in theme/colors ({{name}} → hex without #) into
-# ~/.config/workstation/theme, which the app configs include, links theme/wallpaper.mp4 there,
+# ~/.config/workstation/theme, which the app configs include, links theme/wallpaper.jpg there,
 # then reloads what's running.
 set -euo pipefail
 
@@ -29,7 +29,7 @@ for template in "$theme"/templates/*; do
   fi
   mv "$target.tmp" "$target"
 done
-ln -sfn "$(realpath "$theme/wallpaper.mp4")" "$out/wallpaper"
+ln -sfn "$(realpath "$theme/wallpaper.jpg")" "$out/wallpaper"
 
 if pgrep -x Hyprland >/dev/null; then
   hyprctl -i 0 reload >/dev/null

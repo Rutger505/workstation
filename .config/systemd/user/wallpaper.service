@@ -1,11 +1,11 @@
 [Unit]
-Description=Video wallpaper (mpvpaper)
+Description=Wallpaper (swaybg)
 PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
 
 [Service]
-ExecStart=mpvpaper -p -o "quiet no-audio loop hwdec=auto panscan=1.0" '*' %h/.config/workstation/theme/wallpaper
+ExecStart=swaybg -m fill -i %h/.config/workstation/theme/wallpaper
 Restart=on-failure
 
 [Install]
