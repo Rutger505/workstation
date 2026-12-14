@@ -12,7 +12,7 @@ Scope {
   readonly property int gap: 3
   readonly property int tier: 20
   readonly property int padding: 18
-  readonly property int stub: 6
+  readonly property int channel: 5
   readonly property int fontSize: Theme.fontSize - 2
   property bool active
   property int modmask
@@ -66,6 +66,7 @@ Scope {
   }
   readonly property real keyboardWidth: 15 * unit - gap
   readonly property real keyboardHeight: rowHeights.reduce((sum, h) => sum + h * unit, 0) - gap
+  readonly property real labelsWidth: keyboardWidth * 1.6
 
   function build(binds: var): void {
     const bound = {};
@@ -95,51 +96,68 @@ Scope {
       if (seen.has(text))
         return null;
       seen.add(text);
-      return { text, width: metrics.advanceWidth(text) + 12, center: key.x + key.w / 2, fromY: key.y + key.h / 2 };
-    }).filter(item => item !== null).sort((a, b) => a.center - b.center);
+      return { text, width: metrics.advanceWidth(text) + 12, key: key.x + key.w / 2, fromY: key.y + key.h / 2 };
+    }).filter(item => item !== null).sort((a, b) => a.key - b.key);
 
-    const labels = place(items);
-    const tiers = labels.reduce((max, label) => Math.max(max, label.row + 1), 0);
+    // More than two rows barely narrows it: every line into a higher row needs a gap in all rows below
+    const single = place(items, 1);
+    const rows = items.length === 0 ? 0 : Math.max(...single.map(l => l.left + l.width)) - Math.min(...single.map(l => l.left)) <= labelsWidth ? 1 : 2;
+    const labels = rows === 1 ? single : place(items, 2);
+    const channels = route(labels);
+    const base = -6 - Math.max(channels - 1, 0) * channel - 6;
     for (const label of labels) {
-      label.y = -6 - (label.row + 1) * tier;
-      label.toY = label.y + tier / 2;
+      label.y = base - (label.row + 1) * tier;
+      label.toY = label.straight ? label.y + tier - 2 : -6 - label.channel * channel;
     }
 
     root.bound = bound;
     layout = {
       labels,
       others,
-      top: -6 - tiers * tier - (others.length > 0 ? tier : 0)
+      top: base - rows * tier - (others.length > 0 ? tier : 0)
     };
   }
 
-  // Rows of labels above the keyboard. A line goes straight up from its key and turns once, at its top, into its
-  // label on the left or right. A label never covers a line that goes higher, so each row takes as many labels as fit
-  // between the lines still to come (interval scheduling: earliest right edge first), bottom row first.
-  function place(items: var): var {
-    const placed = [];
-    let left = items;
-    for (let row = 0; left.length > 0; row++) {
-      const candidates = [];
-      for (const item of left) {
-        for (const side of [-1, 1]) {
-          const lo = side > 0 ? item.center : item.center - stub - item.width;
-          const hi = side > 0 ? item.center + stub + item.width : item.center;
-          if (!left.some(o => o !== item && o.center >= lo - 3 && o.center <= hi + 3))
-            candidates.push(Object.assign({}, item, { row, side, lo, hi }));
-        }
-      }
-      candidates.sort((a, b) => a.hi - b.hi);
-      let end = -Infinity;
-      for (const c of candidates) {
-        if (c.lo < end + 6 || placed.some(l => l.text === c.text))
-          continue;
-        placed.push(c);
-        end = c.hi;
-      }
-      left = left.filter(item => !placed.some(l => l.text === item.text));
+  // Labels in key order, dealt over `rows` rows bottom up and packed side by side, centred on the keyboard. A line
+  // goes up from its key, jogs sideways just above the keyboard and goes up into its label (its attach point), passing
+  // lower rows through the gaps between their labels. Keeping the attach points in key order means no lines cross.
+  // Lines into higher rows attach near the label's left edge so lower rows stay narrow.
+  function place(items: var, rows: int): var {
+    const free = Array(rows).fill(0);
+    let last = -8;
+    const labels = items.map((item, i) => {
+      const row = i % rows;
+      const min = Math.max(last + 8, ...free.slice(0, row));
+      const left = Math.max(free[row], min - item.width / 2);
+      const attach = Math.max(min, left + (row === 0 ? item.width / 2 : 8));
+      free[row] = left + item.width + 6;
+      for (let lower = 0; lower < row; lower++)
+        free[lower] = Math.max(free[lower], attach + 6);
+      last = attach;
+      return Object.assign({}, item, { row, left, attach });
+    });
+    const shift = keyboardWidth / 2 - (Math.min(...labels.map(l => l.left)) + Math.max(...labels.map(l => l.left + l.width))) / 2;
+    for (const label of labels) {
+      label.left += shift;
+      label.attach += shift;
     }
-    return placed;
+    return labels;
+  }
+
+  // Each sideways jog gets a channel above the keyboard. Of two overlapping jogs to the same side, the one whose key lies
+  // further that way stays lower, so a line never crosses another. Returns the number of channels.
+  function route(labels: var): int {
+    let channels = 0;
+    for (const side of [-1, 1]) {
+      const movers = labels.filter(l => Math.sign(Math.round(l.attach - l.key)) === side).sort((a, b) => side * (b.key - a.key));
+      movers.forEach((label, i) => {
+        label.channel = movers.slice(0, i).filter(o => side * (label.attach - o.key) >= -4).reduce((max, o) => Math.max(max, o.channel + 1), 0);
+        channels = Math.max(channels, label.channel + 1);
+      });
+    }
+    for (const label of labels)
+      label.straight = label.channel === undefined;
+    return channels;
   }
 
   // qs ipc call keybinds open MODMASK / close
@@ -211,7 +229,7 @@ Scope {
           NumberAnimation on opacity { from: 0; to: 1; duration: 120 }
 
           Rectangle {
-            x: line.modelData.center
+            x: line.modelData.key
             y: line.modelData.toY
             width: 1
             height: line.modelData.fromY - y
@@ -219,10 +237,20 @@ Scope {
           }
 
           Rectangle {
-            x: line.modelData.side > 0 ? line.modelData.center : line.modelData.center - root.stub
+            visible: !line.modelData.straight
+            x: Math.min(line.modelData.key, line.modelData.attach)
             y: line.modelData.toY
-            width: root.stub + 1
+            width: Math.abs(line.modelData.attach - line.modelData.key) + 1
             height: 1
+            color: Theme.accent
+          }
+
+          Rectangle {
+            visible: !line.modelData.straight
+            x: line.modelData.attach
+            y: line.modelData.y + root.tier - 2
+            width: 1
+            height: line.modelData.toY - y
             color: Theme.accent
           }
         }
@@ -262,7 +290,7 @@ Scope {
 
         Rectangle {
           required property var modelData
-          x: modelData.side > 0 ? modelData.center + root.stub : modelData.lo
+          x: modelData.left
           y: modelData.y + 2
           width: modelData.width
           height: root.tier - 4
