@@ -1,21 +1,26 @@
--- Boot-time apps for the host files: launch(workspace, class, command)
+-- Boot-time apps for the host files: launch(workspace, class, command), at the top level of the file
 local M = {}
-local workspace_rules = {}
+
+-- A config reload drops all rules and timers and doesn't fire hyprland.start again, and reloads happen
+-- while booting (DRM hotplug), so the boot rules are set on every load until their time is up.
+-- The instance signature is <commit>_<start time>_<random>.
+local started = tonumber(os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):match("_(%d+)_"))
+
+local function boot_rule(seconds, rule)
+  local remaining = started + seconds - os.time()
+  if remaining <= 0 then
+    return
+  end
+  local boot = hl.window_rule(rule)
+  hl.timer(function()
+    boot:set_enabled(false)
+  end, { timeout = remaining * 1000, type = "oneshot" })
+end
 
 -- Autostarted apps would otherwise pull focus to their workspaces while booting
+boot_rule(15, { match = { class = ".*" }, no_initial_focus = true })
+
 hl.on("hyprland.start", function()
-  local no_focus = hl.window_rule({ match = { class = ".*" }, no_initial_focus = true })
-
-  hl.timer(function()
-    no_focus:set_enabled(false)
-  end, { timeout = 15000, type = "oneshot" })
-
-  hl.timer(function()
-    for _, rule in ipairs(workspace_rules) do
-      rule:set_enabled(false)
-    end
-  end, { timeout = 60000, type = "oneshot" })
-
   -- Engine for workstation-connect. In its app unit: the RemoteDesktop portal (trackpad) needs its app ID
   local kdeconnect = io.open("/usr/bin/kdeconnectd")
   if kdeconnect then
@@ -28,8 +33,10 @@ end)
 -- Hyprland spawned itself and so misses apps started as uwsm services or handed off to a browser.
 -- monitors.lua binds the workspace to its monitor.
 function M.launch(workspace, class, command)
-  table.insert(workspace_rules, hl.window_rule({ match = { class = class }, workspace = workspace .. " silent" }))
-  hl.exec_cmd(command)
+  boot_rule(60, { match = { class = class }, workspace = workspace .. " silent" })
+  hl.on("hyprland.start", function()
+    hl.exec_cmd(command)
+  end)
 end
 
 function M.after_network(command)
