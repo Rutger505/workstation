@@ -23,8 +23,6 @@ claude_restore_command() {
 
 while IFS= read -r line; do
 	IFS=$'\t' read -r type session window _ _ pane _ <<<"$line"
-	# spotatui only detects image support when a terminal is attached at startup, which a restore at login lacks
-	[[ ($type == pane || $type == window) && $session == spotatui ]] && continue
 	if [[ $type == pane ]] && command=$(claude_restore_command "$session:$window.$pane"); then
 		line="${line%$'\t'*}"$'\t'":$command"
 	fi

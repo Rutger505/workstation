@@ -81,7 +81,7 @@ bind("SUPER + SHIFT + T", "Terminal", app("ghostty"))
 bind("SUPER + SHIFT + B", "Browser", app("zen-browser"))
 bind("SUPER + SHIFT + F", "File manager", app("ghostty -e yazi"))
 bind("SUPER + SHIFT + D", "Discord", focus_or_launch("discord|com\\.discord\\.libdiscord", "discord"))
-bind("SUPER + SHIFT + S", "Music", tui("spotatui"))
+bind("SUPER + SHIFT + S", "Music", tui("fastui"))
 bind("SUPER + SHIFT + W", "Bitwarden", focus_or_launch("Bitwarden", "bitwarden-desktop"))
 bind("SUPER + SHIFT + G", "Steam", focus_or_launch("steam", "steam"))
 
