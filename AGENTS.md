@@ -6,8 +6,9 @@ Don't port things from dev-env unless asked.
 
 ## Git workflow
 
-Work on a branch in a worktree `../workstation-<name>`, never commit on `main` itself, no PR.
-Done: in the main checkout `git pull --ff-only && git merge --no-ff <branch> && git push`.
+Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
+Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
+Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
 One branch for both distros, never arch/fedora branches.
 
