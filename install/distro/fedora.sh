@@ -30,7 +30,6 @@ setup_repos() {
   for copr in "${coprs[@]}"; do
     sudo dnf copr enable -y "$copr"
   done
-  sudo dnf upgrade -y --refresh
   # RPM Fusion's ffmpeg conflicts with Fedora's ffmpeg-free libs, which a plain install doesn't replace
   sudo dnf swap -y ffmpeg-free ffmpeg --allowerasing
 }

@@ -35,7 +35,9 @@ sudo chmod 755 /etc/initcpio/post/sbctl
 echo 'lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1' |
   sudo install -Dm644 /dev/stdin /etc/kernel/cmdline-linux-omarchy
 
-sudo pacman -Syu --needed --noconfirm omarchy-keyring linux-omarchy systemd-boot-omarchy-signed
+# The repo was just added: its list is only fetched together with an upgrade
+[ -f /var/lib/pacman/sync/omarchy.db ] || sudo pacman -Syu --noconfirm
+sudo pacman -S --needed --noconfirm omarchy-keyring linux-omarchy systemd-boot-omarchy-signed
 
 cert=$(mktemp)
 trap 'rm -f "$cert"' EXIT
