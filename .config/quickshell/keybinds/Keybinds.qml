@@ -17,7 +17,7 @@ Scope {
   property bool active
   property int modmask
   property var bound: ({})
-  property var layout: ({ labels: [], others: [], top: 0 })
+  property var layout: ({ labels: [], others: [], top: 0, left: 0, right: 0 })
 
   // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (only the left one fills when held),
   // an array for stacked half-height keys, an empty label without keysym for a gap
@@ -109,7 +109,9 @@ Scope {
     layout = {
       labels,
       others,
-      top: -6 - rows * tier - (others.length > 0 ? tier : 0)
+      top: -6 - rows * tier - (others.length > 0 ? tier : 0),
+      left: Math.min(0, ...labels.map(l => l.left)),
+      right: Math.max(keyboardWidth, ...labels.map(l => l.left + l.width))
     };
   }
 
@@ -246,6 +248,16 @@ Scope {
       width: root.keyboardWidth
       height: root.keyboardHeight
 
+      // Tinted backdrop, blurred by Hyprland's layer rule for this namespace (hypr/rules.lua)
+      Rectangle {
+        x: root.layout.left - 20
+        y: root.layout.top - 20
+        width: root.layout.right - root.layout.left + 40
+        height: root.keyboardHeight - root.layout.top + 40
+        radius: 8
+        color: Qt.alpha(Theme.background, 0.6)
+      }
+
       Repeater {
         model: root.layout.labels
 
@@ -260,7 +272,7 @@ Scope {
             y: line.modelData.toY
             width: 1
             height: line.modelData.fromY - y
-            color: Theme.accent
+            color: Theme.muted
           }
 
           Rectangle {
@@ -269,7 +281,7 @@ Scope {
             y: line.modelData.toY
             width: Math.abs(line.modelData.attach - line.modelData.key) + 1
             height: 1
-            color: Theme.accent
+            color: Theme.muted
           }
         }
       }

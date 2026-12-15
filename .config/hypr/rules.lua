@@ -27,3 +27,6 @@ hl.window_rule({
 })
 
 hl.window_rule({ name = "roose", match = { title = ".*roose-spawned-.*" }, float = true, pin = true })
+
+-- Only where the keybinds overlay draws its backdrop, not the transparent rest of its full-screen surface
+hl.layer_rule({ name = "keybinds-blur", match = { namespace = "^workstation-keybinds$" }, blur = true, ignore_alpha = 0 })
