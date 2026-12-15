@@ -18,7 +18,6 @@ Scope {
   property int modmask
   property var bound: ({})
   property var layout: ({ labels: [], others: [], top: 0 })
-  property var placed: ({})
 
   // US ANSI laptop without numpad: [keysym, label, width]; "mod:<modmask bit>" for modifiers (only the left one fills when held),
   // an array for stacked half-height keys, an empty label without keysym for a gap
@@ -99,8 +98,7 @@ Scope {
       return { text, width: metrics.advanceWidth(text) + 12, key: key.x + key.w / 2, fromY: key.y + key.h / 2 };
     }).filter(item => item !== null).sort((a, b) => a.key - b.key);
 
-    const id = JSON.stringify(items);
-    const labels = placed[id] ?? (placed[id] = place(items));
+    const labels = place(items);
     const rows = labels.reduce((max, l) => Math.max(max, l.row + 1), 0);
     for (const label of labels) {
       label.y = -6 - (label.row + 1) * tier;
@@ -116,121 +114,66 @@ Scope {
   }
 
   // Labels in rows above the keyboard. A line goes straight up from its key into the bottom of a label over it, or up to
-  // the label's row and then sideways into its side: one bend at most. Sideways parts may cross lines of higher labels,
-  // but no line runs through a label. Stacks row by row from the top, then tries fewer rows; cached, it takes a moment.
+  // the label's row and then sideways into its side: one bend at most. Labels may cover lines of other rows, so rows are
+  // independent: the fewest rows where every label fits, labels dealt to rows in key order, each to the row it fits best.
   function place(items: var): var {
-    const cache = {};
-    const start = stack(items);
-    let best = climb(items, start.rows, start.count, cache);
-    // One row less: merge each pair of neighbouring rows in turn, then let the climb spread them out again
-    for (let count = start.count - 1; count >= 1; count--) {
-      let found = null;
-      for (let merged = 0; merged < count && !found; merged++) {
-        const tried = climb(items, best.rows.map(r => r > merged ? r - 1 : r), count, cache);
-        if (tried.missing === 0)
-          found = tried;
-      }
-      if (!found)
-        break;
-      best = found;
-    }
-    return best.labels;
-  }
-
-  // Top row first with every label that fits, each next row below with what's left between the lines coming down
-  function stack(items: var): var {
-    const rows = [];
-    let left = items.map((_, i) => i);
-    for (let r = 0; left.length > 0; r--) {
-      const fits = packRow(items, left, items.filter((_, i) => rows[i] !== undefined).map(item => item.key));
-      left.forEach((i, t) => {
-        if (fits.path[t])
-          rows[i] = r;
-      });
-      left = left.filter(i => rows[i] === undefined);
-    }
-    const count = 1 - Math.min(...rows);
-    return { rows: rows.map(r => r + count - 1), count };
-  }
-
-  // Moves single labels to other rows while that places more of them or brings them closer to their keys
-  function climb(items: var, rows: var, count: int, cache: var): var {
-    let current = arrange(items, rows, cache);
-    for (let improved = true; improved;) {
-      improved = false;
-      items.forEach((_, i) => {
-        for (let row = 0; row < count; row++) {
-          if (row === rows[i])
-            continue;
-          const was = rows[i];
-          rows[i] = row;
-          const tried = arrange(items, rows, cache);
-          if (tried.cost < current.cost) {
-            current = tried;
-            improved = true;
-          } else {
-            rows[i] = was;
-          }
+    for (let count = 1; ; count++) {
+      const ends = Array(count).fill(-Infinity);
+      const rows = items.map(item => {
+        let best = 0;
+        for (let row = 1; row < count; row++) {
+          if (ends[row] < ends[best])
+            best = row;
         }
+        const spot = spots(item, ends[best])[0];
+        ends[best] = spot ? spot.to : Infinity;
+        return best;
       });
-    }
-    current.rows = rows.slice();
-    return current;
-  }
-
-  // A row's packing only depends on its labels and the ones above it: cached across tries
-  function arrange(items: var, rows: var, cache: var): var {
-    const labels = [];
-    let cost = 0;
-    let missing = 0;
-    for (let row = Math.max(...rows); row >= 0; row--) {
-      const indices = items.map((_, i) => i).filter(i => rows[i] === row);
-      const above = items.map((_, i) => i).filter(i => rows[i] > row);
-      const id = indices.join() + "|" + above.join();
-      const packed = cache[id] ?? (cache[id] = packRow(items, indices, above.map(i => items[i].key)));
-      cost += packed.cost;
-      packed.path.forEach((spot, t) => {
-        if (!spot) {
-          missing++;
-          return;
-        }
-        const item = items[indices[t]];
-        labels.push(Object.assign({}, item, {
+      const labels = [];
+      for (let row = 0; row < count; row++) {
+        const indices = items.map((_, i) => i).filter(i => rows[i] === row);
+        const path = packRow(indices.map(i => items[i]));
+        if (path === null)
+          break;
+        path.forEach((spot, t) => labels.push(Object.assign({}, items[indices[t]], {
           row,
           left: spot.x,
-          attach: spot.straight ? item.key : spot.x > item.key ? spot.x : spot.x + item.width,
+          attach: spot.straight ? spot.key : spot.x > spot.key ? spot.x : spot.x + items[indices[t]].width,
           straight: spot.straight
-        }));
-      });
+        })));
+      }
+      if (labels.length === items.length)
+        return labels;
     }
-    return { labels, missing, cost };
   }
 
-  // One row, its items in key order: each label covers its key or sits beside it, clear of the lines from above (keys);
-  // key-to-label stretches don't overlap. Dynamic programming over candidate spots, a skipped label costs a lot, wider ones more.
-  function packRow(items: var, indices: var, keys: var): var {
-    const min = -0.5 * keyboardWidth;
-    const max = 1.5 * keyboardWidth;
+  // Where a label can go when its row is taken up to `after`: over its key (centred, or as far left as it still covers
+  // the key) or beside it. `to` is where its label or sideways line ends.
+  function spots(item: var, after: real): var {
+    const min = -0.25 * keyboardWidth;
+    const max = 1.25 * keyboardWidth;
+    const key = item.key;
+    const w = item.width;
+    const from = Math.max(after + 6, min);
+    return [Math.max(key - w / 2, from), Math.max(key - w + 6, from), key - reach - w, key + reach]
+      .map(x => ({ x, key, straight: x + 6 <= key && x + w - 6 >= key, to: Math.max(x + w, key) }))
+      .filter(spot => Math.min(spot.x, key) >= from && spot.x + w <= max && (spot.straight || spot.x + w + reach <= key || spot.x >= key + reach))
+      .map(spot => Object.assign(spot, { cost: Math.abs(spot.x + w / 2 - key) + (spot.straight ? 0 : 20) }))
+      .sort((a, b) => a.cost - b.cost);
+  }
+
+  // One row, its labels in key order: the cheapest spots where no label or sideways line overlaps another, or null.
+  // Keeps per reachable end only the cheapest way there.
+  function packRow(row: var): var {
     let states = [{ to: -Infinity, cost: 0, path: null }];
-    for (const i of indices) {
-      const key = items[i].key;
-      const w = items[i].width;
-      const spots = [key - w / 2, key - reach - w, key + reach, min, max - w, ...keys.map(k => k + 4), ...keys.map(k => k - 4 - w)]
-        .filter(x => x >= min && x + w <= max && !keys.some(k => k > x - 4 && k < x + w + 4))
-        .map(x => ({ x, straight: x + 6 <= key && x + w - 6 >= key }))
-        .filter(spot => spot.straight || spot.x <= key - reach - w || spot.x >= key + reach);
-      const next = states.map(state => ({ to: state.to, cost: state.cost + 1e6 + w * 1e4, path: { spot: null, before: state.path } }));
-      for (const spot of spots) {
-        const from = Math.min(spot.x, key);
-        let before = null;
-        for (const state of states) {
-          if (from >= state.to + 6 && (!before || state.cost < before.cost))
-            before = state;
-        }
-        if (before)
-          next.push({ to: Math.max(spot.x + w, key), cost: before.cost + Math.abs(spot.x + w / 2 - key) + (spot.straight ? 0 : 20), path: { spot, before: before.path } });
+    for (const item of row) {
+      const next = [];
+      for (const state of states) {
+        for (const spot of spots(item, state.to))
+          next.push({ to: spot.to, cost: state.cost + spot.cost, path: { spot, before: state.path } });
       }
-      // Only states that end further right for less cost are worth keeping
+      if (next.length === 0)
+        return null;
       next.sort((a, b) => a.to - b.to || a.cost - b.cost);
       states = [];
       for (const state of next) {
@@ -238,11 +181,10 @@ Scope {
           states.push(state);
       }
     }
-    const best = states.reduce((a, b) => b.cost < a.cost ? b : a);
     const path = [];
-    for (let link = best.path; link; link = link.before)
+    for (let link = states.reduce((a, b) => b.cost < a.cost ? b : a).path; link; link = link.before)
       path.unshift(link.spot);
-    return { cost: best.cost, path };
+    return path;
   }
 
   // qs ipc call keybinds open MODMASK / close
