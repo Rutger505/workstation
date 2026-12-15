@@ -181,6 +181,7 @@ start_vm() { # extra qemu args...
     "${display[@]}" \
     -chardev "socket,id=chrtpm,path=$tpm_sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
     -device virtio-keyboard-pci -device "$pointer" \
+    -device virtio-balloon-pci,free-page-reporting=on \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net0 \
     -serial "file:$serial" \
     -qmp "unix:$qmp_sock,server,nowait" \
