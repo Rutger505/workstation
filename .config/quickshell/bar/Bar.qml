@@ -49,7 +49,6 @@ Variants {
           script: Status.desktop
           colors: ({ on: Theme.red, off: Theme.muted })
         }
-        Discord {}
       }
 
       Island {
