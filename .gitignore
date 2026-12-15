@@ -2,3 +2,4 @@
 *.log
 .claude/settings.local.json
 .config/nvim/spell/*.spl
+.claude/skills/synced
