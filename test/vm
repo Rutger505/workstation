@@ -161,9 +161,10 @@ start_vm() { # extra qemu args...
   done
   outputs+=']'
   local display=(-device "{\"driver\":\"virtio-vga\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display none) pointer=virtio-tablet-pci
-  local env=(SDL_GRAB_KEYBOARD=1)
+  local audio=none env=(SDL_GRAB_KEYBOARD=1)
   if [[ -n ${VM_GUI:-} ]]; then
     display=(-device "{\"driver\":\"virtio-vga-gl\",\"max_outputs\":$VM_SCREENS,\"outputs\":$outputs}" -display "sdl,gl=on,window-close=off")
+    audio=pipewire
     # virgl on Mesa: NVIDIA's EGL on hybrid laptops gives black windows
     env+=(__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json DRI_PRIME=0)
     local module_dir
@@ -179,6 +180,7 @@ start_vm() { # extra qemu args...
     -drive "if=pflash,format=raw,file=$vars" \
     -drive "file=$disk,format=qcow2,if=virtio,discard=unmap" \
     "${display[@]}" \
+    -audiodev "$audio,id=snd0" -device ich9-intel-hda -device hda-duplex,audiodev=snd0 \
     -chardev "socket,id=chrtpm,path=$tpm_sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
     -device virtio-keyboard-pci -device "$pointer" \
     -device virtio-balloon-pci,free-page-reporting=on \
