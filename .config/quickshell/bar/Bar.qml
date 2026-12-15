@@ -46,10 +46,6 @@ Variants {
           script: Status.claude
           colors: ({ high: Theme.yellow })
         }
-        ScriptModule {
-          script: Status.desktop
-          colors: ({ on: Theme.red, off: Theme.muted })
-        }
       }
 
       Island {
@@ -57,6 +53,10 @@ Variants {
           script: Status.idle
           color: Theme.yellow
           onClicked: Quickshell.execDetached(["workstation-idle-toggle"])
+        }
+        ScriptModule {
+          script: Status.desktop
+          colors: ({ on: Theme.red, off: Theme.muted })
         }
         ScriptModule {
           script: Status.phone
