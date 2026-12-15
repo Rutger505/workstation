@@ -41,6 +41,7 @@ Variants {
       spacing: 0
 
       Island {
+        Tray {}
         ScriptModule {
           script: Status.claude
           colors: ({ high: Theme.yellow })
@@ -52,7 +53,6 @@ Variants {
       }
 
       Island {
-        Tray {}
         ScriptModule {
           script: Status.idle
           color: Theme.yellow
