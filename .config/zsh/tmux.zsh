@@ -1,7 +1,7 @@
 if [[ -z "$TMUX" && $- == *i* && "$TERM" != tmux-256color && "$TERMINAL_EMULATOR" != *JetBrains* ]]; then
   # Reuse sessions left behind by closed terminals so they don't pile up, preferring session 0
   # and recreating it when its last pane was closed. Skip the ones dedicated to a single app
-  detached=(${(f)"$(tmux list-sessions -f '#{&&:#{==:#{session_attached},0},#{!:#{m/r:^(system-update|spotatui)$,#{session_name}}}}' -F '#{session_name}' 2>/dev/null)"})
+  detached=(${(f)"$(tmux list-sessions -f '#{&&:#{==:#{session_attached},0},#{!:#{m/r:^system-update$,#{session_name}}}}' -F '#{session_name}' 2>/dev/null)"})
   if ! tmux has-session -t '=0' 2>/dev/null; then
     target=(new-session -s 0)
   elif (( ${detached[(Ie)0]} )); then
