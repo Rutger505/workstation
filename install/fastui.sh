@@ -9,4 +9,4 @@ set -euo pipefail
 if [ ! -x "$CARGO_HOME/bin/fastui" ]; then
   cargo install --locked --git https://github.com/Rutger505/fastui
 fi
-"$CARGO_HOME/bin/fastui" setup --now
+"$CARGO_HOME/bin/fastui" setup
