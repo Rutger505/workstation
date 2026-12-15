@@ -1,4 +1,4 @@
-require("autostart")
+local autostart = require("autostart")
 
 -- test/vm guest; VM_SCREENS > 1 adds Virtual-2.., one per host monitor, left to right.
 -- The guest's preferred mode is the size of its QEMU window, but Hyprland ignores mode changes on an output
