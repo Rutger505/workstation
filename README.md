@@ -47,7 +47,7 @@ What it must do, not how.
 - Btrfs root with snapshots.
   - Automatic snapshot once a week; always keep at least one that is a week or older.
   - Snapshot around every package update, keep the last 5. Separate from the weekly ones: failed-update retries only rotate among themselves (Omarchy's "retention of 5" problem: 3 retries = 3 snapshots, useful old ones gone).
-  - Boot any snapshot from the boot menu.
+  - Boot any snapshot from the boot menu: hidden by default, hold Space at power-on to show it.
 - No boot/shutdown eye candy: no Plymouth, no quiet boot, no splash, no graphical login manager.
   - Raw kernel + systemd logs on boot and shutdown, so a service hanging on its stop deadline is visible.
   - Keep systemd's default stop timeouts; seeing the hang is the point, not hiding it.
