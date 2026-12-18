@@ -8,10 +8,14 @@ Item {
   id: root
   default property alias content: row.data
   readonly property bool empty: row.implicitWidth === 0
-  readonly property real flare: 8
-  readonly property real radius: 10
+  readonly property real slant: 12
+  readonly property real radius: 8
+  readonly property real flare: 6
+  readonly property real sideLength: Math.hypot(slant, height)
+  readonly property real dx: slant / sideLength
+  readonly property real dy: height / sideLength
 
-  implicitWidth: empty ? 0 : row.implicitWidth + 8 + 2 * flare
+  implicitWidth: empty ? 0 : row.implicitWidth + 8 + 2 * slant
   implicitHeight: 30
   Layout.leftMargin: empty ? 0 : 8
 
@@ -25,18 +29,18 @@ Item {
       fillColor: Theme.background
       strokeColor: Theme.border
       strokeWidth: 1
-      startX: 0
+      startX: -root.flare
       startY: -2
 
-      PathLine { x: 0; y: 0 }
-      PathArc { x: root.flare; y: root.flare; radiusX: root.flare; radiusY: root.flare }
-      PathLine { x: root.flare; y: root.height - root.radius }
-      PathArc { x: root.flare + root.radius; y: root.height; radiusX: root.radius; radiusY: root.radius; direction: PathArc.Counterclockwise }
-      PathLine { x: root.width - root.flare - root.radius; y: root.height }
-      PathArc { x: root.width - root.flare; y: root.height - root.radius; radiusX: root.radius; radiusY: root.radius; direction: PathArc.Counterclockwise }
-      PathLine { x: root.width - root.flare; y: root.flare }
-      PathArc { x: root.width; y: 0; radiusX: root.flare; radiusY: root.flare }
-      PathLine { x: root.width; y: -2 }
+      PathLine { x: -root.flare; y: 0 }
+      PathQuad { x: root.flare * root.dx; y: root.flare * root.dy; controlX: 0; controlY: 0 }
+      PathLine { x: root.slant - root.radius * root.dx; y: root.height - root.radius * root.dy }
+      PathQuad { x: root.slant + root.radius; y: root.height; controlX: root.slant; controlY: root.height }
+      PathLine { x: root.width - root.slant - root.radius; y: root.height }
+      PathQuad { x: root.width - root.slant + root.radius * root.dx; y: root.height - root.radius * root.dy; controlX: root.width - root.slant; controlY: root.height }
+      PathLine { x: root.width - root.flare * root.dx; y: root.flare * root.dy }
+      PathQuad { x: root.width + root.flare; y: 0; controlX: root.width; controlY: 0 }
+      PathLine { x: root.width + root.flare; y: -2 }
     }
   }
 
