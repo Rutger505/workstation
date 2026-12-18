@@ -46,6 +46,7 @@ mpv
 neovim
 nodejs
 pipewire
+pipewire-alsa
 plantuml
 playerctl
 quickshell
