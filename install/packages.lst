@@ -2,6 +2,7 @@
 bat
 bluetui
 bluez
+bluez-utils
 brightnessctl
 btop
 chromium
