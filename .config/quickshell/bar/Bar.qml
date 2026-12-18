@@ -19,7 +19,7 @@ Variants {
 
     Island {
       anchors.left: parent.left
-      anchors.leftMargin: 8
+      flushLeft: true
       anchors.top: parent.top
 
       Workspaces {
@@ -36,7 +36,6 @@ Variants {
 
     RowLayout {
       anchors.right: parent.right
-      anchors.rightMargin: 8
       anchors.top: parent.top
       spacing: 0
 
@@ -79,6 +78,8 @@ Variants {
       }
 
       Island {
+        flushRight: true
+
         ScriptModule {
           script: Status.battery
           colors: ({ low: Theme.yellow, critical: Theme.red })
