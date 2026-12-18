@@ -14,13 +14,13 @@ Variants {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: 36
+    implicitHeight: 30
     color: "transparent"
 
     Island {
       anchors.left: parent.left
       anchors.leftMargin: 8
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
 
       Workspaces {
         screen: bar.modelData
@@ -29,7 +29,7 @@ Variants {
 
     Island {
       anchors.horizontalCenter: parent.horizontalCenter
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
 
       Clock {}
     }
@@ -37,7 +37,7 @@ Variants {
     RowLayout {
       anchors.right: parent.right
       anchors.rightMargin: 8
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
       spacing: 0
 
       Island {
