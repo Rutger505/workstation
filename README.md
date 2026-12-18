@@ -59,10 +59,10 @@ What it must do, not how.
 
 ### Hyprland
 
-- Idle, laptop only: dim screen to 10% at 4m30s, at 5m lock + suspend (suspend-then-hibernate, same as dev-env). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
-- Desktop: no idle actions at all, never dims, locks or suspends by itself (Sunshine, SSH). Locks only by hand.
-- Laptop: a fullscreen app (video, game) keeps it from dimming/locking. Super+Ctrl+I toggles idle inhibit by hand.
-- Lid close and suspend always lock first.
+- Idle, laptop only: dim screen to 10% at 4m30s. No machine locks or suspends by itself.
+- Desktop: no idle actions at all, never dims by itself (Sunshine, SSH).
+- Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
+- Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
 - Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
   - Laptop with only its own screen: it gets 1-9.
   - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D to change it.
@@ -129,7 +129,7 @@ System tools (Super+Ctrl):
 - A: audio (wiremix)
 - T: btop
 - D: displays (same popup as on monitor connect)
-- I: toggle idle inhibit (laptop only; no dim/lock/suspend)
+- I: toggle idle inhibit (laptop only; no dim)
 - P: battery menu (laptop only): charger W/V/A, time to full/left
 - S: screenshot region (Print stays as alias)
 - R: screen recording start/stop

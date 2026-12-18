@@ -1,5 +1,5 @@
 #!/bin/bash
-# Super+Ctrl+I: keep the laptop from dimming, locking and suspending until toggled off; the desktop has no idle actions.
+# Super+Ctrl+I: keep the laptop from dimming until toggled off; the desktop has no idle actions.
 # `workstation-idle-toggle status`: bar JSON, nothing while off.
 unit=workstation-idle-inhibit
 if [ "${1:-}" = status ]; then
