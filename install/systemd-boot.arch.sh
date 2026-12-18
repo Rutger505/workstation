@@ -39,7 +39,7 @@ fi
 sudo systemctl enable systemd-boot-update.service
 
 sudo /usr/local/bin/workstation-boot-sync
-printf 'default workstation-linux.conf\ntimeout 3\n' | sudo tee /boot/loader/loader.conf >/dev/null
+printf 'default workstation-linux.conf\ntimeout 0\n' | sudo tee /boot/loader/loader.conf >/dev/null
 sudo find /boot/loader/entries -maxdepth 1 -name '*.conf' ! -name 'workstation-*' -delete
 
 if [ "$(grep '^HOOKS=' /etc/mkinitcpio.conf)" != "$before" ]; then

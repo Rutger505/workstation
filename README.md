@@ -47,7 +47,7 @@ What it must do, not how.
 - Btrfs root with snapshots.
   - Automatic snapshot once a week; always keep at least one that is a week or older.
   - Snapshot around every package update, keep the last 5. Separate from the weekly ones: failed-update retries only rotate among themselves (Omarchy's "retention of 5" problem: 3 retries = 3 snapshots, useful old ones gone).
-  - Boot any snapshot from the boot menu.
+  - Boot any snapshot from the boot menu: hidden by default, hold Space at power-on to show it.
 - No boot/shutdown eye candy: no Plymouth, no quiet boot, no splash, no graphical login manager.
   - Raw kernel + systemd logs on boot and shutdown, so a service hanging on its stop deadline is visible.
   - Keep systemd's default stop timeouts; seeing the hang is the point, not hiding it.
@@ -145,10 +145,10 @@ Other:
 
 Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation-theme` applies both.
 
-"Snow leopard": night blues, dusty pink accent, from the wallpaper (`theme/wallpaper.jpg`, a still of a snow leopard paw video). Palette:
+"Snow leopard": night blues, blue accent, from the wallpaper (`theme/wallpaper.jpg`, a still of a snow leopard paw video). Palette:
 - Background `#111a2e`, surface `#18233d`, inactive border `#283a60`
 - Text `#dce4f2`, muted `#7a8aad`
-- Accent (active border, focused workspace, selection) pink `#d4a5bc`
+- Accent (active border, focused workspace, selection) blue `#7fa8e8`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.

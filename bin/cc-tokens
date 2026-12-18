@@ -1,0 +1,35 @@
+#!/bin/bash
+# Token breakdown of a Claude Code session: context resent per call and the tool results that bloat it.
+# Usage: cc-tokens [session.jsonl] [top-n]   (default: latest session of the current directory)
+set -euo pipefail
+
+session=${1:-}
+top=${2:-15}
+if [ -z "$session" ]; then
+  project_dir=$HOME/.claude/projects/$(pwd | sed 's/[^a-zA-Z0-9]/-/g')
+  session=$(ls -t "$project_dir"/*.jsonl 2>/dev/null | head -1) || true
+  [ -n "$session" ] || { echo "cc-tokens: no sessions in $project_dir" >&2; exit 1; }
+  echo "$session"
+fi
+
+# One API call can span several JSONL lines with the same usage, so calls are deduplicated by message id
+jq -rs --argjson top "$top" '
+  ([.[] | select(.type == "assistant" and .message.usage)] | unique_by(.message.id)) as $calls
+  | ([.[] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")] | INDEX(.id)) as $uses
+  | [.[] | select(.type == "user") | .message.content[]? | select(.type == "tool_result")
+      | {id: .tool_use_id, chars: (.content | if type == "string" then length else tostring | length end)}] as $results
+  | ($calls | map(.message.usage)) as $usage
+  | "calls: \($usage | length)",
+    "context sent (sum over calls): \($usage | map(.input_tokens + .cache_read_input_tokens + .cache_creation_input_tokens) | add)",
+    "  of which cache reads: \($usage | map(.cache_read_input_tokens) | add)",
+    "output: \($usage | map(.output_tokens) | add)",
+    "final context: \($usage[-1] | .input_tokens + .cache_read_input_tokens + .cache_creation_input_tokens)",
+    "",
+    "tool calls by name:",
+    ($uses | [.[]] | group_by(.name) | sort_by(-length)[] | "  \(.[0].name): \(length)"),
+    "",
+    "biggest tool results (~tokens = chars/4):",
+    ($results | sort_by(-.chars)[:$top][]
+      | ($uses[.id] // {name: "?", input: {}}) as $use
+      | "  \(.chars / 4 | floor)\t\($use.name)\t\($use.input | .command // .file_path // .pattern // .description // tostring | gsub("\n"; " ") | .[:100])")
+' "$session"

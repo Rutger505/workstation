@@ -52,6 +52,7 @@ playerctl
 quickshell
 ripgrep
 rustup
+sccache
 satty
 slurp
 snapper
