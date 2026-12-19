@@ -20,4 +20,14 @@ for dir in "${real_dirs[@]}"; do
   mkdir -p "$HOME/$dir"
 done
 
-stow --restow --target="$HOME" "$@" .
+# Per-machine exclusions, one regex per line matched against the path in the repo (`^\.claude/CLAUDE\.md`),
+# for files a machine owns itself: stow aborts on a foreign link there, and --adopt pulls a real file into the repo.
+ignore_args=()
+ignore_file="${XDG_CONFIG_HOME:-$HOME/.config}/workstation/stow-ignore"
+if [ -f "$ignore_file" ]; then
+  while IFS= read -r regex; do
+    [[ -z "$regex" || "$regex" == \#* ]] || ignore_args+=("--ignore=$regex")
+  done <"$ignore_file"
+fi
+
+stow --restow --target="$HOME" "${ignore_args[@]}" "$@" .
