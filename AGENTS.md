@@ -64,6 +64,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 
 - `workstation-stow`: restow the configs, which also prunes links to deleted files.
   Add `--adopt` when stow reports conflicts with existing files, then check `git diff`.
+  Skips the paths matching the regexes in `~/.config/workstation/stow-ignore` (untracked, per machine, one per line, e.g. `^\.claude/CLAUDE\.md`).
 - `bash -n` and `shellcheck` (via `bunx shellcheck`) for scripts.
 - `workstation-webapp-install NAME URL ICON_URL`: launcher entry opening URL in a Chromium app window.
 - `workstation-tailscale-setup`: tailscaled + login + operator, for the optional groups that need the tailnet; they open ports with `ufw` on top of `install/firewall.sh` (deny incoming).
