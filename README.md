@@ -11,7 +11,7 @@ Prototype; dev-env stays the setup on real hardware. Fedora gaps: [#12](https://
 
 ## Install
 
-Start from a minimal Arch (archinstall, no desktop profile) or Fedora Everything (minimal install) system with a user that has sudo.
+Start from a minimal Arch (archinstall, no desktop profile, network: "Copy ISO network configuration"; NetworkManager gets replaced by iwd + systemd-networkd) or Fedora Everything (minimal install) system with a user that has sudo.
 
 ```bash
 ssh-keygen -t ed25519 && cat ~/.ssh/id_ed25519.pub   # add at https://github.com/settings/ssh/new
