@@ -28,8 +28,6 @@ mt7921e 0000:04:00.0: PM: dpm_run_callback(): pci_pm_resume returns -110
 mt7921e 0000:04:00.0: PM: failed to resume async: error -110
 PM: suspend exit
 
-tailscale icon grijs netzoals desktop ipv on off tekst ernaast.
-Plaats computer ook rechts van telefoon.
 
 Ik kan geen apparaten verwijderen van workstation-connect
 

@@ -54,15 +54,15 @@ Variants {
           onClicked: Quickshell.execDetached(["workstation-idle-toggle"])
         }
         ScriptModule {
-          script: Status.desktop
-          colors: ({ on: Theme.red, off: Theme.muted })
-        }
-        ScriptModule {
           script: Status.phone
           onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
               Quickshell.execDetached(["workstation-connect", "menu"]);
           }
+        }
+        ScriptModule {
+          script: Status.desktop
+          colors: ({ on: Theme.red, off: Theme.muted })
         }
         ScriptModule {
           script: Status.tailscale
