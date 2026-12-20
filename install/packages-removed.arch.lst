@@ -1,3 +1,5 @@
 # archinstall's NetworkManager profile: its wpa_supplicant fights iwd over the WiFi card
 networkmanager
 wpa_supplicant
+# Replaced by fastui
+spotatui-bin
