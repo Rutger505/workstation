@@ -38,4 +38,6 @@ Ik kan geen apparaten verwijderen van workstation-connect
 
 Ik vond omarchys eigen menus fijn om te gebruiken, vooral snel wifi checke of ik packet loss heb of of wat mn ping is over het algemeen vond ik een stuk fijner
 
+clipboard moet fotos kunnen tonen
+
 voeg super tab toe om te wisselen tussne floating panes
