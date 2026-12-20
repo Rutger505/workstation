@@ -47,8 +47,14 @@ for i = 1, 9 do
   bind("SUPER + " .. i, "Workspace " .. i, hl.dsp.focus({ workspace = i }))
   bind("SUPER + SHIFT + " .. i, "Move window to workspace " .. i, hl.dsp.window.move({ workspace = i }))
 end
-bind("SUPER + TAB", "Next workspace on this monitor", hl.dsp.focus({ workspace = "m+1" }))
-bind("SUPER + SHIFT + TAB", "Previous workspace on this monitor", hl.dsp.focus({ workspace = "m-1" }))
+local function cycle_floating(next)
+  return function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = next, tiled = false, floating = true }))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+  end
+end
+bind("SUPER + TAB", "Next floating window", cycle_floating(true))
+bind("SUPER + SHIFT + TAB", "Previous floating window", cycle_floating(false))
 
 bind("SUPER + mouse:272", "Move window", keybinds.mouse(hl.dsp.window.drag()), { mouse = true })
 bind("SUPER + mouse:273", "Resize window", keybinds.mouse(hl.dsp.window.resize()), { mouse = true })
@@ -106,8 +112,8 @@ bind("XF86AudioRaiseVolume", "Volume up", "wpctl set-volume -l 1 @DEFAULT_AUDIO_
 bind("XF86AudioLowerVolume", "Volume down", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", media)
 bind("XF86AudioMute", "Mute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", { locked = true })
 bind("XF86AudioMicMute", "Mute microphone", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", { locked = true })
-bind("XF86MonBrightnessUp", "Brightness up", "brightnessctl -e4 -n2 set 5%+", media)
-bind("XF86MonBrightnessDown", "Brightness down", "brightnessctl -e4 -n2 set 5%-", media)
+bind("XF86MonBrightnessUp", "Brightness up", "brightnessctl -n2 set 5%+", media)
+bind("XF86MonBrightnessDown", "Brightness down", "brightnessctl -n2 set 5%-", media)
 bind("XF86AudioPlay", "Play/pause", "playerctl play-pause", { locked = true })
 bind("XF86AudioPause", "Play/pause", "playerctl play-pause", { locked = true })
 bind("XF86AudioNext", "Next track", "playerctl next", { locked = true })

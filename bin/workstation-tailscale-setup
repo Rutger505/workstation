@@ -5,7 +5,10 @@ set -euo pipefail
 sudo systemctl enable --now tailscaled.service
 # login instead of up: up refuses once other groups set non-default flags
 if ! tailscale status >/dev/null; then
-  sudo tailscale login
+  # A TTY has no browser: approve the login on the phone instead
+  qr=()
+  [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || qr=(--qr)
+  sudo tailscale login "${qr[@]}"
 fi
 # The groups' tailscale set calls run without sudo. Only sticks once logged in.
 sudo tailscale set --operator="$USER"

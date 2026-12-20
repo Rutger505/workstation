@@ -5,7 +5,7 @@ command -v tailscale >/dev/null || exit 0
   (.BackendState == "Running") as $on
   | ([.Peer[]? | select(.ExitNode) | .HostName] | first) as $exit
   | {
-      text: (if $on then "󰖂 on" else "󰖂 off" end),
+      text: "󰖂",
       class: (if $on then "on" else "off" end),
       tooltip: (if $on then "Tailscale: \(.Self.HostName)" + (if $exit then "\nExit node: \($exit)" else "" end) else "Tailscale off" end)
     }'

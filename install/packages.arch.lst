@@ -19,12 +19,10 @@ npm
 onlyoffice-bin
 ookla-speedtest-bin
 openai-codex
-openssl-3 # spotatui-bin links libssl.so.3 but only depends on openssl (4)
 pipewire-pulse
 pkgconf
 prettier
 snap-pac
-spotatui-bin
 tmux-git
 ttf-jetbrains-mono-nerd
 useful-autoclicker-git
