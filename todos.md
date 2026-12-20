@@ -11,9 +11,6 @@ verwijder spotatui
 
 is het mogelijk om security keys toe te voegen in workstation via bitwarden buiten browsre om?
 
-In super ctr W is wifi paneel niet alsof mijn hotspot verbonden is maar ik ben wel verbonden.
-Ik heb zelf via nmtui dat gedaan, is het zo dat die tool het direct via iwd vraagt ofzo? zou dat uberhaupt uit moeten maken?
-
 amdgpu 0000:05:00.0: [drm] PCIE GART of 1024M enabled.
 amdgpu 0000:05:00.0: dpm has been disabled
 mt7921e 0000:04:00.0: PM: dpm_run_callback(): pci_pm_resume returns -110

@@ -92,10 +92,12 @@ if [ "${#packages[@]}" -gt 0 ]; then
   install_packages "${packages[@]}"
 fi
 
-mapfile -t removed < <(sed 's/#.*//; s/[[:space:]]*$//' packages-removed.lst | grep .)
+mapfile -t removed_lists < <(for_this_distro packages-removed.lst "packages-removed.$WORKSTATION_DISTRO.lst")
+mapfile -t removed < <(sed 's/#.*//; s/[[:space:]]*$//' "${removed_lists[@]}" | grep .)
 remove_packages "${removed[@]}"
 # Units enabled from removed packages leave dangling links
 find "$HOME/.config/systemd/user" -path '*.wants/*' -xtype l -delete
+sudo find /etc/systemd/system -xtype l -delete
 
 install_system_files
 

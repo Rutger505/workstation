@@ -32,12 +32,12 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 ## Layout
 
 - `install.sh`: the installer.
-  Sets up repos, stows the configs, picks optional groups with fzf (without a terminal: keeps the saved choice), installs the lists, removes `packages-removed.lst`, copies `system/`, then runs `install/*.sh` and the chosen `install/optional/*.sh`.
+  Sets up repos, stows the configs, picks optional groups with fzf (without a terminal: keeps the saved choice), installs the lists, removes `packages-removed[.<distro>].lst`, copies `system/`, then runs `install/*.sh` and the chosen `install/optional/*.sh`.
   One run plus a reboot must give a finished machine.
 - `install/distro/<id>.sh`: package manager layer.
 - `install/packages*.lst`: packages every machine gets.
   One per line, `#` comments allowed.
-- `install/packages-removed.lst`: packages the shell replaced, removed from machines that still have them (both distros, same names). Dropping a package from the lists doesn't uninstall it: add it here when something else takes over its job.
+- `install/packages-removed.lst`: packages the shell replaced, removed from machines that still have them (both distros, same names); `packages-removed.<distro>.lst` for one distro. Dropping a package from the lists doesn't uninstall it: add it here when something else takes over its job.
 - `install/optional/<group>[.<distro>].lst` / `.sh`: optional groups.
   The group name is the file name without the distro suffix; `install/optional/<group>/`: files its script uses.
 - `install/*.sh`: setup steps, run alphabetically after the packages are installed.
