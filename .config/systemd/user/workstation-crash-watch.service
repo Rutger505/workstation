@@ -1,0 +1,12 @@
+[Unit]
+Description=Notify about crashed programs and failed system services
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/share/workstation/bin/workstation-crash-watch
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

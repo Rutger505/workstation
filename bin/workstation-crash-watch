@@ -1,0 +1,94 @@
+#!/bin/bash
+# Notifies about core dumps (any user) and failed system services; clicking opens claude on the crash.
+set -uo pipefail
+
+coredump=fc2e22bc6ee647b6b90729ab34a250b1
+unit_failed=d9b373ed55a64feb8242e02dbe79a49c
+dedup_seconds=60
+
+if [ "${1:-}" = diagnose ]; then
+  prompt=$(<"$2")
+  rm -f "$2"
+  exec claude "$prompt"
+fi
+
+declare -A last_notified
+
+escape_markup() {
+  local text=${1//&/&amp;}
+  text=${text//</&lt;}
+  printf '%s' "${text//>/&gt;}"
+}
+
+# A Quickshell crash takes the notification server down with it
+wait_for_server() {
+  for _ in {1..60}; do
+    busctl --user status org.freedesktop.Notifications &>/dev/null && return
+    sleep 1
+  done
+  return 1
+}
+
+# Runs in the background: notify-send --action blocks until the notification closes
+show() {
+  local title=$1 body=$2 prompt=$3 file
+  wait_for_server || return
+  if ! command -v claude >/dev/null; then
+    notify-send -u critical -a workstation "$title" "$(escape_markup "$body")"
+    return
+  fi
+  # The prompt contains the crashed program's name: hand it over in a file, never through ghostty's command line
+  file=$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}" workstation-crash.XXXXXX)
+  printf '%s' "$prompt" >"$file"
+  if [ "$(notify-send -u critical -a workstation --action=default=Diagnose "$title" "$(escape_markup "$body")")" = default ]; then
+    uwsm app -- ghostty -e "$0" diagnose "$file"
+  else
+    rm -f "$file"
+  fi
+}
+
+notify() {
+  local key=$1
+  ((EPOCHSECONDS - ${last_notified[$key]:-0} < dedup_seconds)) && return
+  last_notified[$key]=$EPOCHSECONDS
+  show "${@:2}" &
+}
+
+on_coredump() {
+  local comm=$1 exe=$2 pid=$3 signal=$4 uid=$5 unit=$6 user_unit=$7 sudo=
+  [ "$uid" = "$UID" ] || sudo='sudo '
+  if [ -z "$user_unit" ] && [[ $unit == *.service ]]; then
+    notify "$unit" "Service crashed: $unit" "$comm: $signal" \
+      "System service $unit crashed: $exe (PID $pid) dumped core with $signal. Diagnose why with ${sudo}coredumpctl info $pid and journalctl -u $unit, then propose a fix."
+  else
+    notify "$comm" "Process crashed: $comm" "$signal · $exe" \
+      "$exe (PID $pid) crashed with $signal. Diagnose why with ${sudo}coredumpctl info $pid and the journal around the crash, then propose a fix."
+  fi
+}
+
+on_unit_failed() {
+  local unit=$1 result=$2
+  notify "$unit" "Service failed: $unit" "Result: $result" \
+    "System service $unit failed (result: $result). Diagnose why with systemctl status $unit and journalctl -u $unit, then propose a fix."
+}
+
+# Boot-time failures happen before this runs
+while read -r unit; do
+  on_unit_failed "$unit" "$(systemctl show -P Result "$unit")"
+done < <(systemctl list-units --failed --plain --no-legend | awk '{print $1}')
+
+# A service that dumps core also fails with result core-dump: the core dump entry covers it.
+# Only PID 1's entries: user managers log the same message for user units.
+journalctl -f -n 0 -o json MESSAGE_ID=$coredump MESSAGE_ID=$unit_failed |
+  jq --unbuffered -r --arg coredump $coredump '
+    select(.MESSAGE_ID == $coredump or (._PID == "1" and .UNIT != null and .UNIT_RESULT != "core-dump"))
+    | [.MESSAGE_ID, .COREDUMP_COMM, .COREDUMP_EXE, .COREDUMP_PID, .COREDUMP_SIGNAL_NAME, .COREDUMP_UID,
+       .COREDUMP_UNIT, .COREDUMP_USER_UNIT, .UNIT, .UNIT_RESULT]
+    | map(. // "" | tostring) | join("\u001f")' |
+  while IFS=$'\x1f' read -r id comm exe pid signal uid unit user_unit failed_unit result; do
+    if [ "$id" = $coredump ]; then
+      on_coredump "$comm" "$exe" "$pid" "$signal" "$uid" "$unit" "$user_unit"
+    else
+      on_unit_failed "$failed_unit" "$result"
+    fi
+  done
