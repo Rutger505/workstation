@@ -4,6 +4,8 @@ set -uo pipefail
 
 coredump=fc2e22bc6ee647b6b90729ab34a250b1
 unit_failed=d9b373ed55a64feb8242e02dbe79a49c
+out_of_memory=fe6faa94e7774663a0da52717891d8ef
+oomd_kill=d989611b15e44c9dbf31e3c81256e4ed
 dedup_seconds=60
 
 if [ "${1:-}" = diagnose ]; then
@@ -72,23 +74,37 @@ on_unit_failed() {
     "System service $unit failed (result: $result). Diagnose why with systemctl status $unit and journalctl -u $unit, then propose a fix."
 }
 
+on_out_of_memory() {
+  local unit=$1 killer=$2 manager=$3 status=systemctl
+  [ "$manager" = user ] && status="systemctl --user"
+  notify "$unit" "Out of memory: $unit" "Killed by $killer" \
+    "$killer killed a process of $unit because memory ran out. Find which process with journalctl -k (OOM killer report) around then, check $status status $unit, explain what used the memory and propose a fix."
+}
+
 # Boot-time failures happen before this runs
 while read -r unit; do
   on_unit_failed "$unit" "$(systemctl show -P Result "$unit")"
 done < <(systemctl list-units --failed --plain --no-legend | awk '{print $1}')
 
-# A service that dumps core also fails with result core-dump: the core dump entry covers it.
-# Only PID 1's entries: user managers log the same message for user units.
-journalctl -f -n 0 -o json MESSAGE_ID=$coredump MESSAGE_ID=$unit_failed |
-  jq --unbuffered -r --arg coredump $coredump '
-    select(.MESSAGE_ID == $coredump or (._PID == "1" and .UNIT != null and .UNIT_RESULT != "core-dump"))
-    | [.MESSAGE_ID, .COREDUMP_COMM, .COREDUMP_EXE, .COREDUMP_PID, .COREDUMP_SIGNAL_NAME, .COREDUMP_UID,
-       .COREDUMP_UNIT, .COREDUMP_USER_UNIT, .UNIT, .UNIT_RESULT]
+# A service that dumps core or runs out of memory also fails with result core-dump/oom-kill: the other entry covers it.
+# System units from PID 1, user units from my own user manager; PID 1 also reports their OOM kills on user@.service.
+journalctl -f -n 0 -o json MESSAGE_ID=$coredump MESSAGE_ID=$unit_failed MESSAGE_ID=$out_of_memory MESSAGE_ID=$oomd_kill |
+  jq --unbuffered -r --arg uid "$UID" --arg coredump $coredump --arg failed $unit_failed --arg oomd $oomd_kill '
+    (if ._PID == "1" then .UNIT elif ._UID == $uid then .USER_UNIT else null end) as $unit
+    | (if ._PID == "1" then "system" else "user" end) as $manager
+    | if .MESSAGE_ID == $coredump then
+        ["coredump", .COREDUMP_COMM, .COREDUMP_EXE, .COREDUMP_PID, .COREDUMP_SIGNAL_NAME, .COREDUMP_UID, .COREDUMP_UNIT, .COREDUMP_USER_UNIT]
+      elif $unit == null then empty
+      elif .MESSAGE_ID == $failed then
+        if ._PID == "1" and (.UNIT_RESULT | IN("core-dump", "oom-kill") | not) then ["failed", $unit, .UNIT_RESULT] else empty end
+      elif ._PID == "1" and ($unit | startswith("user@")) then empty
+      elif .MESSAGE_ID == $oomd then ["oom", $unit, "systemd-oomd", $manager]
+      else ["oom", $unit, "the kernel OOM killer", $manager] end
     | map(. // "" | tostring) | join("\u001f")' |
-  while IFS=$'\x1f' read -r id comm exe pid signal uid unit user_unit failed_unit result; do
-    if [ "$id" = $coredump ]; then
-      on_coredump "$comm" "$exe" "$pid" "$signal" "$uid" "$unit" "$user_unit"
-    else
-      on_unit_failed "$failed_unit" "$result"
-    fi
+  while IFS=$'\x1f' read -r kind a b c d e f g; do
+    case $kind in
+      coredump) on_coredump "$a" "$b" "$c" "$d" "$e" "$f" "$g" ;;
+      failed) on_unit_failed "$a" "$b" ;;
+      oom) on_out_of_memory "$a" "$b" "$c" ;;
+    esac
   done
