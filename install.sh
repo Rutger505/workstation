@@ -11,6 +11,11 @@ if [ ! -f "distro/$WORKSTATION_DISTRO.sh" ]; then
   exit 1
 fi
 export WORKSTATION_DISTRO
+
+# Steps that can't finish here (e.g. a browser sign-in from a TTY) append a line, printed at the end
+WORKSTATION_TODO=$(mktemp)
+export WORKSTATION_TODO
+trap 'rm -f "$WORKSTATION_TODO"' EXIT
 # shellcheck source=/dev/null
 . "distro/$WORKSTATION_DISTRO.sh"
 
@@ -92,10 +97,12 @@ if [ "${#packages[@]}" -gt 0 ]; then
   install_packages "${packages[@]}"
 fi
 
-mapfile -t removed < <(sed 's/#.*//; s/[[:space:]]*$//' packages-removed.lst | grep .)
+mapfile -t removed_lists < <(for_this_distro packages-removed.lst "packages-removed.$WORKSTATION_DISTRO.lst")
+mapfile -t removed < <(sed 's/#.*//; s/[[:space:]]*$//' "${removed_lists[@]}" | grep .)
 remove_packages "${removed[@]}"
 # Units enabled from removed packages leave dangling links
 find "$HOME/.config/systemd/user" -path '*.wants/*' -xtype l -delete
+sudo find /etc/systemd/system -xtype l -delete
 
 install_system_files
 
@@ -104,4 +111,8 @@ for script in "${scripts[@]}"; do
   "./$script"
 done
 
+if [ -s "$WORKSTATION_TODO" ]; then
+  echo "Left to do:"
+  sed 's/^/- /' "$WORKSTATION_TODO"
+fi
 echo "Done. Reboot to start the session."

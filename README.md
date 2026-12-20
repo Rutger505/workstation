@@ -11,7 +11,7 @@ Prototype; dev-env stays the setup on real hardware. Fedora gaps: [#12](https://
 
 ## Install
 
-Start from a minimal Arch (archinstall, no desktop profile) or Fedora Everything (minimal install) system with a user that has sudo.
+Start from a minimal Arch (archinstall, no desktop profile, network: "Copy ISO network configuration"; NetworkManager gets replaced by iwd + systemd-networkd) or Fedora Everything (minimal install) system with a user that has sudo.
 
 ```bash
 ssh-keygen -t ed25519 && cat ~/.ssh/id_ed25519.pub   # add at https://github.com/settings/ssh/new
@@ -20,6 +20,8 @@ git clone git@github.com:Rutger505/workstation.git ~/.local/share/workstation
 ```
 
 `install.sh` is safe to rerun. It asks for the optional groups (`install/optional/`) and remembers the choice in `~/.config/workstation/optional-packages.conf` (without a terminal it keeps that choice).
+
+Run from the TTY right after the install, the browser sign-ins adapt: Tailscale shows a QR code to approve on the phone, OneDrive (needs the redirect URL pasted back) is skipped. What's left is listed at the end; rerun `install.sh` from the desktop to finish it.
 
 ## Testing
 
@@ -77,7 +79,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, Tailscale, desktop on/off (laptop only, over Tailscale), phone (workstation-connect, click: its menu), network, bluetooth, CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network, bluetooth, CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
@@ -92,6 +94,7 @@ What it must do, not how.
 - Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
 - Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
+- Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
 
 ### Keybindings
@@ -106,7 +109,7 @@ Windows and workspaces (Super):
 - T: toggle floating (escape hatch for the odd app that should float)
 - H/J/K/L or arrows: focus; +Shift: move window
 - 1-9: workspace; +Shift: move window there
-- Tab / Shift+Tab: next / previous workspace on this monitor
+- Tab / Shift+Tab: next / previous floating window (raised)
 - Escape: power menu (lock first, then suspend, reboot, shutdown; so Super+Esc, Enter locks)
 - V: type clipboard (kept from dev-env)
 - C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
