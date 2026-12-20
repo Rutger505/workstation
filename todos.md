@@ -7,8 +7,6 @@ For example tailscale and onedrive have a link to authenticate and paste redirec
 make zen browser default browser in install
 remove super tab keybind
 
-verwijder spotatui
-
 is het mogelijk om security keys toe te voegen in workstation via bitwarden buiten browsre om?
 
 amdgpu 0000:05:00.0: [drm] PCIE GART of 1024M enabled.
