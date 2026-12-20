@@ -106,7 +106,7 @@ Windows and workspaces (Super):
 - T: toggle floating (escape hatch for the odd app that should float)
 - H/J/K/L or arrows: focus; +Shift: move window
 - 1-9: workspace; +Shift: move window there
-- Tab / Shift+Tab: next / previous workspace on this monitor
+- Tab / Shift+Tab: next / previous floating window (raised)
 - Escape: power menu (lock first, then suspend, reboot, shutdown; so Super+Esc, Enter locks)
 - V: type clipboard (kept from dev-env)
 - C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
