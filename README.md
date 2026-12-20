@@ -59,7 +59,7 @@ What it must do, not how.
 
 ### Hyprland
 
-- Idle, laptop only: dim screen to 10% at 4m30s. No machine locks or suspends by itself.
+- Idle, laptop only: dim screen to 10% at 5m. No machine locks or suspends by itself.
 - Desktop: no idle actions at all, never dims by itself (Sunshine, SSH).
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
