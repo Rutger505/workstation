@@ -11,6 +11,11 @@ if [ ! -f "distro/$WORKSTATION_DISTRO.sh" ]; then
   exit 1
 fi
 export WORKSTATION_DISTRO
+
+# Steps that can't finish here (e.g. a browser sign-in from a TTY) append a line, printed at the end
+WORKSTATION_TODO=$(mktemp)
+export WORKSTATION_TODO
+trap 'rm -f "$WORKSTATION_TODO"' EXIT
 # shellcheck source=/dev/null
 . "distro/$WORKSTATION_DISTRO.sh"
 
@@ -106,4 +111,8 @@ for script in "${scripts[@]}"; do
   "./$script"
 done
 
+if [ -s "$WORKSTATION_TODO" ]; then
+  echo "Left to do:"
+  sed 's/^/- /' "$WORKSTATION_TODO"
+fi
 echo "Done. Reboot to start the session."
