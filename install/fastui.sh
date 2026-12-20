@@ -7,6 +7,7 @@ set -euo pipefail
 . ../.config/shell/env.sh
 # Later updates go through fastui-update.service
 if [ ! -x "$CARGO_HOME/bin/fastui" ]; then
-  cargo install --locked --git https://github.com/Rutger505/fastui
+  # Same target dir as `fastui update`; cargo's default ($TMPDIR) is tmpfs = RAM
+  cargo install --locked --target-dir "${XDG_CACHE_HOME:-$HOME/.cache}/fastui/target" --git https://github.com/Rutger505/fastui
 fi
 "$CARGO_HOME/bin/fastui" setup
