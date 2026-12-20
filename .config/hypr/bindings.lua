@@ -47,8 +47,14 @@ for i = 1, 9 do
   bind("SUPER + " .. i, "Workspace " .. i, hl.dsp.focus({ workspace = i }))
   bind("SUPER + SHIFT + " .. i, "Move window to workspace " .. i, hl.dsp.window.move({ workspace = i }))
 end
-bind("SUPER + TAB", "Next workspace on this monitor", hl.dsp.focus({ workspace = "m+1" }))
-bind("SUPER + SHIFT + TAB", "Previous workspace on this monitor", hl.dsp.focus({ workspace = "m-1" }))
+local function cycle_floating(next)
+  return function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = next, tiled = false, floating = true }))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+  end
+end
+bind("SUPER + TAB", "Next floating window", cycle_floating(true))
+bind("SUPER + SHIFT + TAB", "Previous floating window", cycle_floating(false))
 
 bind("SUPER + mouse:272", "Move window", keybinds.mouse(hl.dsp.window.drag()), { mouse = true })
 bind("SUPER + mouse:273", "Resize window", keybinds.mouse(hl.dsp.window.resize()), { mouse = true })
