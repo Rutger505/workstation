@@ -1,0 +1,21 @@
+#!/bin/bash
+# Brightness keys: 5% grid, lowest step 1% instead of off.
+# flock -n: key repeat (40/s) outruns backlight writes; overlapping brightnessctl runs read the same value and lose steps.
+exec 9>"$XDG_RUNTIME_DIR/workstation-brightness.lock"
+flock -n 9 || exit 0
+
+IFS=, read -r _ _ current _ max < <(brightnessctl -m -c backlight)
+percent=$(( (current * 100 + max / 2) / max ))
+
+case "$1" in
+  up) (( percent < 5 )) && target=5 || target=$(( (percent / 5 + 1) * 5 )) ;;
+  down) target=$(( (percent - 1) / 5 * 5 )); (( target < 5 )) && target=1 ;;
+  *) echo "usage: workstation-brightness up|down" >&2; exit 1 ;;
+esac
+(( target > 100 )) && target=100
+
+raw=$(( (target * max + 50) / 100 ))
+(( raw == current )) && { [ "$1" = up ] && raw=$(( raw + 1 )) || raw=$(( raw - 1 )); }
+(( raw < 1 )) && raw=1
+(( raw > max )) && raw=$max
+brightnessctl -q -c backlight set "$raw"

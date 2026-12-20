@@ -141,7 +141,7 @@ System tools (Super+Ctrl):
 - C: webcam photo, instant (no preview)
 
 Other:
-- Media keys: volume, brightness, play/pause/next
+- Media keys: volume, brightness (5% steps, lowest 1%), play/pause/next
 - Alt+F6: autoclicker (kept from dev-env)
 
 ### Theme
