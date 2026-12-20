@@ -26,7 +26,6 @@ mt7921e 0000:04:00.0: PM: dpm_run_callback(): pci_pm_resume returns -110
 mt7921e 0000:04:00.0: PM: failed to resume async: error -110
 PM: suspend exit
 
-
 Ik kan geen apparaten verwijderen van workstation-connect
 
 Ik vond omarchys eigen menus fijn om te gebruiken, vooral snel wifi checke of ik packet loss heb of of wat mn ping is over het algemeen vond ik een stuk fijner
@@ -34,3 +33,5 @@ Ik vond omarchys eigen menus fijn om te gebruiken, vooral snel wifi checke of ik
 clipboard moet fotos kunnen tonen
 
 voeg super tab toe om te wisselen tussne floating panes
+
+'left to do onedrive ...' blijft terugkomen ookal is onedrive goed opgezet.
