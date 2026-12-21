@@ -1,0 +1,95 @@
+#!/bin/bash
+# Read and drive T3 Code threads on the zeroclaw VM from this machine, through T3's own CLI over SSH.
+set -euo pipefail
+
+host=${T3_THREAD_HOST:-homelab-zeroclaw}
+
+usage() {
+  cat >&2 <<'EOF'
+usage: t3-thread find <words>
+       t3-thread list <project>
+       t3-thread show [--messages N] <thread id>
+       t3-thread send [--wait] <thread id> <file|->
+       t3-thread start [--title T] [--worktree <base branch>] [--wait] <project> <file|->
+project: repo name (~/Source/<name> on the VM), scratch (T3's "No project"), agents (~/.agents) or a VM path
+EOF
+  exit 2
+}
+
+die() {
+  echo "t3-thread: $*" >&2
+  exit 1
+}
+
+# Remote paths stay relative to the VM's $HOME (ssh's cwd), so nothing here expands ~ locally.
+project_path() {
+  case $1 in
+    scratch) echo .t3/scratch ;;
+    agents) echo .agents ;;
+    /* | ./* | ~/*) echo "${1#\~/}" ;;
+    *) echo "Source/$1" ;;
+  esac
+}
+
+remote() {
+  ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "$(printf '%q ' "$@")" || die "ssh $host: t3 $3 failed (exit $?)"
+}
+
+message() {
+  [[ $1 == - ]] && { cat; return; }
+  [[ -r $1 ]] || die "can't read $1"
+  cat -- "$1"
+}
+
+# T3 has no cross-project listing: list every project-like dir on the VM in parallel, match titles on all words.
+find_threads() {
+  ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" bash -s -- "$*" <<'EOF' || die "ssh $host: find failed"
+set -euo pipefail
+term=$1
+printf '%s\0' "$HOME"/Source/*/ "$HOME/.t3/scratch" "$HOME/.agents" |
+  xargs -0 -P6 -I{} sh -c 't3 thread list --project "$1" --json 2>/dev/null || true' _ {} |
+  jq -rs --arg term "$term" '
+    add // [] | unique_by(.threadId)
+    | map(select((.title // "" | ascii_downcase) as $t
+        | all($term | ascii_downcase | splits("\\s+") | select(. != ""); . as $w | $t | contains($w))))
+    | sort_by(.updatedAt // .createdAt) | reverse | .[]
+    | "\(.threadId)\t\(.status)\t\(.title)\t\(.link)"'
+EOF
+}
+
+[[ $# -ge 1 ]] || usage
+cmd=$1
+shift
+case $cmd in
+  find)
+    [[ $# -ge 1 ]] || usage
+    find_threads "$@"
+    ;;
+  list)
+    [[ $# -eq 1 ]] || usage
+    remote t3 thread list --project "$(project_path "$1")"
+    ;;
+  show)
+    [[ $# -ge 1 ]] || usage
+    remote t3 thread show "$@"
+    ;;
+  send)
+    flags=()
+    [[ ${1:-} == --wait ]] && { flags+=(--wait); shift; }
+    [[ $# -eq 2 ]] || usage
+    message "$2" | remote t3 thread send "${flags[@]}" "$1" -
+    ;;
+  start)
+    flags=()
+    while [[ ${1:-} == --* ]]; do
+      case $1 in
+        --title | --worktree) [[ $# -ge 2 ]] || usage; flags+=("$1" "$2"); shift 2 ;;
+        --wait) flags+=(--wait); shift ;;
+        *) usage ;;
+      esac
+    done
+    [[ $# -eq 2 ]] || usage
+    message "$2" | remote t3 thread start "${flags[@]}" "$(project_path "$1")" -
+    ;;
+  *) usage ;;
+esac
