@@ -10,4 +10,4 @@ User-wide, every project and session.
 
 **Projects**
 - In `~/Source/`; not there: `gh repo list`, `gh repo clone`
-- Repo lacks context, or task refers to another project ("like in fastify"): rocky's knowledge in `~/Source/zeroclaw-config` (`agents/rocky/workspace/AGENTS.md` all projects, `agents/rocky/workspace/skills/` per project). How: someclaw skill, "rocky's skills"
+- Repo lacks context, or task refers to another project ("like in fastify"): rocky's knowledge in `~/Source/agents` (`AGENTS.md` all projects, `skills/<name>/` per project; pull first; not cloned: `gh repo clone Rutger505/agents ~/Source/agents`)
