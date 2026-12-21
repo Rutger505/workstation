@@ -12,3 +12,6 @@ if ! tailscale status >/dev/null; then
 fi
 # The groups' tailscale set calls run without sudo. Only sticks once logged in.
 sudo tailscale set --operator="$USER"
+# Tailscale's routing table is looked up before main, so an accepted LAN route sends a machine's own LAN
+# traffic through the subnet router. Only the laptop leaves home (tailscale.sh), the desktop never accepts it.
+[ "$("$(dirname "$0")"/workstation-machine)" = laptop ] || tailscale set --accept-routes=false
