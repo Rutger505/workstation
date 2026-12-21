@@ -19,8 +19,8 @@ Row {
       id: item
       required property SystemTrayItem modelData
 
-      implicitWidth: 16
-      implicitHeight: 16
+      implicitWidth: Theme.fontSize + 3
+      implicitHeight: Theme.fontSize + 3
       hoverEnabled: true
       acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
       onClicked: mouse => {

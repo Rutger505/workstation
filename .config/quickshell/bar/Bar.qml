@@ -14,7 +14,7 @@ Variants {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: 30
+    implicitHeight: Theme.barHeight
     color: "transparent"
 
     Island {

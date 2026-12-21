@@ -20,7 +20,7 @@ Row {
       required property HyprlandWorkspace modelData
 
       implicitWidth: label.implicitWidth + 14
-      implicitHeight: 20
+      implicitHeight: Theme.fontSize + 7
       hoverEnabled: true
       onClicked: modelData.activate()
 

@@ -4,8 +4,11 @@ import Quickshell
 import Quickshell.Io
 
 Singleton {
+  id: root
   readonly property string font: "JetBrainsMonoNL Nerd Font"
-  readonly property int fontSize: 13
+  property real textScale: 1
+  readonly property int fontSize: Math.round(13 * textScale)
+  readonly property int barHeight: Math.round(30 * textScale)
   readonly property color background: palette.background
   readonly property color surface: palette.surface
   readonly property color border: palette.border
@@ -18,6 +21,14 @@ Singleton {
   readonly property color blue: palette.blue
   readonly property color magenta: palette.magenta
   readonly property color cyan: palette.cyan
+
+  Process {
+    running: true
+    command: ["sh", "-c", "gsettings get org.gnome.desktop.interface text-scaling-factor; exec gsettings monitor org.gnome.desktop.interface text-scaling-factor"]
+    stdout: SplitParser {
+      onRead: line => root.textScale = parseFloat(line.split(" ").pop()) || 1
+    }
+  }
 
   FileView {
     path: Quickshell.env("HOME") + "/.config/workstation/theme/quickshell.json"

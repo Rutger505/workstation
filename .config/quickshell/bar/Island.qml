@@ -28,7 +28,7 @@ Item {
   readonly property real rightFlare: flushRight ? 0 : flare
 
   implicitWidth: empty ? 0 : row.implicitWidth + 8 + leftSlant + rightSlant
-  implicitHeight: 30
+  implicitHeight: Theme.barHeight
   Layout.leftMargin: empty ? 0 : 8
 
   // The path starts and ends above the window so the stroke along the screen edge is clipped away
@@ -60,7 +60,7 @@ Item {
     id: row
     anchors.centerIn: parent
     anchors.horizontalCenterOffset: (root.leftSlant - root.rightSlant) / 2
-    height: 28
+    height: Theme.barHeight - 2
     spacing: 0
   }
 }
