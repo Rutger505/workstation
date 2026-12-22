@@ -4,15 +4,14 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
+import "layout.js" as Layout
 
 // Settings are saved and applied by hypr/monitors.lua, brightness by bin/workstation-monitor-brightness
 Scope {
   id: root
   readonly property var workspaceIds: [1, 2, 3, 4, 5, 6, 7, 8, 9]
   readonly property var choices: [
-    { value: "left", text: "Left" },
-    { value: "right", text: "Right" },
-    { value: "above", text: "Above" },
+    { value: "extend", text: "Extend" },
     { value: "mirror", text: "Mirror" },
     { value: "only", text: "Only" },
     { value: "disable", text: "Off" }
@@ -25,7 +24,7 @@ Scope {
   property string row
   property bool opening
   property string choiceCursor
-  // Scale and refresh rate wait for the last step, so stepping through them doesn't switch modes every time
+  // Scale, refresh rate and layout wait for the last step, so stepping through them doesn't switch modes every time
   property var pending: ({})
   readonly property var display: displays.find(display => display.name === selected) ?? displays[0] ?? null
   readonly property bool multiple: displays.length > 1
@@ -35,7 +34,19 @@ Scope {
     ...(multiple ? ["layout", "choice"] : []),
     ...(extended.length > 1 ? workspaceIds.map(id => `workspace ${id}`) : [])
   ]
-  readonly property string choice: savedChoices[display?.description || display?.name] ?? ""
+  // The popup for a new monitor also saves where it goes (right, left, above)
+  readonly property string choice: {
+    const saved = savedChoices[display?.description || display?.name];
+    return ["mirror", "only", "disable"].includes(saved) ? saved : "extend";
+  }
+  readonly property var layout: pending.layout ?? extended.map(display => ({
+        name: display.name,
+        x: display.x,
+        y: display.y,
+        w: display.logicalWidth,
+        h: display.logicalHeight,
+        scale: display.scale
+      }))
 
   readonly property var scales: display ? cleanScales(display.width, display.height) : []
   readonly property int scaleIndex: nearest(scales, pending.scale ?? display?.scale ?? 1)
@@ -60,6 +71,9 @@ Scope {
     const mirror = monitor.mirrorOf !== "none";
     const sideways = monitor.transform % 2 === 1;
     const resolution = `${monitor.width}x${monitor.height}`;
+    // hyprctl rounds it to two decimals
+    const scales = cleanScales(monitor.width, monitor.height);
+    const scale = scales[nearest(scales, monitor.scale)];
     const rates = monitor.availableModes.map(mode => mode.match(/^(\d+x\d+)@([\d.]+)/)).filter(match => match?.[1] === resolution).map(match => Number(match[2]));
     return {
       name: monitor.name,
@@ -74,9 +88,9 @@ Scope {
       resolution,
       x: monitor.x,
       y: monitor.y,
-      logicalWidth: (sideways ? monitor.height : monitor.width) / monitor.scale,
-      logicalHeight: (sideways ? monitor.width : monitor.height) / monitor.scale,
-      scale: monitor.scale,
+      logicalWidth: (sideways ? monitor.height : monitor.width) / scale,
+      logicalHeight: (sideways ? monitor.width : monitor.height) / scale,
+      scale,
       rate: monitor.refreshRate,
       rates: [...new Set(rates)].sort((a, b) => a - b)
     };
@@ -84,6 +98,7 @@ Scope {
 
   function select(name: string): void {
     applyPending();
+    pending = pending.layout ? { layout: pending.layout } : {};
     selected = name;
     choiceCursor = choice;
   }
@@ -93,7 +108,15 @@ Scope {
   }
 
   function stepScale(by: int): void {
-    pending = Object.assign({}, pending, { scale: step(scales, scaleIndex, by) });
+    const scale = step(scales, scaleIndex, by);
+    const change = { scale };
+    if (display.extended && layout.length > 1)
+      change.layout = Layout.resized(layout, display.name, {
+        w: display.logicalWidth * display.scale / scale,
+        h: display.logicalHeight * display.scale / scale,
+        scale
+      });
+    pending = Object.assign({}, pending, change);
     applyTimer.restart();
   }
 
@@ -104,6 +127,13 @@ Scope {
     applyTimer.restart();
   }
 
+  function nudge(dx: int, dy: int): void {
+    if (!display.extended || layout.length < 2)
+      return;
+    pending = Object.assign({}, pending, { layout: Layout.nudged(layout, display.name, dx * 10, dy * 10) });
+    applyTimer.restart();
+  }
+
   function applyPending(): void {
     applyTimer.stop();
     const settings = [];
@@ -111,6 +141,10 @@ Scope {
       settings.push(`scale = '${pending.scale.toFixed(6)}'`);
     if (pending.rate !== undefined)
       settings.push(`mode = '${display.resolution}@${pending.rate}'`);
+    if (pending.layout !== undefined) {
+      const places = Layout.normalized(pending.layout).map(box => `['${box.name}'] = '${box.x}x${box.y}@${box.scale.toFixed(6)}'`);
+      settings.push(`layout = { ${places.join(", ")} }`);
+    }
     if (settings.length > 0)
       configure(settings.join(", "));
   }
@@ -161,7 +195,7 @@ Scope {
     else if (row === "refresh")
       stepRate(by);
     else if (row === "layout")
-      select(cycle(map.boxes.map(box => box.display.name), display.name, by));
+      select(cycle(map.boxes.map(box => box.name), display.name, by));
     else if (row === "choice")
       choiceCursor = cycle(choices.map(choice => choice.value), choiceCursor, by);
     else if (row.startsWith("workspace ")) {
@@ -326,7 +360,16 @@ Scope {
         id: keys
         focus: true
         Keys.onPressed: event => {
-          if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
+          const shift = root.row === "layout" && (event.modifiers & Qt.ShiftModifier);
+          if (shift && (event.key === Qt.Key_Down || event.key === Qt.Key_J))
+            root.nudge(0, 1);
+          else if (shift && (event.key === Qt.Key_Up || event.key === Qt.Key_K))
+            root.nudge(0, -1);
+          else if (shift && (event.key === Qt.Key_Left || event.key === Qt.Key_H))
+            root.nudge(-1, 0);
+          else if (shift && (event.key === Qt.Key_Right || event.key === Qt.Key_L))
+            root.nudge(1, 0);
+          else if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
             root.move(1);
           else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
             root.move(-1);
@@ -434,7 +477,7 @@ Scope {
         Rectangle {
           visible: root.multiple
           width: parent.width
-          height: 10 * Theme.fontSize
+          height: 14 * Theme.fontSize
           radius: Theme.innerRadius
           color: Theme.background
           border.width: 1
@@ -445,10 +488,15 @@ Scope {
             anchors.fill: parent
             anchors.margins: 8
             displays: root.displays
+            layout: root.layout
             selected: root.display?.name ?? ""
             onPicked: name => {
               root.row = "layout";
               root.select(name);
+            }
+            onArranged: layout => {
+              root.pending = Object.assign({}, root.pending, { layout });
+              root.applyPending();
             }
           }
         }
@@ -502,7 +550,7 @@ Scope {
           x: 8
           width: parent.width - 16
           topPadding: 4
-          text: "↑↓ row · ←→ change" + (root.row === "choice" ? " · enter apply" : "") + " · esc close"
+          text: (root.row === "layout" ? "↑↓ row · ←→ select · drag or shift+arrows to move" : root.row === "choice" ? "↑↓ row · ←→ change · enter apply" : "↑↓ row · ←→ change") + " · esc close"
           color: Theme.muted
           font.pixelSize: Theme.fontSize - 2
           elide: Text.ElideRight
