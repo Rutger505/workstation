@@ -1,0 +1,6 @@
+#!/bin/bash
+# Run by the lock screen after 10 s without input: suspends a laptop on battery, unless idle is inhibited (Super+Ctrl+I)
+battery=$(workstation-machine battery) || exit 0
+grep -qsx 1 "$(dirname "$battery")"/*/online && exit 0
+systemctl --user -q is-active workstation-idle-inhibit && exit 0
+systemctl suspend-then-hibernate
