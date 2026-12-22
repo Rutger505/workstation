@@ -102,7 +102,7 @@ What it must do, not how.
 - Display panel: brightness (backlight, or DDC/CI on external monitors), scale and refresh rate of the selected display. With more displays also a map of the layout (click one to select it, drag it to move it, or Shift + arrows/hjkl for 10 px steps; remembered per combination of displays, with their scale), how the selected one is used (extend, mirror, only, off) and which display each workspace 1-9 is on. Everything is remembered per monitor, except brightness. j/k or up/down picks a row, h/l or left/right changes it, Esc closes.
 - Bluetooth panel: shell picker like the menus, scans while open; adapter power at the top, then Connected, Paired and Available (named devices only) with battery and connecting/pairing state.
   - j/k or arrows, Enter disconnects/connects/pairs (pair = pair, trust, connect), d forgets, p toggles power, Esc closes.
-  - Connecting first makes the phone (workstation-connect) let go of the device, else it refuses a second host.
+  - Connecting first makes the phone (workstation-connect) let go of the device, else it refuses a second host. It retries for about 15 s while the device is still busy or unreachable after that, or the phone link is still coming back.
   - Pairing works for Just Works devices (headphones, speakers); no PIN/passkey prompt. Pairable is on only while pairing, so the device is bonded (link key stored); a failed pairing says to put the device in pairing mode.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
