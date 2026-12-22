@@ -97,4 +97,5 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
 - `qs ipc` only finds instances on the same Wayland display.
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.
+- Acer laptop brightness keys (Fn+F): ACPI `Video Bus` sends only press+release pairs at the firmware's pace (~420 ms, sometimes ~125 ms), never a held key, so Hyprland's `repeating`/`repeat_rate` never applies and holding feels slow and choppy. Not the script, its flock, kanata or Hyprland; accepted as is.
 - `.config/onedrive` and `.config/gtk-3.0` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.
