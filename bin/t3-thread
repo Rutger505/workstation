@@ -1,8 +1,8 @@
 #!/bin/bash
-# Read and drive T3 Code threads on the zeroclaw VM from this machine, through T3's own CLI over SSH.
+# Read and drive T3 Code threads on the rocky VM from this machine, through T3's own CLI over SSH.
 set -euo pipefail
 
-host=${T3_THREAD_HOST:-homelab-zeroclaw}
+host=${T3_THREAD_HOST:-homelab-rocky}
 
 usage() {
   cat >&2 <<'EOF'
