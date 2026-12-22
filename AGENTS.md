@@ -65,7 +65,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`). Never hardcode colors in configs.
 - **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`. Per-distro path/binary difference → install script (symlink, alternative), not two configs.
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.
-- **Autostart app**: `launch(workspace, class, command)`, or `background(command)` for tray-only apps, in `hosts/<hostname>.lua`.
+- **Autostart app**: `launch(workspace, class, command)`, or `background(command)` for tray-only apps, in `hosts/<hostname>.lua`. Epic Games: its own start on boot setting writes `~/.config/autostart`; tray/network ordering in the `app-epic…@autostart.service.d` drop-in.
 
 ## Distros
 

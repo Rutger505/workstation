@@ -4,9 +4,11 @@
 # directories, like systemd with drop-in directories, and some write their state next to their config
 # (onedrive, the GTK file chooser's bookmarks). These get created as real directories.
 real_dirs=(
+  .config/autostart
   .config/gtk-3.0
   .config/onedrive
   .config/sunshine
+  '.config/systemd/user/app-epic\x2dgames\x2dlauncher@autostart.service.d'
   .config/systemd/user/app-steam@autostart.service.d
   .config/systemd/user/hypridle.service.d
   .config/systemd/user/onedrive.service.d
