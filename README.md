@@ -20,7 +20,7 @@ git clone git@github.com:Rutger505/workstation.git ~/.local/share/workstation
 
 `install.sh` is safe to rerun. It asks for the optional groups (`install/optional/`) and remembers the choice in `~/.config/workstation/optional-packages.conf` (without a terminal it keeps that choice).
 
-Run from the TTY right after the install, the browser sign-ins adapt: Tailscale shows a QR code to approve on the phone, OneDrive (needs the redirect URL pasted back) is skipped. What's left is listed at the end; rerun `install.sh` from the desktop to finish it.
+Run from the TTY right after the install, the browser sign-ins adapt: Tailscale shows a QR code to approve on the phone, OneDrive (needs the redirect URL pasted back) is skipped. workstation-connect's log upload key is fetched from the rocky VM over SSH, which needs this machine's key authorized there. What's left is listed at the end; rerun `install.sh` from the desktop to finish it.
 
 ## Testing
 
