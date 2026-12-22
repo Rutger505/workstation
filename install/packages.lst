@@ -1,6 +1,5 @@
 # Same package name on Arch and Fedora. Distro-specific names go in packages.<distro>.lst.
 bat
-bluetui
 bluez
 bluez-utils
 brightnessctl
