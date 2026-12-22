@@ -2,7 +2,9 @@
 -- Host files call set() with their monitors in order; monitor 1 gets workspace 1, ..., the last one the rest up to 9.
 -- Other monitors are asked about once (workstation-monitors). The answer and what the display panel changes are kept
 -- per monitor and reapplied on every connect, in state files with lines "<value> <description>":
--- monitors (choice), monitor-scales, monitor-modes, monitor-workspaces (a line per workspace moved off its default).
+-- monitors (choice), monitor-scales, monitor-modes, monitor-workspaces (a line per workspace moved off its default),
+-- monitor-layouts ("<x>x<y>@<scale>" per monitor for every combination of monitors that was arranged; with the scale,
+-- because the positions only fit together at that one).
 
 local M = { host = {} }
 
@@ -70,6 +72,23 @@ local function save_for_monitor(name, monitor, value)
   end
   entries[#entries + 1] = { value = value, monitor = monitor }
   write_state(name, entries)
+end
+
+-- The key of every monitor in the layout of this combination; identical monitors without a serial differ by name
+local function layout_keys(monitors)
+  local count, keys, sorted = {}, {}, {}
+  for _, monitor in ipairs(monitors) do
+    count[key(monitor)] = (count[key(monitor)] or 0) + 1
+  end
+  for i, monitor in ipairs(monitors) do
+    sorted[i] = count[key(monitor)] > 1 and key(monitor) .. " " .. monitor.name or key(monitor)
+    keys[monitor.name] = sorted[i]
+  end
+  table.sort(sorted)
+  for name, own in pairs(keys) do
+    keys[name] = own .. " | " .. table.concat(sorted, " | ")
+  end
+  return keys
 end
 
 local function connected(output)
@@ -159,11 +178,40 @@ function M.apply(removed)
     if choices[key(monitor)] == "mirror" and not specs[i].disabled and monitor.name ~= primary then
       specs[i].mirror = primary
     end
-    set_monitor(specs[i])
+  end
+
+  local extended = {}
+  for i, monitor in ipairs(monitors) do
+    if not specs[i].disabled and specs[i].mirror == "" then
+      extended[#extended + 1] = monitor
+    end
+  end
+  local layouts, keys = saved_by_monitor("monitor-layouts"), layout_keys(extended)
+  for _, spec in ipairs(specs) do
+    local position, scale = (layouts[keys[spec.output]] or ""):match("^(.+)@(.+)$")
+    if position then
+      spec.position, spec.scale = position, tonumber(scale)
+    end
+    set_monitor(spec)
   end
 end
 
--- Called by workstation-monitors and the display panel; choice, scale and mode are optional
+local function save_layout(layout)
+  local monitors = {}
+  for output in pairs(layout) do
+    local monitor = connected(output)
+    if not monitor then
+      return
+    end
+    monitors[#monitors + 1] = monitor
+  end
+  for output, layout_key in pairs(layout_keys(monitors)) do
+    save_for_monitor("monitor-layouts", layout_key, layout[output])
+  end
+end
+
+-- Called by workstation-monitors and the display panel; all settings are optional:
+-- choice, scale, mode, layout ({ [output] = "<x>x<y>@<scale>" } of all extended monitors)
 function M.configure(output, settings)
   local monitor = connected(output)
   if not monitor then
@@ -172,7 +220,7 @@ function M.configure(output, settings)
   if settings.choice == "only" then
     for _, other in ipairs(hl.get_monitors({ all = true })) do
       if saved_by_monitor("monitors")[key(other)] == "only" then
-        save_for_monitor("monitors", key(other), "right")
+        save_for_monitor("monitors", key(other), "extend")
       end
     end
   end
@@ -185,6 +233,9 @@ function M.configure(output, settings)
   if settings.mode then
     save_for_monitor("monitor-modes", key(monitor), settings.mode)
     mode_overrides[output] = nil
+  end
+  if settings.layout then
+    save_layout(settings.layout)
   end
   M.apply()
 end
