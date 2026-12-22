@@ -103,7 +103,7 @@ What it must do, not how.
 - Bluetooth panel: shell picker like the menus, scans while open; adapter power at the top, then Connected, Paired and Available (named devices only) with battery and connecting/pairing state.
   - j/k or arrows, Enter disconnects/connects/pairs (pair = pair, trust, connect), d forgets, p toggles power, Esc closes.
   - Connecting first makes the phone (workstation-connect) let go of the device, else it refuses a second host.
-  - Pairing works for Just Works devices (headphones, speakers); no PIN/passkey prompt.
+  - Pairing works for Just Works devices (headphones, speakers); no PIN/passkey prompt. Pairable is on only while pairing, so the device is bonded (link key stored); a failed pairing says to put the device in pairing mode.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.

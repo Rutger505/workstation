@@ -1,9 +1,48 @@
 #!/bin/bash
-# The phone drops the device first: most speakers refuse a second host.
+# Pairs first when needed. The phone drops the device first: most speakers refuse a second host.
 # busctl, not bluetoothctl: `bluetoothctl connect` never exits when the device is not on its default adapter.
 mac=$1
 path=$(busctl --list tree org.bluez | grep -m1 "/dev_${mac//:/_}$") || { echo "Unknown device $mac" >&2; exit 1; }
+adapter=${path%/*}
+
+device_property() {
+  busctl get-property org.bluez "$path" org.bluez.Device1 "$1"
+}
+
+set_pairable() {
+  busctl set-property org.bluez "$adapter" org.bluez.Adapter1 Pairable b "$1"
+}
+
+# Without Pairable BlueZ pairs but doesn't bond (no stored link key), and it keeps Pairable off while no
+# pairing agent is registered. set-property returns once the kernel applied it, so Pair sees the new value.
+pair() {
+  local error status
+  was_pairable=$(busctl get-property org.bluez "$adapter" org.bluez.Adapter1 Pairable) || return
+  was_pairable=${was_pairable#b }
+  set_pairable true || return
+  trap 'set_pairable "$was_pairable"' EXIT
+  error=$(busctl --timeout=60 call org.bluez "$path" org.bluez.Device1 Pair 2>&1)
+  status=$?
+  set_pairable "$was_pairable"
+  trap - EXIT
+  if ((status)); then
+    echo "Pairing failed (${error#Call failed: }): put the device in pairing mode" >&2
+    return 1
+  fi
+  busctl set-property org.bluez "$path" org.bluez.Device1 Trusted b true
+}
+
 if command -v workstation-connect >/dev/null; then
   workstation-connect bluetooth-release "$mac" || true
 fi
-exec busctl --timeout=30 call org.bluez "$path" org.bluez.Device1 Connect
+if [ "$(device_property Paired)" != "b true" ]; then
+  pair || exit 1
+fi
+if ! error=$(busctl --timeout=30 call org.bluez "$path" org.bluez.Device1 Connect 2>&1); then
+  if [ "$(device_property Bonded)" = "b false" ]; then
+    echo "Connecting failed (${error#Call failed: }): paired without a bond, forget the device and pair it again in pairing mode" >&2
+  else
+    echo "$error" >&2
+  fi
+  exit 1
+fi
