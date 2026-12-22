@@ -92,12 +92,17 @@ ShellRoot {
       color: Theme.background
 
       // Hyprland can leave every lock surface without keyboard focus (e.g. the focused monitor was unplugged)
-      // and only looks again when the mouse moves or a surface commits a frame
+      // and only looks again when the mouse moves or a surface commits a frame.
+      // Qt drops its focus window when the seat loses its keyboards (suspend) and never restores it when they
+      // come back, while keys keep arriving: only forcing focus on the field gets them into it again.
       Timer {
         interval: 250
         repeat: true
         running: !root.focusedInput
-        onTriggered: field.Window.window.update()
+        onTriggered: {
+          field.Window.window.update();
+          input.forceActiveFocus();
+        }
       }
 
       Image {

@@ -161,6 +161,8 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Dropping a package from the lists doesn't uninstall it: `packages-removed.lst` when something else takes over its job.
 - Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
   Hyprland drops keyboard focus when the focused lock surface's monitor goes away, until a mouse move or a frame commit: the lock redraws while no field has focus (test: `hyprctl output create/remove headless`).
+  Suspend removes every keyboard from the seat: Qt then drops its focus window for good although Hyprland re-enters the lock surface and keys arrive (Qt bug: `Keyboard::~Keyboard` doesn't reset `mLastKeyboardFocus`), so the same timer also forces focus onto the field.
+  After a resume Hyprland also sends no frame callbacks until the cursor moves (Qt then stops drawing, typing stays invisible): hypridle's `after_sleep_cmd` runs `workstation-resume-redraw` (cursor nudge once the keyboards are back); `dpms on` doesn't help, it's a no-op on a monitor that is on.
 - `qs ipc` only finds instances on the same Wayland display.
 - Laptop: never nvidia in the initramfs (`install/optional/nvidia.arch.sh`), it blocks restoring a hibernation image (`nv_pmops_freeze returns -5`) → cold boot. Failed resumes: `journalctl -b | grep -A40 'Starting Resume from hibernation'`.
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.

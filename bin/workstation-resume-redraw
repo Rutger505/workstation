@@ -1,0 +1,16 @@
+#!/bin/bash
+# After a resume Hyprland sends no frame callbacks until the cursor moves, so the lock screen keeps
+# its frame from before the sleep and shows no typing. Hyprland gives up the seat around the sleep
+# and drops every keyboard: a nudge before they are back is lost.
+set -euo pipefail
+
+for _ in $(seq 50); do
+  [ "$(hyprctl devices -j | jq '.keyboards | length')" -gt 0 ] && break
+  sleep 0.1
+done
+
+pos=$(hyprctl cursorpos)
+x=${pos%%,*}
+y=${pos##*, }
+hyprctl dispatch "hl.dsp.cursor.move({ x = $((x + 1)), y = $y })" >/dev/null
+hyprctl dispatch "hl.dsp.cursor.move({ x = $x, y = $y })" >/dev/null
