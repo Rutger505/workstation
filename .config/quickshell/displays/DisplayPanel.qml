@@ -190,7 +190,7 @@ Scope {
       root.selected = Hyprland.focusedMonitor?.name ?? "";
       root.opening = true;
       root.brightness = {};
-      window.placeOnFocused();
+      window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
       window.visible = true;
       state.restart();
       brightnessReader.running = true;
@@ -301,10 +301,6 @@ Scope {
     color: "transparent"
     onVisibleChanged: if (visible) keys.forceActiveFocus()
 
-    function placeOnFocused(): void {
-      screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
-    }
-
     function close(): void {
       root.applyPending();
       visible = false;
@@ -319,6 +315,8 @@ Scope {
       anchors.centerIn: parent
       width: Math.min(38 * Theme.fontSize, window.width * 0.9)
       height: content.implicitHeight + 20
+      // A large display scale leaves less room than the panel needs to undo it
+      scale: Math.min(1, (window.height - 20) / height)
 
       MouseArea {
         anchors.fill: parent
@@ -510,16 +508,6 @@ Scope {
           elide: Text.ElideRight
         }
       }
-    }
-  }
-
-  // The screen the panel is on can go off or away from under it
-  Connections {
-    target: Quickshell
-
-    function onScreensChanged(): void {
-      if (window.visible && !Quickshell.screens.includes(window.screen))
-        window.placeOnFocused();
     }
   }
 }
