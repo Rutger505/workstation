@@ -1,17 +1,19 @@
 -- Monitor layout and monitor-bound workspaces.
 -- Host files call set() with their monitors in order; monitor 1 gets workspace 1, ..., the last one the rest up to 9.
--- Other monitors are asked about once (workstation-monitors), the answer is kept per monitor in the state file
--- as "<choice> <description>" and reapplied on every connect.
+-- Other monitors are asked about once (workstation-monitors). The answer and what the display panel changes are kept
+-- per monitor and reapplied on every connect, in state files with lines "<value> <description>":
+-- monitors (choice), monitor-scales, monitor-modes, monitor-workspaces (a line per workspace moved off its default).
 
 local M = { host = {} }
 
-local state_file = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/workstation/monitors"
+local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/workstation"
 local positions = { right = "auto-right", left = "auto-left", above = "auto-up" }
 local applied = {}
 local workspace_rules = {}
 local persistent_rules = {}
+local mode_overrides = {}
+local owners = {}
 local bound = ""
-local last_first = 1
 
 local function key(monitor)
   return monitor.description ~= "" and monitor.description or monitor.name
@@ -25,19 +27,57 @@ local function host_index(name)
   end
 end
 
-local function saved_choices()
-  local choices = {}
-  local file = io.open(state_file)
+local function read_state(name)
+  local entries = {}
+  local file = io.open(state_dir .. "/" .. name)
   if file then
     for line in file:lines() do
-      local choice, monitor = line:match("^(%S+) (.+)$")
-      if choice then
-        choices[monitor] = choice
+      local value, monitor = line:match("^(%S+) (.+)$")
+      if value then
+        entries[#entries + 1] = { value = value, monitor = monitor }
       end
     end
     file:close()
   end
-  return choices
+  return entries
+end
+
+local function write_state(name, entries)
+  os.execute("mkdir -p '" .. state_dir .. "'")
+  local path = state_dir .. "/" .. name
+  local file = assert(io.open(path .. ".new", "w"))
+  for _, entry in ipairs(entries) do
+    file:write(entry.value, " ", entry.monitor, "\n")
+  end
+  file:close()
+  assert(os.rename(path .. ".new", path))
+end
+
+local function saved_by_monitor(name)
+  local values = {}
+  for _, entry in ipairs(read_state(name)) do
+    values[entry.monitor] = entry.value
+  end
+  return values
+end
+
+local function save_for_monitor(name, monitor, value)
+  local entries = {}
+  for _, entry in ipairs(read_state(name)) do
+    if entry.monitor ~= monitor then
+      entries[#entries + 1] = entry
+    end
+  end
+  entries[#entries + 1] = { value = value, monitor = monitor }
+  write_state(name, entries)
+end
+
+local function connected(output)
+  for _, monitor in ipairs(hl.get_monitors({ all = true })) do
+    if monitor.name == output then
+      return monitor
+    end
+  end
 end
 
 local function ordered(monitors)
@@ -77,7 +117,7 @@ end
 -- removed: the monitor of a monitor.removed event, which is still listed while it fires.
 -- FALLBACK is Hyprland's stand-in output while no real one is enabled.
 function M.apply(removed)
-  local choices = saved_choices()
+  local choices, scales, modes = saved_by_monitor("monitors"), saved_by_monitor("monitor-scales"), saved_by_monitor("monitor-modes")
   local monitors = {}
   for _, monitor in ipairs(ordered(hl.get_monitors({ all = true }))) do
     if monitor.name ~= "FALLBACK" and not (removed and monitor.name == removed.name) then
@@ -97,9 +137,9 @@ function M.apply(removed)
     local host = M.host[host_index(monitor.name) or 0] or {}
     local spec = {
       output = monitor.name,
-      mode = host.mode or "preferred",
+      mode = mode_overrides[monitor.name] or modes[key(monitor)] or host.mode or "preferred",
       position = positions[choice] or host.position or "auto",
-      scale = host.scale or "auto",
+      scale = tonumber(scales[key(monitor)]) or host.scale or "auto",
       mirror = "",
       disabled = choice == "disable" or (only and choice ~= "only"),
     }
@@ -123,8 +163,98 @@ function M.apply(removed)
   end
 end
 
--- The bar shows persistent workspaces: every monitor's first one, and on the last monitor
--- the rest up to the highest one with a window or on screen, so gaps stay visible.
+-- Called by workstation-monitors and the display panel; choice, scale and mode are optional
+function M.configure(output, settings)
+  local monitor = connected(output)
+  if not monitor then
+    return
+  end
+  if settings.choice == "only" then
+    for _, other in ipairs(hl.get_monitors({ all = true })) do
+      if saved_by_monitor("monitors")[key(other)] == "only" then
+        save_for_monitor("monitors", key(other), "right")
+      end
+    end
+  end
+  if settings.choice then
+    save_for_monitor("monitors", key(monitor), settings.choice)
+  end
+  if settings.scale then
+    save_for_monitor("monitor-scales", key(monitor), settings.scale)
+  end
+  if settings.mode then
+    save_for_monitor("monitor-modes", key(monitor), settings.mode)
+    mode_overrides[output] = nil
+  end
+  M.apply()
+end
+
+-- Not saved: lasts until the config reloads (workstation-dgpu-run)
+function M.override_mode(output, mode)
+  mode_overrides[output] = mode
+  M.apply()
+end
+
+local function extended_monitors()
+  local monitors = {}
+  for _, monitor in ipairs(hl.get_monitors()) do
+    if not monitor.is_mirror then
+      monitors[#monitors + 1] = monitor
+    end
+  end
+  return ordered(monitors)
+end
+
+local function default_owner(id, monitors)
+  return monitors[math.min(id, #monitors)]
+end
+
+-- The monitor name of workspaces 1-9: the saved monitor while it is connected, else the default one
+local function assign_owners(monitors)
+  local result, counts, by_key = {}, {}, {}
+  for _, monitor in ipairs(monitors) do
+    counts[monitor.name] = 0
+    by_key[key(monitor)] = monitor.name
+  end
+  for id = 1, 9 do
+    result[id] = default_owner(id, monitors).name
+  end
+  for _, entry in ipairs(read_state("monitor-workspaces")) do
+    local id = tonumber(entry.value)
+    result[id] = by_key[entry.monitor] or result[id]
+  end
+  for id = 1, 9 do
+    counts[result[id]] = counts[result[id]] + 1
+  end
+
+  -- Hyprland gives a monitor without workspaces one above 9, which no key reaches: it takes the last one of the
+  -- monitor with the most instead
+  for _, monitor in ipairs(monitors) do
+    if counts[monitor.name] == 0 then
+      local donor
+      for id = 9, 1, -1 do
+        if not donor or counts[result[id]] > counts[result[donor]] then
+          donor = id
+        end
+      end
+      counts[result[donor]] = counts[result[donor]] - 1
+      counts[monitor.name] = 1
+      result[donor] = monitor.name
+    end
+  end
+  return result
+end
+
+local function first_workspace(name)
+  for id = 1, 9 do
+    if owners[id] == name then
+      return id
+    end
+  end
+end
+
+-- The bar shows persistent workspaces: on every monitor its first one and the rest up to its highest one
+-- with a window or on screen, so gaps stay visible.
 local function show_workspaces()
   local used = {}
   for _, window in ipairs(hl.get_windows()) do
@@ -138,68 +268,57 @@ local function show_workspaces()
       used[workspace.id] = true
     end
   end
-  local highest = last_first
-  for id = last_first, 9 do
-    if used[id] then
-      highest = id
+  local highest = {}
+  for id, owner in ipairs(owners) do
+    if used[id] or not highest[owner] then
+      highest[owner] = id
     end
   end
   for id, rule in ipairs(persistent_rules) do
-    if rule:is_enabled() ~= (id <= highest) then
-      rule:set_enabled(id <= highest)
+    local shown = id <= highest[owners[id]]
+    if rule:is_enabled() ~= shown then
+      rule:set_enabled(shown)
     end
   end
 end
 
 function M.bind_workspaces()
-  local monitors = {}
-  for _, monitor in ipairs(hl.get_monitors()) do
-    if not monitor.is_mirror then
-      monitors[#monitors + 1] = monitor
-    end
-  end
+  local monitors = extended_monitors()
   if #monitors == 0 then
     return
   end
-  monitors = ordered(monitors)
+  owners = assign_owners(monitors)
 
-  local names = {}
-  for i, monitor in ipairs(monitors) do
-    names[i] = monitor.name
-  end
-  -- Rules can only be disabled, not removed, so they are only replaced when the order changes
-  if table.concat(names, " ") ~= bound then
-    bound = table.concat(names, " ")
+  -- Rules can only be disabled, not removed, so they are only replaced when the assignment changes
+  if table.concat(owners, " ") ~= bound then
+    bound = table.concat(owners, " ")
     for _, rule in ipairs(workspace_rules) do
       rule:set_enabled(false)
     end
     workspace_rules = {}
-    for id = 1, 9 do
-      local index = math.min(id, #monitors)
-      workspace_rules[#workspace_rules + 1] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], default = id == index })
+    for id, owner in ipairs(owners) do
+      workspace_rules[#workspace_rules + 1] = hl.workspace_rule({ workspace = tostring(id), monitor = owner, default = id == first_workspace(owner) })
       -- Toggled by show_workspaces; a separate rule so disabling it keeps the binding
-      persistent_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = names[index], persistent = true, enabled = false })
+      persistent_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = owner, persistent = true, enabled = false })
       workspace_rules[#workspace_rules + 1] = persistent_rules[id]
     end
-    last_first = #monitors
   end
 
   local focused, changed = hl.get_active_monitor(), false
-  for id = 1, 9 do
-    local name = names[math.min(id, #monitors)]
+  for id, owner in ipairs(owners) do
     local workspace = hl.get_workspace(tostring(id))
-    if workspace and workspace.monitor and workspace.monitor.name ~= name then
-      hl.dispatch(hl.dsp.workspace.move({ workspace = tostring(id), monitor = name }))
+    if workspace and workspace.monitor and workspace.monitor.name ~= owner then
+      hl.dispatch(hl.dsp.workspace.move({ workspace = tostring(id), monitor = owner }))
       changed = true
     end
   end
 
   -- A monitor left showing a workspace that isn't its own, or a fresh empty one, switches to its first one
-  for index, monitor in ipairs(monitors) do
-    local last = index == #monitors and 9 or index
+  for _, monitor in ipairs(monitors) do
+    local first = first_workspace(monitor.name)
     local current = hl.get_active_workspace(monitor.name)
-    if not current or not current.id or current.id < index or current.id > last or (current.is_empty and current.id ~= index) then
-      hl.dispatch(hl.dsp.focus({ workspace = index }))
+    if not current or not current.id or owners[current.id] ~= monitor.name or (current.is_empty and current.id ~= first) then
+      hl.dispatch(hl.dsp.focus({ workspace = first }))
       changed = true
     end
   end
@@ -210,13 +329,32 @@ function M.bind_workspaces()
   show_workspaces()
 end
 
+-- Back on its default monitor a workspace follows the default again when the monitors change
+function M.assign_workspace(id, output)
+  local monitor = connected(output)
+  if not monitor then
+    return
+  end
+  local entries = {}
+  for _, entry in ipairs(read_state("monitor-workspaces")) do
+    if entry.value ~= tostring(id) then
+      entries[#entries + 1] = entry
+    end
+  end
+  if default_owner(id, extended_monitors()).name ~= output then
+    entries[#entries + 1] = { value = tostring(id), monitor = key(monitor) }
+  end
+  write_state("monitor-workspaces", entries)
+  M.bind_workspaces()
+end
+
 function M.start()
   hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
   hl.on("monitor.added", function(monitor)
     local others = #hl.get_monitors() > 1
-    if others and not host_index(monitor.name) and not saved_choices()[key(monitor)] then
-      hl.exec_cmd("workstation-monitors ask " .. monitor.name)
+    if others and not host_index(monitor.name) and not saved_by_monitor("monitors")[key(monitor)] then
+      hl.exec_cmd("workstation-monitors " .. monitor.name)
     end
     M.apply()
   end)

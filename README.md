@@ -66,9 +66,9 @@ What it must do, not how.
 - Desktop: no idle actions at all, never dims by itself (Sunshine, SSH). Wakes on LAN (magic packet) and keeps 192.168.178.190 next to its DHCP address, so the zeroclaw VM can start it.
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
-- Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
+- Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup). The display panel can move any of them to another monitor; every monitor keeps at least one.
   - Laptop with only its own screen: it gets 1-9.
-  - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D to change it.
+  - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D (display panel) to change it.
 - Tiling for everything, including apps Omarchy floats (Bitwarden etc.). Floating only for real pop-ups/dialogs. Never the scrolling layout.
 - No keybindings for theme switching, wallpaper cycling or other ricing; one fixed look.
 - Left-hand app launching: every app/tool shortcut reachable with the left hand only, so the right hand stays on the mouse. See Keybindings.
@@ -94,7 +94,8 @@ What it must do, not how.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
 - Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
-- Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
+- Display panel: brightness (backlight, or DDC/CI on external monitors), scale and refresh rate of the selected display. With more displays also a map of the layout (click one to select it), how the selected one is used (left, right, above, mirror, only, off) and which display each workspace 1-9 is on. Everything is remembered per monitor, except brightness. j/k or up/down picks a row, h/l or left/right changes it, Esc closes.
+- Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
 
@@ -132,7 +133,7 @@ System tools (Super+Ctrl):
 - B: bluetooth (bluetui)
 - A: audio (wiremix)
 - T: btop
-- D: displays (same popup as on monitor connect)
+- D: display panel
 - I: toggle idle inhibit (laptop only; no dim)
 - P: battery menu (laptop only): charger W/V/A, time to full/left
 - S: screenshot region (Print stays as alias)
