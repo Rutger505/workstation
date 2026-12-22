@@ -1,6 +1,5 @@
 # Same package name on Arch and Fedora. Distro-specific names go in packages.<distro>.lst.
 bat
-bluetui
 bluez
 bluez-utils
 brightnessctl
@@ -9,6 +8,7 @@ chromium
 cliphist
 cloc
 dconf
+ddcutil
 dosfstools
 evince
 exfatprogs
@@ -31,7 +31,6 @@ gsettings-desktop-schemas
 hyperfine
 hypridle
 hyprland
-impala
 imv
 iw
 iwd
@@ -57,6 +56,7 @@ sccache
 satty
 slurp
 snapper
+socat
 starship
 sudo-rs
 swaybg

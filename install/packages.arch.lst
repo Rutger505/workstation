@@ -12,6 +12,7 @@ hunspell-en_us
 hunspell-nl
 kanata
 magic-wormhole
+networkd-dispatcher
 noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
@@ -22,10 +23,10 @@ openai-codex
 pipewire-pulse
 pkgconf
 prettier
+python-gobject
 snap-pac
 tmux-git
 ttf-jetbrains-mono-nerd
-useful-autoclicker-git
 visual-studio-code-bin
 wget
 xdg-ninja

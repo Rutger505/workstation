@@ -1,0 +1,13 @@
+#!/bin/bash
+# Exits 0 when AdGuard Home answers over interface $1, i.e. this link is on the home LAN.
+# The query is bound to the interface: on the laptop Tailscale's accepted LAN route would carry it through
+# the subnet router, at home and away alike. Only AdGuard's rewrite answers homelab.rutgerpronk.com with
+# 192.168.178.207 (c0a8b2cf), not some host at the same IP on another 192.168.178.0/24.
+interface=$1
+query='\x57\x53\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07homelab\x0brutgerpronk\x03com\x00\x00\x01\x00\x01'
+
+for server in 192.168.178.205 192.168.178.206; do
+  printf %b "$query" | socat -t1 - "UDP:$server:53,so-bindtodevice=$interface" 2>/dev/null | od -An -tx1 -v | tr -d ' \n' |
+    grep -q c0a8b2cf && exit 0
+done
+exit 1

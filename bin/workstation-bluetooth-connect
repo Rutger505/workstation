@@ -1,0 +1,69 @@
+#!/bin/bash
+# Pairs first when needed. The phone drops the device first: most speakers refuse a second host. Retries for ~15 s.
+# busctl, not bluetoothctl: `bluetoothctl connect` never exits when the device is not on its default adapter.
+mac=$1
+path=$(busctl --list tree org.bluez | grep -m1 "/dev_${mac//:/_}$") || { echo "Unknown device $mac" >&2; exit 1; }
+adapter=${path%/*}
+
+device_property() {
+  busctl get-property org.bluez "$path" org.bluez.Device1 "$1"
+}
+
+set_pairable() {
+  busctl set-property org.bluez "$adapter" org.bluez.Adapter1 Pairable b "$1"
+}
+
+# Without Pairable BlueZ pairs but doesn't bond (no stored link key), and it keeps Pairable off while no
+# pairing agent is registered. set-property returns once the kernel applied it, so Pair sees the new value.
+pair() {
+  local error status
+  was_pairable=$(busctl get-property org.bluez "$adapter" org.bluez.Adapter1 Pairable) || return
+  was_pairable=${was_pairable#b }
+  set_pairable true || return
+  trap 'set_pairable "$was_pairable"' EXIT
+  error=$(busctl --timeout=60 call org.bluez "$path" org.bluez.Device1 Pair 2>&1)
+  status=$?
+  set_pairable "$was_pairable"
+  trap - EXIT
+  if ((status)); then
+    echo "Pairing failed (${error#Call failed: }): put the device in pairing mode" >&2
+    return 1
+  fi
+  busctl set-property org.bluez "$path" org.bluez.Device1 Trusted b true
+}
+
+# Fails only while the phone link is down, which comes back a few seconds after the phone's Bluetooth turns on.
+release_from_phone() {
+  command -v workstation-connect >/dev/null || return 0
+  local error
+  error=$(workstation-connect bluetooth-release "$mac" 2>&1 >/dev/null) && return 0
+  [[ $error != *"phone not connected over Bluetooth"* ]]
+}
+
+# Right after the phone drops it, the device is briefly unreachable or busy. Refused on a device without a
+# bond means it has to be paired again, so no retry there.
+retryable() {
+  case $1 in
+    *br-connection-page-timeout* | *br-connection-busy* | *br-connection-timeout* | *"In Progress"* | *"Host is down"* | *"resource busy"*) return 0 ;;
+    *br-connection-refused*) [ "$(device_property Bonded)" = "b true" ] ;;
+    *) return 1 ;;
+  esac
+}
+
+release_from_phone && released=true || released=false
+if [ "$(device_property Paired)" != "b true" ]; then
+  pair || exit 1
+fi
+deadline=$((SECONDS + 15))
+until error=$(busctl --timeout=30 call org.bluez "$path" org.bluez.Device1 Connect 2>&1); do
+  if ! retryable "$error" || ((SECONDS >= deadline)); then
+    if [ "$(device_property Bonded)" = "b false" ]; then
+      echo "Connecting failed (${error#Call failed: }): paired without a bond, forget the device and pair it again in pairing mode" >&2
+    else
+      echo "$error" >&2
+    fi
+    exit 1
+  fi
+  sleep 1
+  $released || { release_from_phone && released=true; }
+done

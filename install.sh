@@ -18,6 +18,8 @@ export WORKSTATION_TODO
 trap 'rm -f "$WORKSTATION_TODO"' EXIT
 # shellcheck source=/dev/null
 . "distro/$WORKSTATION_DISTRO.sh"
+# Install steps for one machine install their own packages
+export -f install_packages
 
 # Files for the other distro are skipped: foo.lst and foo.sh run everywhere, foo.<distro>.lst/.sh only on that distro
 for_this_distro() {

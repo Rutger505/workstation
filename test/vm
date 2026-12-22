@@ -9,6 +9,7 @@
 #   test/vm <distro> shot [FILE]      screenshot as PNG (default $VM_DIR/<distro>.png)
 #   test/vm <distro> key COMBO...     press keys, QEMU names: meta_l-ret, ctrl-alt-f2, a, spc
 #   test/vm <distro> type TEXT        type text (a-z, 0-9, space, a few symbols)
+#   test/vm <distro> mouse ACTION...  move|click|right|up|down X Y (screenshot pixels, up/down = wheel), drag X Y X2 Y2; one screen only
 #   test/vm <distro> down             power off (hard after 30s)
 #   test/vm <distro> save|restore N   disk snapshot N (VM must be down)
 #   test/vm <distro> reset            back to snapshot "base"
@@ -32,7 +33,7 @@ here=$(dirname "$(realpath "$0")")
 
 die() { echo "vm: $*" >&2; exit 1; }
 
-[[ $# -ge 2 ]] || { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[[ $# -ge 2 ]] || { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 distro=$1 cmd=$2
 shift 2
 
@@ -109,6 +110,51 @@ char_key() {
 stop_tpm() {
   [[ -f $tpm_pid ]] && kill "$(cat "$tpm_pid")" 2>/dev/null || true
   rm -f "$tpm_pid" "$tpm_sock"
+}
+
+pointer_event() { # event JSON, comma separated
+  echo "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":[$1]}}"
+  sleep 0.1
+}
+
+pointer_move() { # x y in screenshot pixels
+  pointer_event "{\"type\":\"abs\",\"data\":{\"axis\":\"x\",\"value\":$((($1 * 32767 + 960) / 1920))}},{\"type\":\"abs\",\"data\":{\"axis\":\"y\",\"value\":$((($2 * 32767 + 540) / 1080))}}"
+}
+
+pointer_button() { # left|right|wheel-up|wheel-down true|false
+  pointer_event "{\"type\":\"btn\",\"data\":{\"button\":\"$1\",\"down\":$2}}"
+}
+
+pointer_click() { pointer_button "$1" true; pointer_button "$1" false; }
+
+mouse_events() {
+  while (($#)); do
+    pointer_move "$2" "$3"
+    case $1 in
+      move) ;;
+      click) pointer_click left ;;
+      right) pointer_click right ;;
+      up | down) pointer_click "wheel-$1" ;;
+      drag)
+        pointer_button left true
+        pointer_move $((($2 + $4) / 2)) $((($3 + $5) / 2))
+        pointer_move "$4" "$5"
+        pointer_button left false
+        shift 2
+        ;;
+    esac
+    shift 3
+  done
+}
+
+# One connection for all events: qmp() lingers 2 s per command, which would turn a click into a long press
+mouse() {
+  local action='((move|click|right|up|down)( [0-9]+){2}|drag( [0-9]+){4})'
+  [[ "$*" =~ ^$action(\ $action)*$ ]] || die "mouse: bad action or coordinates in '$*'"
+  running || die "$distro is not running"
+  local actions
+  read -ra actions <<<"$*"
+  { echo '{"execute":"qmp_capabilities"}'; mouse_events "${actions[@]}"; } | socat -t 0.3 - "UNIX-CONNECT:$qmp_sock" >/dev/null
 }
 
 type_text() {
@@ -292,6 +338,7 @@ case $cmd in
     ;;
   key) for combo in "$@"; do send_key "$combo"; done ;;
   type) type_text "$*" ;;
+  mouse) mouse "$@" ;;
   down)
     running || { echo "$distro not running"; exit 0; }
     qmp '{"execute":"system_powerdown"}' >/dev/null

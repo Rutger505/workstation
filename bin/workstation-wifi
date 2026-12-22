@@ -1,0 +1,431 @@
+#!/usr/bin/python3
+"""Backend of the shell's WiFi panel (.config/quickshell/wifi), running while the panel is open.
+
+stdout, one JSON object per line, only the keys that changed:
+  wifi   {available, powered, scanning, networks: [{path, ssid, type, known, state, signal}]}
+  stats  {interface, ethernet, address, ping (ms), loss (%), down, up (bit/s)}, every second
+  form   {title, note, fields: [{key, label, value, secret, required, choices}]}, null closes it
+  error  text, "" clears it
+stdin, one JSON object per line: {"do": "connect" | "disconnect" | "forget", "path": ...},
+  {"do": "scan" | "power" | "hidden" | "cancel"}, {"do": "answer", "values": {...}}
+"""
+import collections
+import json
+import os
+import re
+import ssl
+import subprocess
+
+import gi
+
+gi.require_version("GioUnix", "2.0")
+from gi.repository import Gio, GioUnix, GLib  # noqa: E402
+
+IWD = "net.connman.iwd"
+AGENT_PATH = "/org/workstation/wifi"
+AGENT_XML = """<node><interface name="net.connman.iwd.Agent">
+  <method name="Release"/>
+  <method name="RequestPassphrase"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+  <method name="RequestPrivateKeyPassphrase"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+  <method name="RequestUserNameAndPassword">
+    <arg type="o" direction="in"/><arg type="s" direction="out"/><arg type="s" direction="out"/>
+  </method>
+  <method name="RequestUserPassword">
+    <arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="out"/>
+  </method>
+  <method name="Cancel"><arg type="s" direction="in"/></method>
+</interface></node>"""
+PING_HOST = "1.1.1.1"
+PING_SAMPLES = 30
+SYSTEM_CA = "/etc/ssl/certs/ca-certificates.crt"
+METHODS = {"PEAP + MSCHAPv2": ("PEAP", "MSCHAPV2"), "TTLS + PAP": ("TTLS", "Tunneled-PAP")}
+
+
+def emit(**state):
+    print(json.dumps(state), flush=True)
+
+
+def config_file(ssid):
+    plain = re.fullmatch(r"[A-Za-z0-9 _-]+", ssid)
+    return f"/var/lib/iwd/{ssid if plain else '=' + ssid.encode().hex()}.8021x"
+
+
+def config_value(text):
+    text = text.replace("\\", "\\\\")
+    return "\\s" + text[1:] if text.startswith(" ") else text
+
+
+def read_certificates(path):
+    with open(os.path.expanduser(path), "rb") as file:
+        data = file.read()
+    if b"-----BEGIN" not in data:
+        return ssl.DER_cert_to_PEM_cert(data)
+    # iwd accepts nothing between the blocks
+    blocks = re.findall(rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", data, re.S)
+    if not blocks:
+        raise ValueError(f"no certificate in {path}")
+    return b"\n".join(blocks).decode()
+
+
+def enterprise_config(values):
+    method, inner = METHODS[values["method"]]
+    lines = [
+        "[Security]",
+        f"EAP-Method={method}",
+        f"EAP-Identity={config_value(values['anonymous'] or values['identity'])}",
+        f"EAP-{method}-Phase2-Method={inner}",
+        f"EAP-{method}-Phase2-Identity={config_value(values['identity'])}",
+        f"EAP-{method}-Phase2-Password={config_value(values['password'])}",
+    ]
+    if values["domain"]:
+        lines.append(f"EAP-{method}-ServerDomainMask={config_value(values['domain'])}")
+    if values["ca"]:
+        # Embedded: iwd's sandbox can't read the home directory
+        lines += [f"EAP-{method}-CACert=embed:ca", "", "[@pem@ca]", read_certificates(values["ca"])]
+    elif values["domain"]:
+        lines.append(f"EAP-{method}-CACert={SYSTEM_CA}")
+    return "\n".join(lines) + "\n"
+
+
+class Wifi:
+    def __init__(self):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+        self.objects = Gio.DBusObjectManagerClient.new_sync(
+            self.bus, Gio.DBusObjectManagerClientFlags.DO_NOT_AUTO_START, IWD, "/", None, None, None
+        )
+        for signal in ("object-added", "object-removed", "interface-added", "interface-removed",
+                       "interface-proxy-properties-changed"):
+            self.objects.connect(signal, self.changed)
+        self.refresh_queued = False
+        self.last = None
+        self.answer = None
+        self.connecting = None
+        self.enterprise = {}
+
+        agent = Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0]
+        self.bus.register_object(AGENT_PATH, agent, self.agent_call, None, None)
+        if self.objects.get_name_owner():
+            self.call("/net/connman/iwd", "AgentManager", "RegisterAgent", GLib.Variant("(o)", (AGENT_PATH,)))
+        self.scan()
+        self.refresh()
+
+    # iwd objects
+
+    def first(self, interface):
+        proxies = (o.get_interface(f"{IWD}.{interface}") for o in self.objects.get_objects())
+        return next((proxy for proxy in proxies if proxy), None)
+
+    def get(self, proxy, name):
+        value = proxy and proxy.get_cached_property(name)
+        return value.unpack() if value else None
+
+    def network(self, path):
+        return self.objects.get_interface(path, f"{IWD}.Network")
+
+    def call(self, path, interface, method, args=None, done=None):
+        def finish(bus, result):
+            try:
+                reply, error = bus.call_finish(result), None
+            except GLib.Error as failure:
+                reply, error = None, failure
+            if done:
+                done(reply, error)
+
+        interface = interface if "." in interface else f"{IWD}.{interface}"
+        self.bus.call(IWD, path, interface, method, args, None,
+                      Gio.DBusCallFlags.NO_AUTO_START, GLib.MAXINT32, None, finish)
+
+    def message(self, error):
+        return re.sub(r"^GDBus\.Error:\S+ ", "", error.message)
+
+    # State
+
+    def changed(self, *_):
+        if not self.refresh_queued:
+            self.refresh_queued = True
+            GLib.timeout_add(50, self.refresh)
+
+    def refresh(self):
+        self.refresh_queued = False
+        station = self.first("Station")
+        if station:
+            self.call(station.get_object_path(), "Station", "GetOrderedNetworks",
+                      done=lambda reply, _: self.publish(reply.unpack()[0] if reply else []))
+        else:
+            self.publish([])
+        return GLib.SOURCE_REMOVE
+
+    def publish(self, ordered):
+        adapter, station = self.first("Adapter"), self.first("Station")
+        current, state = self.get(station, "ConnectedNetwork"), self.get(station, "State")
+        networks = []
+        for path, signal in ordered:
+            network = self.network(path)
+            if not network:
+                continue
+            networks.append({
+                "path": path,
+                "ssid": self.get(network, "Name"),
+                "type": self.get(network, "Type"),
+                "known": self.get(network, "KnownNetwork") is not None,
+                "state": "connecting" if path == self.connecting else state if path == current else "",
+                # Same scale as bin/workstation-network; iwd counts in 0.01 dBm
+                "signal": round(max(0, min(100, (signal / 100 + 90) * 100 / 60))),
+            })
+        wifi = {
+            "available": adapter is not None,
+            "powered": bool(self.get(adapter, "Powered")),
+            "scanning": bool(self.get(station, "Scanning")),
+            "networks": networks,
+        }
+        if wifi != self.last:
+            self.last = wifi
+            emit(wifi=wifi)
+
+    # Form: one at a time, answered with the values or None (cancelled)
+
+    def ask(self, answer, title, fields, note=""):
+        self.reply(None)
+        self.answer = answer
+        emit(form={"title": title, "note": note, "fields": [
+            {"value": "", "secret": False, "required": True, "choices": [], **field} for field in fields
+        ]})
+
+    def reply(self, values):
+        answer, self.answer = self.answer, None
+        if answer:
+            emit(form=None)
+            answer(values)
+
+    def agent_call(self, _bus, _sender, _path, _interface, method, args, invocation):
+        if method in ("Release", "Cancel"):
+            invocation.return_value(None)
+            self.reply(None)
+            return
+        password = {"key": "password", "label": "Password", "secret": True}
+        fields = [password]
+        if method == "RequestUserNameAndPassword":
+            fields = [{"key": "identity", "label": "Username"}, password]
+
+        def answer(values):
+            if values is None:
+                invocation.return_dbus_error(f"{IWD}.Agent.Error.Canceled", "Canceled")
+            else:
+                texts = tuple(values[field["key"]] for field in fields)
+                invocation.return_value(GLib.Variant(f"({'s' * len(texts)})", texts))
+
+        self.ask(answer, self.get(self.network(args.unpack()[0]), "Name"), fields)
+
+    # Commands
+
+    def scan(self):
+        if station := self.first("Station"):
+            self.call(station.get_object_path(), "Station", "Scan")
+
+    def power(self):
+        if not (adapter := self.first("Adapter")):
+            return
+        powered = GLib.Variant("b", not self.get(adapter, "Powered"))
+
+        def done(_, error):
+            if error:
+                emit(error=f"Switching WiFi failed: {self.message(error)}")
+
+        self.call(adapter.get_object_path(), "org.freedesktop.DBus.Properties", "Set",
+                  GLib.Variant("(ssv)", (f"{IWD}.Adapter", "Powered", powered)), done)
+
+    def connect(self, path):
+        network = self.network(path)
+        if not network or self.connecting:
+            return
+        if self.get(network, "Type") == "8021x" and not self.get(network, "KnownNetwork"):
+            self.ask_enterprise(path, self.get(network, "Name"))
+        else:
+            self.start(path)
+
+    def start(self, path, forget_on_failure=False):
+        ssid = self.get(self.network(path), "Name")
+        self.connecting = path
+        self.changed()
+
+        def done(_, error):
+            self.connecting = None
+            self.changed()
+            hint = "wrong login, server domain or CA certificate" if forget_on_failure else "wrong password"
+            if self.report(error, ssid, hint) and forget_on_failure:
+                self.forget(path)
+
+        self.call(path, "Network", "Connect", done=done)
+
+    def report(self, error, ssid, hint="wrong password"):
+        name = Gio.DBusError.get_remote_error(error) if error else None
+        # InProgress: iwd already started on a just saved network by itself. The others: cancelled by the user.
+        if not error or name in (f"{IWD}.InProgress", f"{IWD}.Aborted", f"{IWD}.Agent.Error.Canceled"):
+            return False
+        reason = f", {hint}?" if name == f"{IWD}.Failed" else f": {self.message(error)}"
+        emit(error=f"Connecting to {ssid} failed{reason}")
+        return True
+
+    def disconnect(self, _path):
+        if station := self.first("Station"):
+            self.call(station.get_object_path(), "Station", "Disconnect")
+
+    def forget(self, path):
+        if known := self.get(self.network(path), "KnownNetwork"):
+            self.call(known, "KnownNetwork", "Forget")
+
+    def hidden(self):
+        if not (station := self.first("Station")):
+            return
+
+        def answer(values):
+            if values:
+                self.call(station.get_object_path(), "Station", "ConnectHiddenNetwork",
+                          GLib.Variant("(s)", (values["ssid"],)),
+                          lambda _, error: self.report(error, values["ssid"]))
+
+        self.ask(answer, "Hidden network", [{"key": "ssid", "label": "Name"}])
+
+    # iwd's agent can't ask for an enterprise network's settings, they only come from a root-owned file
+
+    def ask_enterprise(self, path, ssid):
+        def answer(values):
+            if values is None:
+                return
+            self.enterprise[ssid] = values
+            try:
+                config = enterprise_config(values)
+            except (OSError, ValueError) as failure:
+                emit(error=f"CA certificate: {getattr(failure, 'strerror', None) or failure}")
+                self.ask_enterprise(path, ssid)
+                return
+            self.provision(path, ssid, config)
+
+        fields = [
+            {"key": "identity", "label": "Username"},
+            {"key": "password", "label": "Password", "secret": True},
+            {"key": "domain", "label": "Server domain", "required": False},
+            {"key": "ca", "label": "CA certificate file", "required": False},
+            {"key": "anonymous", "label": "Anonymous identity", "required": False},
+            {"key": "method", "label": "Method", "choices": list(METHODS)},
+        ]
+        values = {"method": next(iter(METHODS)), **self.enterprise.get(ssid, {}), "password": ""}
+        self.ask(answer, ssid, [{**field, "value": values.get(field["key"], "")} for field in fields],
+                 "Without server domain or CA certificate, any access point with this name can ask for your password. "
+                 "Only a server domain: checked against the system's CAs.")
+
+    def provision(self, path, ssid, config):
+        install = Gio.Subprocess.new(
+            ["pkexec", "install", "-m600", "/dev/stdin", config_file(ssid)], Gio.SubprocessFlags.STDIN_PIPE
+        )
+
+        def done(process, result):
+            process.communicate_utf8_finish(result)
+            if process.get_exit_status() == 0:
+                self.start_when_known(path)
+            else:
+                emit(error=f"{ssid} not saved, that needs your own password")
+
+        install.communicate_utf8_async(config, None, done)
+
+    def start_when_known(self, path):
+        attempts = iter(range(50))
+
+        def check():
+            if self.get(self.network(path), "KnownNetwork"):
+                self.start(path, forget_on_failure=True)
+            elif next(attempts, None) is not None:
+                return GLib.SOURCE_CONTINUE
+            else:
+                emit(error="iwd didn't pick up the saved network")
+            return GLib.SOURCE_REMOVE
+
+        GLib.timeout_add(100, check)
+
+
+class Stats:
+    def __init__(self):
+        self.link = None
+        self.samples = None
+        self.counters = None
+        self.tick()
+        GLib.timeout_add_seconds(1, self.tick)
+
+    def tick(self):
+        interface = next((route["dev"] for route in self.ip("route", "show", "default")), "")
+        addresses = self.ip("addr", "show", "dev", interface) if interface else []
+        address = next((info["local"] for link in addresses for info in link["addr_info"]), "")
+        if (interface, address) != self.link:
+            self.link = (interface, address)
+            self.samples = collections.deque(maxlen=PING_SAMPLES)
+            self.counters = None
+        down = up = 0
+        if interface:
+            self.ping(self.samples)
+            before, self.counters = self.counters, self.read_counters(interface)
+            if before:
+                seconds, received, sent = (now - then for now, then in zip(self.counters, before))
+                down, up = round(received * 8 / seconds), round(sent * 8 / seconds)
+        emit(stats={
+            "interface": interface,
+            "ethernet": bool(interface) and not os.path.isdir(f"/sys/class/net/{interface}/wireless"),
+            "address": address,
+            "ping": self.samples[-1] if self.samples else None,
+            "loss": round(100 * self.samples.count(None) / len(self.samples)) if self.samples else None,
+            "down": down,
+            "up": up,
+        })
+        return GLib.SOURCE_CONTINUE
+
+    def ip(self, *args):
+        output = subprocess.run(["ip", "-j", "-4", *args], stdout=subprocess.PIPE, check=False).stdout
+        return json.loads(output or "[]")
+
+    def read_counters(self, interface):
+        counters = [GLib.get_monotonic_time() / 1e6]
+        for name in ("rx_bytes", "tx_bytes"):
+            with open(f"/sys/class/net/{interface}/statistics/{name}", encoding="ascii") as file:
+                counters.append(int(file.read()))
+        return counters
+
+    def ping(self, samples):
+        ping = Gio.Subprocess.new(["ping", "-n", "-c1", "-W2", PING_HOST],
+                                  Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+
+        def done(process, result):
+            _, output, _ = process.communicate_utf8_finish(result)
+            time = re.search(r"time=([\d.]+)", output)
+            samples.append(float(time[1]) if time else None)
+
+        ping.communicate_utf8_async(None, None, done)
+
+
+def main():
+    loop = GLib.MainLoop()
+    _stats = Stats()
+    wifi = Wifi()
+    stdin = Gio.DataInputStream.new(GioUnix.InputStream.new(0, False))
+
+    def read(stream, result):
+        line, _ = stream.read_line_finish_utf8(result)
+        if line is None:
+            loop.quit()
+            return
+        emit(error="")
+        match json.loads(line):
+            case {"do": "connect" | "disconnect" | "forget" as action, "path": path}:
+                getattr(wifi, action)(path)
+            case {"do": "scan" | "power" | "hidden" as action}:
+                getattr(wifi, action)()
+            case {"do": "answer", "values": values}:
+                wifi.reply(values)
+            case {"do": "cancel"}:
+                wifi.reply(None)
+        stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
+
+    stdin.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

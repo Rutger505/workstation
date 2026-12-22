@@ -1,18 +1,23 @@
 # workstation: agent notes
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
-Successor to dev-env (Omarchy), but without Omarchy: nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Don't port things from dev-env unless asked.
+Runs on laptop and desktop; nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
+Also on the headless rocky agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `rocky`), never `install.sh` there.
+Shell and CLI configs must work without uwsm/Hyprland/gsettings.
 README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where and how to change things.
 
 ## Git workflow
+
+On the rocky VM: worktree branch, commit, `--no-ff` merge to main and push yourself, no need to ask; never edit the live checkout there.
+The rest of this section is for the laptop and desktop.
 
 Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
 Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
 A commit there is pushed by `workstation-update-self` within seconds (`.path` unit): committing = publishing.
 Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
-One branch for both distros, never arch/fedora branches.
+
+Everywhere: one branch for both distros, never arch/fedora branches.
 
 ## Commands
 
@@ -32,44 +37,77 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 
 ## Map
 
-- Repo root = the stow package for `$HOME`: every dotfile path maps to the same path under `~`. `.stow-local-ignore` keeps `bin`, `install*`, `system`, `test`, `theme`, docs out; a new top-level non-dotfile goes there too, else it lands in `~`. `.claude/` = Rutger's global `~/.claude` (CLAUDE.md, settings, skills), not instructions for this repo.
-- `install.sh`: repos → stow → optional groups (fzf; no terminal: saved choice in `~/.config/workstation/optional-packages.conf`) → package lists → `packages-removed.lst` → copy `system/` as root → `install/*.sh` (alphabetical) → chosen `install/optional/*.sh`. One run plus a reboot must give a finished machine.
-- `install/distro/<id>.sh` (`ID` from `/etc/os-release`): `setup_repos`, `install_packages`, `remove_packages`; Fedora COPRs listed here. Scripts see `$WORKSTATION_DISTRO`.
-- `install/packages[.<distro>].lst`: one package per line, `#` comments. `install/packages-removed.lst`: removed from machines that still have them (both distros, same names).
+- Repo root = the stow package for `$HOME`: every dotfile path maps to the same path under `~`.
+  `.stow-local-ignore` keeps `bin`, `install*`, `system`, `test`, `theme`, docs out; a new top-level non-dotfile goes there too, else it lands in `~`.
+  `.claude/` = Rutger's global `~/.claude` (CLAUDE.md, settings, skills), not instructions for this repo.
+- `install.sh`: repos → stow → optional groups (fzf; no terminal: saved choice in `~/.config/workstation/optional-packages.conf`) → package lists → `packages-removed.lst` → copy `system/` as root → `install/*.sh` (alphabetical) → chosen `install/optional/*.sh`.
+  One run plus a reboot must give a finished machine.
+- `install/distro/<id>.sh` (`ID` from `/etc/os-release`): `setup_repos`, `install_packages`, `remove_packages`; Fedora COPRs listed here.
+  Scripts see `$WORKSTATION_DISTRO`.
+- `install/packages[.<distro>].lst`: one package per line, `#` comments.
+  `install/packages-removed.lst`: removed from machines that still have them (both distros, same names).
 - `install/optional/<group>[.<distro>].lst|.sh`, files its script uses in `install/optional/<group>/`.
-- `install/*.sh`: setup steps (e.g. `theme.sh`, `quickshell.sh`, `systemd-boot.arch.sh`, `update-self.sh`).
-- `system/`: mirrors `/`, copied (not linked) as root: removing a file here doesn't remove it from machines. Files needing the user or machine (getty autologin, kernel cmdline) are written by their install script instead. Arch boot: `system/usr/local/bin/workstation-boot-sync` (snapper plugin + pacman hook) writes an entry per kernel and per pinned snapshot; must work with and without LUKS.
-- `bin/`: on `PATH` via `.config/shell/env.sh` (sourced by zsh and `.config/uwsm/env`), not stowed. Named `workstation-<thing>`, except `someclaw-thread` and `cc-tokens` (shared with dev-env). Notables: `workstation-menu` (dmenu: stdin lines → chosen line on stdout, exit 1 on cancel), `workstation-machine` (laptop|desktop from a system battery; laptop-only behaviour branches on it), `workstation-update-self` (timer 15 min + `.path` on local commits + ntfy listener: push, fast-forward, `stow --adopt` + `git checkout -- .`, reload user units, re-theme; `install/` changed → only a notification to run install.sh).
-- `.config/hypr/`: Lua config (`hl.*` API). `hyprland.lua` requires `looknfeel`, `input`, `rules` (window rules), `bindings` (all binds), `keybinds` (opens the overlay after 1 s Super hold), `autostart` (`launch(workspace, class, command)` for host files), `monitors`; then `hosts/<hostname>.lua` if present (monitor order via `monitors.set`, per-machine env, autostart). Monitor 1 gets workspace 1, the last one the rest up to 9; unknown monitors: `workstation-monitors` asks once, saved in `~/.local/state/workstation/monitors`.
+- `install/*.sh`: setup steps (e.g.
+  `theme.sh`, `quickshell.sh`, `systemd-boot.arch.sh`, `update-self.sh`).
+- `system/`: mirrors `/`, copied (not linked) as root: removing a file here doesn't remove it from machines.
+  Files needing the user or machine (getty autologin, kernel cmdline) are written by their install script instead.
+  Arch boot: `system/usr/local/bin/workstation-boot-sync` (snapper plugin + pacman hook) writes an entry per kernel and per pinned snapshot; must work with and without LUKS.
+- `bin/`: on `PATH` via `.config/shell/env.sh` (sourced by zsh and `.config/uwsm/env`), not stowed.
+  Named `workstation-<thing>`, except `cc-tokens` and `t3-thread`.
+  Notables: `workstation-menu` (dmenu: stdin lines → chosen line on stdout, exit 1 on cancel), `workstation-bluetooth-connect` (workstation-connect makes the phone drop the device, pairs unpaired devices with Pairable on for the duration so BlueZ bonds, then BlueZ Connect over busctl, retried ~15 s on busy/page timeout), `workstation-machine` (laptop|desktop from a system battery; laptop-only behaviour branches on it), `workstation-wifi` (Python, iwd over D-Bus + ping/speed; JSON lines to and from the WiFi panel, protocol at its top), `workstation-update-self` (timer 15 min + `.path` on local commits + ntfy listener: push, fast-forward, `stow --adopt` + `git checkout -- .`, reload user units, restart quickshell when files were added under `.config/quickshell`, re-theme; `install/` changed → only a notification to run install.sh).
+- `.config/hypr/`: Lua config (`hl.*` API).
+  `hyprland.lua` requires `looknfeel`, `input`, `rules` (window rules), `bindings` (all binds), `keybinds` (opens the overlay after 1 s Super hold), `autostart` (`launch(workspace, class, command)` for host files), `monitors`; then `hosts/<hostname>.lua` if present (monitor order via `monitors.set`, per-machine env, autostart).
+  Monitor 1 gets workspace 1, the last one the rest up to 9; unknown monitors: `workstation-monitors` asks once.
+  `monitors.lua` saves the choice, scale, mode and moved workspaces per monitor and the dragged layout per combination of monitors in `~/.local/state/workstation/monitor*` (over the host file's values); change them through its `configure`/`assign_workspace`/`override_mode` (`hyprctl eval`), never a bare `hl.monitor`.
 - `.config/hypr/hypridle*.conf`: idle; laptop variant via `hypridle.service.d/machine.conf`.
-- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl. `~/.local/share/applications`, fuzzy, `uwsm app --`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Label`, `Tooltip`).
+- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl.
+  `~/.local/share/applications`, fuzzy, `uwsm app --`), `wifi/` (panel + form on top of `bin/workstation-wifi`), `displays/` (`DisplayPanel.qml`: settings through `monitors.lua`, `layout.js` = placing without overlaps or gaps, brightness through `workstation-monitor-brightness`: backlight or ddcutil), `audio/` (`AudioPanel.qml`: Quickshell.Services.Pipewire, default device + volumes of devices and app streams), `bluetooth/` (`BluetoothPanel.qml`: Quickshell.Bluetooth, pair + connect via `workstation-bluetooth-connect`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Panel` = window-like frame, `Label`, `Slider`, `Tooltip`).
 - `.config/quickshell/bar/`: `Bar.qml` layout (islands per screen), `Status.qml` = all script modules (`Script { command, interval | stream: true }`), `ScriptModule.qml` renders one, native modules `Audio`, `Bluetooth`, `Clock`, `Tray`, `Workspaces`, `SystemStats`.
 - `.config/quickshell/lock/`: lock screen, separate instance only while locked (`qs -p ~/.config/quickshell/lock`, from hypridle's `lock_cmd`), `lock/common` symlink, PAM `system/etc/pam.d/workstation-lock`.
-- `.config/systemd/user/`: user units (`quickshell`, `wallpaper` (swaybg), `tmux`, `cliphist`, update-self, `network-online.target` on networkd) + drop-ins.
-- `theme/`: the only colors + wallpaper: `colors` (`name=#rrggbb`), `templates/*` (`{{name}}` → hex without `#`; unknown name fails), `wallpaper.jpg`. Rendered into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which hyprland, ghostty, tmux, nvim, quickshell include.
-- `.config/nvim/`: own `CLAUDE.md`. `todos.md`: Rutger's loose to-do list.
+- `.config/systemd/user/`: user units (`quickshell`, `wallpaper` (swaybg), `tmux`, `cliphist`, update-self, `workstation-crash-watch` (journal → crash/OOM notifications, click opens claude), `network-online.target` on networkd) + drop-ins.
+- `theme/`: the only colors + wallpaper: `colors` (`name=#rrggbb`), `templates/*` (`{{name}}` → hex without `#`; unknown name fails), `wallpaper.jpg`.
+  Rendered into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which hyprland, ghostty, tmux, nvim, quickshell include.
+- `.config/nvim/`: own `CLAUDE.md`.
+  `todos.md`: Rutger's loose to-do list.
 - `test/vm`: test VM script (usage at its top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
 
 ## Recipes
 
-- **Package**: same name on both → `install/packages.lst`; else a line in `packages.arch.lst` AND `packages.fedora.lst` (Fedora blocks it: Arch only + #12). Replaces an installed package → old name in `packages-removed.lst`. Not packaged: `install/<name>.sh`.
-- **Optional group**: `install/optional/<group>.lst` (+ `.arch`/`.fedora` lists) + optional `<group>[.<distro>].sh`; appears in the fzf picker by itself. Opens ports: `ufw` in its script. Needs the tailnet: `workstation-tailscale-setup`.
+- **Package**: same name on both → `install/packages.lst`; else a line in `packages.arch.lst` AND `packages.fedora.lst` (Fedora blocks it: Arch only + #12).
+  Replaces an installed package → old name in `packages-removed.lst`.
+  Not packaged: `install/<name>.sh`.
+- **Optional group**: `install/optional/<group>.lst` (+ `.arch`/`.fedora` lists) + optional `<group>[.<distro>].sh`; appears in the fzf picker by itself.
+  Opens ports: `ufw` in its script.
+  Needs the tailnet: `workstation-tailscale-setup`.
 - **Install step**: `install/<name>[.<distro>].sh`, rerunnable, no `--now` on user units, relies on stowed configs but not on a reboot/re-login.
-- **Keybind**: `bind(keys, description, action)` in `.config/hypr/bindings.lua` (scheme at its top; apps via `app()`/`focus_or_launch()`/`tui()`) → README "Keybindings". Description feeds Super+F1 (`workstation-cheatsheet`) and the overlay automatically.
+  One machine only (e.g.
+  `power-management.sh` laptop, `wake-on-lan.arch.sh` desktop): starts with `[ "$(../bin/workstation-machine)" = laptop ] || exit 0` and installs its own packages with `install_packages` (not in the lists).
+- **Keybind**: `bind(keys, description, action)` in `.config/hypr/bindings.lua` (scheme at its top; apps via `app()`/`focus_or_launch()`/`tui()`) → README "Keybindings".
+  Description feeds Super+F1 (`workstation-cheatsheet`) and the overlay automatically.
 - **Window rule**: `hl.window_rule({ name, match, ... })` in `.config/hypr/rules.lua`; one machine only → `hosts/<hostname>.lua`.
-- **Bar script module**: `bin/workstation-<x>-status` prints `{"text","tooltip","class"}` (nothing = hidden; `stream: true` = one line per change) → `Script` property in `bar/Status.qml` (interval or stream) → `ScriptModule { script: Status.<x> }` in the right `Island` in `Bar.qml` → README "Top bar". Refresh from outside: `qs ipc call bar refresh <script>`. Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
-- **Quickshell component**: own dir + root in `shell.qml`; colors only from `Theme`; reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
-- **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`). Never hardcode colors in configs.
-- **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`. Per-distro path/binary difference → install script (symlink, alternative), not two configs.
+- **Bar script module**: `bin/workstation-<x>-status` prints `{"text","tooltip","class"}` (nothing = hidden; `stream: true` = one line per change) → `Script` property in `bar/Status.qml` (interval or stream) → `ScriptModule { script: Status.<x> }` in the right `Island` in `Bar.qml` → README "Top bar".
+  Refresh from outside: `qs ipc call bar refresh <script>`.
+  Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
+- **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
+  Check: `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml <file>` (ignore `qs.*` import warnings), then the VM.
+- **Panel (popup list like audio/bluetooth/wifi/displays)**: copy `audio/AudioPanel.qml` (smallest one with everything: `IpcHandler` toggle on the focused screen, overlay `PanelWindow` closing on outside click, `Panel`, `ListView` rows, vim keys + key hint footer); read only that one, not every panel.
+  Then root in `shell.qml`, bind in `hypr/bindings.lua`, click action of the bar module, README "Top bar" + "Keybindings", Map here.
+- **Quickshell API**: types and signatures in `/usr/lib/qt6/qml/Quickshell/**/*.qmltypes` (grep the type, don't cat); behaviour: `src/` of github.com/quickshell-mirror/quickshell.
+- **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`).
+  Never hardcode colors in configs.
+- **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`.
+  Per-distro path/binary difference → install script (symlink, alternative), not two configs.
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.
-- **Autostart app**: `launch(workspace, class, command)` in `hosts/<hostname>.lua`.
+- **Autostart app**: `launch(workspace, class, command)`, or `background(command)` for tray-only apps, in `hosts/<hostname>.lua`.
+  Epic Games: its own start on boot setting writes `~/.config/autostart`; tray/network ordering in the `app-epic…@autostart.service.d` drop-in.
 
 ## Distros
 
 Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it to the "Fedora support" issue (#12; edit its body, no comments).
 
 - A file without a distro suffix runs everywhere; `<name>.arch.<ext>` / `<name>.fedora.<ext>` only on that distro, instead of `if` blocks in shared scripts.
-- Arch: official repos, chaotic-aur, AUR via paru. Fedora: Fedora, RPM Fusion, COPRs in `install/distro/fedora.sh`.
+- Arch: official repos, chaotic-aur, AUR via paru.
+  Fedora: Fedora, RPM Fusion, COPRs in `install/distro/fedora.sh`.
 - Configs (`.config/`) are shared.
 
 ## Rules
@@ -78,24 +116,45 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Every install script must be safe to rerun.
 - Directories apps write into (`~/.ssh`, `~/.local/share/applications`, ...) are created by `install.sh` first; systemd drop-in dirs and `real_dirs` stay real dirs via `workstation-stow`, else stow folds them into a symlink to the repo.
 - Test on both distros before calling something done (VMs are fine).
-- Docs: user-visible change → README (Wishes, Top bar, Keybindings, Theme). Moving/renaming a file or component → update the Map/Recipes here in the same change.
+- Docs: user-visible change → README (Wishes, Top bar, Keybindings, Theme).
+  Moving/renaming a file or component → update the Map/Recipes here in the same change.
 
 ## Test VM
 
-- `test/vm arch|arch-luks install|up|ssh|sync|key|type|shot|down|save|restore|reset|status`. `sync` = working tree incl. uncommitted changes → guest `~/.local/share/workstation`. Always `down` when done.
+- `test/vm arch|arch-luks install|up|ssh|sync|key|type|mouse|shot|down|save|restore|reset|status`.
+  `sync` = working tree incl. uncommitted changes → guest `~/.local/share/workstation`.
+  Always `down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`; `reset` = `restore base`. archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
-- Snapshots: `base`, `system` (`arch`: part 2 installed, booted once). Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB). UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM (`$VM_DIR/<distro>.tpm`) aren't in snapshots: they survive `restore base`; `install` resets both.
-- Guest: user/password arch (passwordless sudo + ufw SSH rule from 10.0.2.2, set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB. `arch-luks`: passphrase arch, typed by `up`. Kernel log: `~/.cache/workstation-vm/<distro>.serial.log`; qemu output `$VM_DIR/<distro>.qemu.log`.
-- After part 2 Hyprland runs on tty1 via autologin. Over ssh: `hyprctl -i 0 ...` (Lua dispatch: `hyprctl -i 0 dispatch 'hl.dsp.exit()'`); `qs ipc`/`wl-copy`: `export WAYLAND_DISPLAY=wayland-1`. Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (only the first head shows in `shot`).
+- Snapshots: `base`, `system` (`arch`: part 2 installed, booted once).
+  `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `install/` changed since → rebuild it: `reset`, `up`, `sync`, `install.sh` (~40 min on the rocky VM, mostly compiling fastui), reboot, check a `shot`, `down`, delete the old `system`, `save system`.
+  Start tests from `restore system`.
+  Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB).
+  UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM (`$VM_DIR/<distro>.tpm`) aren't in snapshots: they survive `restore base`; `install` resets both.
+- Guest: user/password arch (passwordless sudo + ufw SSH rule from 10.0.2.2, set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB.
+  `arch-luks`: passphrase arch, typed by `up`.
+  Kernel log: `~/.cache/workstation-vm/<distro>.serial.log`; qemu output `$VM_DIR/<distro>.qemu.log`.
+- After part 2 Hyprland runs on tty1 via autologin.
+  Over ssh: `hyprctl -i 0 ...` (Lua dispatch: `hyprctl -i 0 dispatch 'hl.dsp.exit()'`); `qs ipc`/`wl-copy`/`bin/` scripts: `export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 PATH=$HOME/.local/share/workstation/bin:$PATH`.
+  QML errors: `journalctl --user -u quickshell -b`.
+  Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (only the first head shows in `shot`).
 - Optional group `ssh-server` replaces `authorized_keys` and disables password auth → locks `test/vm` out: run its script by hand, undo both before `down`.
-- `VM_GUI=1` (not on the zeroclaw VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa. `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window. Wrapped by dev-env's `workstation-vm`. `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1. `VM_DISK` (GiB) at `install`. `test/vm fedora`: #12.
-- Not testable in the VM → real hardware: battery (scripts: fake dir `BAT0/{type,scope,uevent}`, charger `ucsi-source-psy-*/{online,voltage_now,current_max}` via `WORKSTATION_POWER_SUPPLY=<dir>`; user units: `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 works: QMP `system_wakeup`), real monitors, real GPU.
+- `VM_GUI=1` (not on the rocky VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa.
+  `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window.
+  `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1.
+  `VM_DISK` (GiB) at `install`.
+  `test/vm fedora`: #12.
+- WiFi: `modprobe mac80211_hwsim radios=N` in the guest, move all but one phy into a netns (`iw phy <phy> set netns name ap`) and run hostapd (own EAP server for eduroam; hidden: `ignore_broadcast_ssid=2`, iwd doesn't find `=1`) + dnsmasq there; `ip route del default` makes WiFi the default route, ssh keeps working.
+- Not testable in the VM → real hardware: battery (scripts: fake dir `BAT0/{type,scope,uevent}`, charger `ucsi-source-psy-*/{online,voltage_now,current_max}` via `WORKSTATION_POWER_SUPPLY=<dir>`; user units: `systemctl --user set-environment`), lid, backlight, DDC/CI, hibernate resume (S3 works: QMP `system_wakeup`), real monitors, real GPU.
 
 ## Pitfalls
 
 - Dropping a package from the lists doesn't uninstall it: `packages-removed.lst` when something else takes over its job.
 - Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
+  Hyprland drops keyboard focus when the focused lock surface's monitor goes away, until a mouse move or a frame commit: the lock redraws while no field has focus (test: `hyprctl output create/remove headless`).
 - `qs ipc` only finds instances on the same Wayland display.
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.
-- Acer laptop brightness keys (Fn+F): ACPI `Video Bus` sends only press+release pairs at the firmware's pace (~420 ms, sometimes ~125 ms), never a held key, so Hyprland's `repeating`/`repeat_rate` never applies and holding feels slow and choppy. Not the script, its flock, kanata or Hyprland; accepted as is.
+- Acer laptop brightness keys (Fn+F): ACPI `Video Bus` sends only press+release pairs at the firmware's pace (~420 ms, sometimes ~125 ms), never a held key, so Hyprland's `repeating`/`repeat_rate` never applies and holding feels slow and choppy.
+  Not the script, its flock, kanata or Hyprland; accepted as is.
 - `.config/onedrive` and `.config/gtk-3.0` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.
+- `.config/onedrive`, `.config/gtk-3.0` and `.config/sunshine` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.
+  When this is read fix it and push to main, merge 2 onedrive notes

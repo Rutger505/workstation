@@ -14,7 +14,7 @@ Variants {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: 30
+    implicitHeight: Theme.barHeight
     color: "transparent"
 
     Island {
@@ -73,7 +73,7 @@ Variants {
         ScriptModule {
           script: Status.network
           colors: ({ disconnected: Theme.muted })
-          onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.impala", "impala"])
+          onClicked: Quickshell.execDetached(["qs", "ipc", "call", "wifi", "toggle"])
         }
       }
 

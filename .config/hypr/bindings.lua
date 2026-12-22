@@ -79,9 +79,6 @@ bind("SUPER + V", "Type clipboard", type_clipboard)
 bind("SUPER + C", "GSR save replay + share", "workstation-clip-share")
 bind("SUPER + SHIFT + C", "GSR show/hide", "gsr-ui-cli toggle-show")
 
--- The autoclicker runs on XWayland and can't see global key presses on Wayland
-bind("ALT + F6", "Autoclicker toggle", "useful-autoclicker --toggle")
-
 -- Apps
 bind("SUPER + SHIFT + T", "Terminal", app("ghostty"))
 bind("SUPER + SHIFT + B", "Browser", app("zen-browser"))
@@ -92,11 +89,11 @@ bind("SUPER + SHIFT + W", "Bitwarden", focus_or_launch("Bitwarden", "bitwarden-d
 bind("SUPER + SHIFT + G", "Steam", focus_or_launch("steam", "steam"))
 
 -- System tools
-bind("SUPER + CTRL + W", "WiFi", tui("impala"))
-bind("SUPER + CTRL + B", "Bluetooth", tui("bluetui"))
-bind("SUPER + CTRL + A", "Audio", tui("wiremix"))
+bind("SUPER + CTRL + W", "WiFi", "qs ipc call wifi toggle")
+bind("SUPER + CTRL + B", "Bluetooth", "qs ipc call bluetooth toggle")
+bind("SUPER + CTRL + A", "Audio", "qs ipc call audio toggle")
 bind("SUPER + CTRL + T", "System monitor", tui("btop"))
-bind("SUPER + CTRL + D", "Displays", "workstation-monitors")
+bind("SUPER + CTRL + D", "Displays", "qs ipc call displays toggle")
 bind("SUPER + CTRL + I", "Toggle idle inhibit", "workstation-idle-toggle")
 bind("SUPER + CTRL + P", "Battery", "workstation-battery-menu")
 bind("SUPER + CTRL + S", "Screenshot region", "workstation-screenshot")

@@ -42,19 +42,25 @@ MouseArea {
     function onHintsChanged() { timer.restart(); }
   }
 
-  Rectangle {
+  Panel {
+    id: panel
     anchors.fill: parent
-    color: Theme.surface
-    border.width: 2
     border.color: root.critical ? Theme.red : Theme.accent
 
-    Rectangle {
+    ClippingRectangle {
+      id: progressBar
       anchors.fill: parent
-      anchors.margins: 2
-      anchors.rightMargin: 2 + (parent.width - 4) * (1 - progress / 100)
+      anchors.margins: Theme.borderWidth
+      radius: panel.radius - Theme.borderWidth
+      color: "transparent"
       readonly property int progress: root.modelData?.hints.value ?? -1
       visible: progress >= 0
-      color: Theme.border
+
+      Rectangle {
+        width: parent.width * progressBar.progress / 100
+        height: parent.height
+        color: Theme.border
+      }
     }
   }
 
@@ -92,7 +98,9 @@ MouseArea {
         elide: Text.ElideRight
       }
 
-      Row {
+      Flow {
+        id: actionButtons
+        width: parent.width
         visible: root.actions.length > 0
         topPadding: 4
         spacing: 6
@@ -102,13 +110,14 @@ MouseArea {
 
           MouseArea {
             required property NotificationAction modelData
-            implicitWidth: label.implicitWidth + 16
+            implicitWidth: Math.min(label.implicitWidth + 16, actionButtons.width)
             implicitHeight: label.implicitHeight + 8
             hoverEnabled: true
             onClicked: modelData.invoke()
 
             Rectangle {
               anchors.fill: parent
+              radius: Theme.innerRadius
               color: parent.containsMouse ? Theme.border : Theme.background
               border.color: Theme.border
             }
@@ -116,7 +125,9 @@ MouseArea {
             Label {
               id: label
               anchors.centerIn: parent
+              width: parent.width - 16
               text: parent.modelData.text
+              elide: Text.ElideRight
             }
           }
         }

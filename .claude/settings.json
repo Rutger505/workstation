@@ -44,8 +44,9 @@
   },
   "permissions": {
     "allow": [
-      "Bash(someclaw-thread list:*)",
-      "Bash(someclaw-thread show:*)"
+      "Bash(t3-thread find:*)",
+      "Bash(t3-thread list:*)",
+      "Bash(t3-thread show:*)"
     ]
   }
 }
