@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Screenshot of the working tree's Quickshell UI without the VM: headless sway on this machine, software rendering.
+#   test/panel OUT.png [IPC-TARGET FUNCTION [ARGS...]]     e.g. test/panel /tmp/a.png audio toggle
+# KEYS="Down Return" types keys (wtype names) before the shot. SIZE=1280x800. Prints QML errors.
+# Not Hyprland: no workspaces, focused monitor or binds, and services missing on this machine (PipeWire, iwd, BlueZ) stay empty; use test/vm for those.
+set -euo pipefail
+
+# Own session bus: the notification server would register on this machine's real one
+[[ -n ${PANEL_BUS:-} ]] || PANEL_BUS=1 exec dbus-run-session -- "$0" "$@"
+
+[[ $# -ge 1 ]] || { sed -n '3,4p' "$0" | sed 's/^# *//'; exit 1; }
+out=$(realpath -m "$1")
+shift
+here=$(realpath "$(dirname "$0")/..")
+dir=$(mktemp -d)
+trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$dir"' EXIT
+
+# The packaged sway has cap_sys_nice, which makes it drop the environment it needs; a copy has none
+cp "$(command -v sway)" "$dir/sway"
+export XDG_RUNTIME_DIR=$dir WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland LC_ALL=C.UTF-8
+export PATH=$here/bin:$PATH
+unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+printf 'output HEADLESS-1 resolution %s\nxwayland disable\n' "${SIZE:-1280x800}" >"$dir/config"
+"$dir/sway" -c "$dir/config" >"$dir/sway.log" 2>&1 &
+
+wait_for() { # seconds cmd...
+  local end=$((SECONDS + $1))
+  shift
+  until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 0.1; done
+}
+
+wait_for 10 test -S "$dir/wayland-1" || { cat "$dir/sway.log"; exit 1; }
+export WAYLAND_DISPLAY=wayland-1
+qs -p "$here/.config/quickshell" >"$dir/qs.log" 2>&1 &
+wait_for 15 qs -p "$here/.config/quickshell" ipc show || { cat "$dir/qs.log"; exit 1; }
+[[ $# -eq 0 ]] || qs -p "$here/.config/quickshell" ipc call "$@"
+sleep 1
+# One wtype call: each creates a new keyboard, whose first events get lost without a pause
+if [[ -n ${KEYS:-} ]]; then
+  keys=(-s 300)
+  for key in $KEYS; do keys+=(-k "$key" -s 100); done
+  wtype "${keys[@]}"
+  sleep 0.3
+fi
+grim "$out"
+grep -vE 'Launching config|pipewire' "$dir/qs.log" | grep -E 'ERROR|TypeError|ReferenceError|\.qml' | sort -u | head -20 || true
+echo "$out"

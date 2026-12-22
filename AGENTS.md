@@ -26,6 +26,7 @@ workstation-stow --adopt         # on stow conflicts, then check git diff
 workstation-theme                # render theme/ into ~/.config/workstation/theme/, reload apps
 ./install.sh                     # full install/update, rerunnable
 test/vm arch sync && test/vm arch ssh '~/.local/share/workstation/install.sh'   # test a change (quote the ~)
+test/panel /tmp/a.png audio toggle       # screenshot of a Quickshell panel from the working tree, 3 s, no VM (KEYS="Down Return" types)
 pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both distros (+ aur.archlinux.org)
 ```
 
@@ -51,7 +52,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - `.config/systemd/user/`: user units (`quickshell`, `wallpaper` (swaybg), `tmux`, `cliphist`, update-self, `workstation-crash-watch` (journal → crash/OOM notifications, click opens claude), `network-online.target` on networkd) + drop-ins.
 - `theme/`: the only colors + wallpaper: `colors` (`name=#rrggbb`), `templates/*` (`{{name}}` → hex without `#`; unknown name fails), `wallpaper.jpg`. Rendered into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which hyprland, ghostty, tmux, nvim, quickshell include.
 - `.config/nvim/`: own `CLAUDE.md`. `todos.md`: Rutger's loose to-do list.
-- `test/vm`: test VM script (usage at its top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
+- `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
 
 ## Recipes
 
@@ -61,9 +62,10 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **Keybind**: `bind(keys, description, action)` in `.config/hypr/bindings.lua` (scheme at its top; apps via `app()`/`focus_or_launch()`/`tui()`) → README "Keybindings". Description feeds Super+F1 (`workstation-cheatsheet`) and the overlay automatically.
 - **Window rule**: `hl.window_rule({ name, match, ... })` in `.config/hypr/rules.lua`; one machine only → `hosts/<hostname>.lua`.
 - **Bar script module**: `bin/workstation-<x>-status` prints `{"text","tooltip","class"}` (nothing = hidden; `stream: true` = one line per change) → `Script` property in `bar/Status.qml` (interval or stream) → `ScriptModule { script: Status.<x> }` in the right `Island` in `Bar.qml` → README "Top bar". Refresh from outside: `qs ipc call bar refresh <script>`. Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
-- **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`). Check: `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml <file>` (ignore `qs.*` import warnings), then the VM.
+- **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`). Check: `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml <file>` (ignore `qs.*` import warnings), then `test/panel` for looks, keys and QML errors (headless sway, uses this machine's apps and services: `Return` in the launcher really launches). VM only for what needs Hyprland (focused monitor, workspaces, binds) or PipeWire/iwd/BlueZ data.
 - **Panel (popup list like audio/bluetooth/wifi/displays)**: copy `audio/AudioPanel.qml` (smallest one with everything: `IpcHandler` toggle on the focused screen, overlay `PanelWindow` closing on outside click, `Panel`, `ListView` rows, vim keys + key hint footer); read only that one, not every panel. Then root in `shell.qml`, bind in `hypr/bindings.lua`, click action of the bar module, README "Top bar" + "Keybindings", Map here.
 - **Quickshell API**: types and signatures in `/usr/lib/qt6/qml/Quickshell/**/*.qmltypes` (grep the type, don't cat); behaviour: `src/` of github.com/quickshell-mirror/quickshell.
+- **Hyprland Lua API**: `gh api repos/hyprwm/Hyprland/contents/<path> -H 'Accept: application/vnd.github.raw'`: dispatchers + arguments `src/config/lua/bindings/LuaBindingsDispatchers.cpp`, what they do `src/config/shared/actions/ConfigActions.cpp`, focus `src/desktop/state/FocusState.cpp`. Add `?ref=v<version>` of the installed package.
 - **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`). Never hardcode colors in configs.
 - **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`. Per-distro path/binary difference → install script (symlink, alternative), not two configs.
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.
