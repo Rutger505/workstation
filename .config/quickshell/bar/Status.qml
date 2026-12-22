@@ -11,11 +11,11 @@ Singleton {
   }
   readonly property Script tailscale: Script {
     command: ["workstation-tailscale-status"]
-    interval: 15
+    interval: 30
   }
   readonly property Script desktop: Script {
     command: ["workstation-desktop-status"]
-    interval: 15
+    interval: 60
   }
   readonly property Script phone: Script {
     command: ["workstation-connect-status"]
@@ -23,7 +23,7 @@ Singleton {
   }
   readonly property Script network: Script {
     command: ["workstation-network"]
-    interval: 5
+    interval: 30
   }
   readonly property Script idle: Script {
     command: ["workstation-idle-toggle", "status"]
