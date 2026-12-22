@@ -15,4 +15,6 @@ if [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/onedrive/refresh_token" ]; then
   onedrive
 fi
 
-echo "OneDrive: $next_step" >>"$WORKSTATION_TODO"
+if ! systemctl --user is-enabled --quiet onedrive; then
+  echo "OneDrive: $next_step" >>"$WORKSTATION_TODO"
+fi
