@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pam
 import Quickshell.Wayland
@@ -12,6 +13,19 @@ ShellRoot {
   property string status: ""
   property Item focusedInput
   readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? null
+
+  function unlock() {
+    lock.locked = false;
+    Qt.quit();
+  }
+
+  IpcHandler {
+    target: "lock"
+
+    function unlock(): void {
+      root.unlock();
+    }
+  }
 
   PamContext {
     id: pam
@@ -25,8 +39,7 @@ ShellRoot {
     }
     onCompleted: result => {
       if (result === PamResult.Success) {
-        lock.locked = false;
-        Qt.quit();
+        root.unlock();
         return;
       }
       if (!root.status)
