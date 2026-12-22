@@ -98,7 +98,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 ## Pitfalls
 
 - Dropping a package from the lists doesn't uninstall it: `packages-removed.lst` when something else takes over its job.
-- Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
+- Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink). Hyprland drops keyboard focus when the focused lock surface's monitor goes away, until a mouse move or a frame commit: the lock redraws while no field has focus (test: `hyprctl output create/remove headless`).
 - `qs ipc` only finds instances on the same Wayland display.
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.
 - `.config/onedrive` and `.config/gtk-3.0` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.

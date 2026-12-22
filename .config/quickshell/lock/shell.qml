@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pam
@@ -9,6 +10,7 @@ ShellRoot {
   id: root
   property string password: ""
   property string status: ""
+  property Item focusedInput
   readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? null
 
   PamContext {
@@ -37,31 +39,88 @@ ShellRoot {
     precision: SystemClock.Minutes
   }
 
+  component WallpaperLabel: Label {
+    layer.enabled: true
+    layer.effect: MultiEffect {
+      shadowEnabled: true
+      shadowColor: Theme.background
+      shadowBlur: 0.6
+      shadowScale: 1.02
+    }
+  }
+
+  component Caption: Panel {
+    property alias text: label.text
+    property alias textColor: label.color
+
+    anchors.horizontalCenter: parent.horizontalCenter
+    visible: text !== ""
+    width: Math.min(label.implicitWidth + 20, parent.width)
+    height: label.implicitHeight + 12
+    border.color: Theme.border
+
+    Label {
+      id: label
+      anchors.centerIn: parent
+      width: parent.width - 20
+      horizontalAlignment: Text.AlignHCenter
+      wrapMode: Text.Wrap
+      maximumLineCount: 4
+      elide: Text.ElideRight
+    }
+  }
+
   WlSessionLock {
     id: lock
     locked: true
 
     WlSessionLockSurface {
+      id: surface
       color: Theme.background
 
+      // Hyprland can leave every lock surface without keyboard focus (e.g. the focused monitor was unplugged)
+      // and only looks again when the mouse moves or a surface commits a frame
+      Timer {
+        interval: 250
+        repeat: true
+        running: !root.focusedInput
+        onTriggered: field.Window.window.update()
+      }
+
+      Image {
+        anchors.fill: parent
+        source: "file://" + Quickshell.env("HOME") + "/.config/workstation/theme/wallpaper"
+        fillMode: Image.PreserveAspectCrop
+      }
+
       Column {
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: surface.height * 0.25 - height / 2
+        spacing: 8
+
+        WallpaperLabel {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: Qt.formatTime(clock.date, "HH:mm")
+          font.pixelSize: 96
+          font.bold: true
+        }
+
+        WallpaperLabel {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: Qt.formatDate(clock.date, "dddd d MMMM")
+          font.pixelSize: 20
+          font.bold: true
+        }
+      }
+
+      Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: surface.height * 0.75 - field.height / 2
         width: 360
         spacing: 16
 
-        Label {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: Qt.formatTime(clock.date, "HH:mm")
-          font.pixelSize: 72
-        }
-
-        Label {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: Qt.formatDate(clock.date, "dddd d MMMM")
-          color: Theme.muted
-        }
-
         Panel {
+          id: field
           width: parent.width
           height: input.implicitHeight + 20
           border.color: pam.active ? Theme.accent : root.status ? Theme.red : Theme.border
@@ -72,6 +131,12 @@ ShellRoot {
             width: parent.width - 20
             anchors.verticalCenter: parent.verticalCenter
             focus: true
+            onActiveFocusChanged: {
+              if (activeFocus)
+                root.focusedInput = input;
+              else if (root.focusedInput === input)
+                root.focusedInput = null;
+            }
             onTextChanged: root.password = text
             readOnly: pam.active
             echoMode: TextInput.Password
@@ -101,22 +166,13 @@ ShellRoot {
           }
         }
 
-        Label {
-          width: parent.width
-          visible: text !== ""
+        Caption {
           text: root.status
-          color: Theme.red
-          horizontalAlignment: Text.AlignHCenter
-          wrapMode: Text.Wrap
+          textColor: Theme.red
         }
 
-        Label {
-          width: parent.width
-          visible: text !== ""
+        Caption {
           text: root.player ? [root.player.trackTitle, root.player.trackArtist].filter(s => s).join(" - ") : ""
-          color: Theme.muted
-          horizontalAlignment: Text.AlignHCenter
-          elide: Text.ElideRight
         }
       }
     }
