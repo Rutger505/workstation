@@ -97,12 +97,9 @@ Scope {
     implicitHeight: 40
     color: "transparent"
 
-    Rectangle {
+    Panel {
       anchors.fill: parent
       radius: height / 2
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       Label {
         id: icon

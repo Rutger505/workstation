@@ -18,13 +18,10 @@ PopupWindow {
   implicitHeight: frame.implicitHeight
   color: "transparent"
 
-  Rectangle {
+  Panel {
     id: frame
     implicitWidth: content.implicitWidth + 16
     implicitHeight: content.implicitHeight + 12
-    color: Theme.surface
-    border.color: Theme.border
-    radius: 6
 
     Column {
       id: content

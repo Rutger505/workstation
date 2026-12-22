@@ -154,5 +154,7 @@ Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation
 - Accent (active border, focused workspace, selection) blue `#7fa8e8`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
+- One shape: windows, menus, launcher, notifications, tooltips, polkit and the lock screen's password field share the same rounded corners and 2px outline. Only the OSD is a pill.
+- Bar islands: same fill as the panels, no outline (the accent outline marks what's active or on top, the bar is always there).
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 

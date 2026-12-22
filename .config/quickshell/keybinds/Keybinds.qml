@@ -254,7 +254,7 @@ Scope {
         y: root.layout.top - 20
         width: root.layout.right - root.layout.left + 40
         height: root.keyboardHeight - root.layout.top + 40
-        radius: 8
+        radius: Theme.radius
         color: Qt.alpha(Theme.background, 0.6)
       }
 
@@ -297,7 +297,7 @@ Scope {
           y: modelData.y
           width: modelData.w
           height: modelData.h
-          radius: 4
+          radius: Theme.innerRadius
           color: Qt.alpha(Theme.accent, filled ? 1 : 0)
           border.width: 1
           border.color: Theme.accent
@@ -324,7 +324,7 @@ Scope {
           y: modelData.y + 2
           width: modelData.width
           height: root.tier - 4
-          radius: 4
+          radius: Theme.innerRadius
           color: Theme.accent
 
           NumberAnimation on opacity { from: 0; to: 1; duration: 120 }
