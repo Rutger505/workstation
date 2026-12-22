@@ -2,7 +2,7 @@
 -- Host files call set() with their monitors in order; monitor 1 gets workspace 1, ..., the last one the rest up to 9.
 -- Other monitors are asked about once (workstation-monitors). The answer and what the display panel changes are kept
 -- per monitor and reapplied on every connect, in state files with lines "<value> <description>":
--- monitors (choice), monitor-scales, monitor-modes, monitor-workspaces (a line per workspace moved off its default),
+-- monitors (choice), monitor-scales, monitor-modes, monitor-mirrors (output it copies), monitor-workspaces (a line per workspace moved off its default),
 -- monitor-layouts ("<x>x<y>@<scale>" per monitor for every combination of monitors that was arranged; with the scale,
 -- because the positions only fit together at that one).
 
@@ -137,6 +137,7 @@ end
 -- FALLBACK is Hyprland's stand-in output while no real one is enabled.
 function M.apply(removed)
   local choices, scales, modes = saved_by_monitor("monitors"), saved_by_monitor("monitor-scales"), saved_by_monitor("monitor-modes")
+  local mirrors, sources = saved_by_monitor("monitor-mirrors"), {}
   local monitors = {}
   for _, monitor in ipairs(ordered(hl.get_monitors({ all = true }))) do
     if monitor.name ~= "FALLBACK" and not (removed and monitor.name == removed.name) then
@@ -165,6 +166,7 @@ function M.apply(removed)
     if not spec.disabled and choice ~= "mirror" and not primary then
       primary = monitor.name
     end
+    sources[monitor.name] = not spec.disabled and choice ~= "mirror"
     specs[#specs + 1] = spec
   end
 
@@ -176,7 +178,8 @@ function M.apply(removed)
 
   for i, monitor in ipairs(monitors) do
     if choices[key(monitor)] == "mirror" and not specs[i].disabled and monitor.name ~= primary then
-      specs[i].mirror = primary
+      local source = mirrors[key(monitor)]
+      specs[i].mirror = sources[source] and source or primary
     end
   end
 
@@ -211,7 +214,7 @@ local function save_layout(layout)
 end
 
 -- Called by workstation-monitors and the display panel; all settings are optional:
--- choice, scale, mode, layout ({ [output] = "<x>x<y>@<scale>" } of all extended monitors)
+-- choice, scale, mode, mirror (output to copy), layout ({ [output] = "<x>x<y>@<scale>" } of all extended monitors)
 function M.configure(output, settings)
   local monitor = connected(output)
   if not monitor then
@@ -233,6 +236,9 @@ function M.configure(output, settings)
   if settings.mode then
     save_for_monitor("monitor-modes", key(monitor), settings.mode)
     mode_overrides[output] = nil
+  end
+  if settings.mirror then
+    save_for_monitor("monitor-mirrors", key(monitor), settings.mirror)
   end
   if settings.layout then
     save_layout(settings.layout)
