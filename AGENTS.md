@@ -108,6 +108,17 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **Autostart app**: `launch(workspace, class, command)`, or `background(command)` for tray-only apps, in `hosts/<hostname>.lua`.
   Epic Games: its own start on boot setting writes `~/.config/autostart`; tray/network ordering in the `app-epic…@autostart.service.d` drop-in.
 
+## Laptop battery (Acer A715-42G, measured December 2026)
+
+At 70% brightness, apps open, Claude idle: 6.7-7.1 W before, 6.2 W after; 5.2 W at 20% brightness. Screen off: 3.1-3.6 W, so the panel is the largest part left.
+
+- Helped: `prefersReducedMotion` in Claude Code (0.7 W while it works in view: redrawing the terminal costs power, on another workspace it costs about 0.1 W), slower polling in `tmux.conf` and `bar/Status.qml` (0.35 W; keep intervals long), `system/usr/local/bin/workstation-power-tune` on battery (about 0.5 W measured beforehand, CPU preference is half of it), brightness 70% → 20% (1-1.5 W, set by hand).
+- No gain: blur off, panel power savings (ABM), Bluetooth off, Tailscale down, OneDrive and workstation-connect off. Zen, Discord and Snapchat together cost 0.1-0.3 W; Zen writes to disk in short bursts, not constantly.
+- Not possible: PSR, amdgpu refuses it even with `amdgpu.dcfeaturemask=0xa`. SATA stays active and L1 ASPM only takes effect on ethernet, the kernel ignores the rest without an error.
+- Already fine: NVIDIA GPU in D3cold, 60 Hz, wifi power save, NVMe.
+- No shorter dim or screen-off timeouts: I suspend the laptop myself when I leave it.
+- Measuring: `current_now` × `voltage_now` of BAT1 lags, so wait 60-75 s after every change, then average. On battery, nobody touching it, Claude idle (script in the background), hypridle stopped and started again after. Runs differ by up to 0.3 W. `lspci` wakes the NVIDIA GPU.
+
 ## Distros
 
 Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it to the "Fedora support" issue (#12; edit its body, no comments).
