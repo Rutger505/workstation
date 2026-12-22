@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+# The LUKS passphrase typed to resume from hibernation already proves who's there, so the lock screen opens by itself.
+# post also runs with action hibernate when hibernating failed and nobody typed anything. Only a real resume was off for
+# seconds: the clock that counts sleep (BOOTTIME) then runs ahead of the one that doesn't (MONOTONIC).
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+MIN_OFF_SECONDS = 5
+before = Path("/run/workstation-hibernate-slept")
+
+
+def slept():
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
+def output(*command):
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
+def root_is_encrypted():
+    return "crypt" in output("lsblk", "-nso", "TYPE", output("findmnt", "-nvo", "SOURCE", "/").strip()).split()
+
+
+if os.environ.get("SYSTEMD_SLEEP_ACTION") != "hibernate":
+    sys.exit()
+if sys.argv[1] == "pre":
+    before.write_text(str(slept()))
+elif before.exists():
+    off = slept() - float(before.read_text())
+    before.unlink()
+    unlock = off >= MIN_OFF_SECONDS and root_is_encrypted()
+    print(f"workstation-hibernate-unlock: off for {off:.1f}s, {'unlocking' if unlock else 'staying locked'}")
+    if unlock:
+        subprocess.run(["loginctl", "unlock-sessions"], check=True)
