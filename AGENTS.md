@@ -118,6 +118,8 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 
 - Keep it minimal: no comments unless a non-obvious why, no logging, no feature flags, no fallbacks for situations that can't happen on Arch or Fedora.
 - Every install script must be safe to rerun.
+- Anything Rutger must do by hand on a machine (sign in, a setting inside an app, pairing) ALWAYS goes in the "Left to do" list at the end of `install.sh`, also when you already told him in chat: he forgets it.
+  From the install script of that app/group: `echo "<App>: <what to do>" >>"$WORKSTATION_TODO"`, only while it isn't done yet (check the app's config; example `install/optional/gaming.arch.sh`).
 - Directories apps write into (`~/.ssh`, `~/.local/share/applications`, ...) are created by `install.sh` first; systemd drop-in dirs and `real_dirs` stay real dirs via `workstation-stow`, else stow folds them into a symlink to the repo.
 - Test on both distros before calling something done (VMs are fine).
 - Docs: user-visible change → README (Wishes, Top bar, Keybindings, Theme).
