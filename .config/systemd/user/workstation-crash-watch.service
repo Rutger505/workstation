@@ -1,5 +1,5 @@
 [Unit]
-Description=Notify about crashed programs and failed system services
+Description=Notify about crashed programs and failed services
 PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
