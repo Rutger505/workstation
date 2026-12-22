@@ -1,0 +1,6 @@
+#!/bin/bash
+# Checksums of everything install.sh applies: install.sh saves them, test/vm compares them to spot a stale VM
+set -euo pipefail
+
+cd "$(dirname "$(realpath "$0")")/.."
+find install.sh install system -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum

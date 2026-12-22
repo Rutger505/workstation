@@ -3,7 +3,7 @@
 # Screen via QMP screendump, input via QMP send-key, shell via SSH, serial console in $VM_DIR/<distro>.serial.log.
 #
 #   test/vm <distro> install          fresh archinstall from the latest ISO, then snapshot "base"
-#   test/vm <distro> up               boot (arch-luks: types the passphrase), wait for SSH
+#   test/vm <distro> up               boot (arch-luks: types the passphrase), wait for SSH; up, sync and status end with when install.sh last finished
 #   test/vm <distro> ssh [CMD...]     shell / command in the guest (user arch, key auth, passwordless sudo)
 #   test/vm <distro> sync             copy the working tree (uncommitted changes too) to ~/.local/share/workstation
 #   test/vm <distro> shot [FILE]      screenshot as PNG (default $VM_DIR/<distro>.png)
@@ -86,6 +86,22 @@ authorize_key() {
   local key
   key=$(cat "$HOME/.ssh/id_ed25519.pub")
   ssh_pass "mkdir -p ~/.ssh && chmod 700 ~/.ssh && grep -qxF '$key' ~/.ssh/authorized_keys 2>/dev/null || echo '$key' >> ~/.ssh/authorized_keys"
+}
+
+# One line, so it survives `up | tail -1`
+install_age() {
+  local state installed_at manifest changed
+  # shellcheck disable=SC2016 # expands in the guest
+  state=$(ssh_guest 'f=~/.local/state/workstation/installed; [ ! -f $f ] || { date -r $f "+%F %H:%M"; cat $f; }')
+  [[ -n $state ]] || { echo "last install.sh: NONE on record in this VM"; return; }
+  installed_at=$(head -n 1 <<<"$state")
+  manifest=$(tail -n +2 <<<"$state")
+  changed=$(diff <(echo "$manifest") <("$here/install-manifest") | awk '/^[<>]/ {print $3}' | sort -u || true)
+  if [[ -z $changed ]]; then
+    echo "last install.sh: $installed_at, up to date with this tree"
+  else
+    echo "last install.sh: $installed_at, STALE: $(wc -l <<<"$changed") files changed since ($(head -n 5 <<<"$changed" | paste -sd ' ')), rerun install.sh"
+  fi
 }
 
 send_key() { # one combo, e.g. meta_l-ret
@@ -309,7 +325,7 @@ install() {
 case $cmd in
   install) install ;;
   up)
-    running && { echo "$distro already running (ssh port $port)"; exit 0; }
+    running && { echo "$distro already running (ssh port $port)"; install_age; exit 0; }
     [[ -f $disk ]] || die "no disk, run: test/vm $distro install"
     start_vm
     echo "booting $distro"
@@ -321,12 +337,14 @@ case $cmd in
     # install/firewall.sh denies incoming traffic; QEMU's user network forwards SSH from 10.0.2.2
     ssh_guest "sudo sh -c 'mkdir -p /etc/systemd/system/ufw.service.d && printf \"[Service]\\nExecStartPost=/usr/bin/ufw allow from 10.0.2.2 to any port 22 proto tcp comment test-vm\\n\" >/etc/systemd/system/ufw.service.d/test-vm.conf && systemctl daemon-reload'"
     echo "up: test/vm $distro ssh"
+    install_age
     ;;
   ssh) ssh_guest "$@" ;;
   sync)
     tar -C "$here/.." --exclude-vcs --exclude-vcs-ignores -cf - . \
       | ssh_guest 'rm -rf ~/.local/share/workstation && mkdir -p ~/.local/share/workstation && tar -xf - -C ~/.local/share/workstation'
     echo "synced to ~/.local/share/workstation: test/vm $distro ssh '~/.local/share/workstation/install.sh'"
+    install_age
     ;;
   shot)
     out=$(realpath -m "${1:-$VM_DIR/$distro.png}")
@@ -358,7 +376,8 @@ case $cmd in
     ;;
   status)
     if running; then echo "$distro running (pid $(cat "$pidfile"), ssh port $port)"; else echo "$distro down"; fi
-    [[ -f $disk ]] && qemu-img snapshot -l "$disk" | tail -n +3 | awk '{print "snapshot: " $2}' || true
+    [[ -f $disk ]] && qemu-img snapshot -U -l "$disk" | tail -n +3 | awk '{print "snapshot: " $2}' || true
+    if running; then install_age; fi
     ;;
   *) die "unknown command '$cmd'" ;;
 esac

@@ -130,7 +130,9 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
   Always `down` when done.
 - `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`; `reset` = `restore base`. archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Snapshots: `base`, `system` (`arch`: part 2 installed, booted once).
-  `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `install/` changed since → rebuild it: `reset`, `up`, `sync`, `install.sh` (~40 min on the rocky VM, mostly compiling fastui), reboot, check a `shot`, `down`, delete the old `system`, `save system`.
+  `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `up`, `sync` and `status` end with `last install.sh: <date>` and `STALE` + files when `install.sh`, `install/` or `system/` changed since (`test/install-manifest`, saved by `install.sh` in `~/.local/state/workstation/installed`).
+  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system` (~40 min on the rocky VM, mostly compiling fastui).
+  After either: reboot, check a `shot`, `down`, delete the old `system`, `save system`.
   Start tests from `restore system`.
   Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB).
   UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM (`$VM_DIR/<distro>.tpm`) aren't in snapshots: they survive `restore base`; `install` resets both.
