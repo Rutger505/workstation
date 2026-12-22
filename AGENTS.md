@@ -1,8 +1,8 @@
 # workstation: agent notes
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
-Successor to dev-env (Omarchy), but without Omarchy: nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Don't port things from dev-env unless asked.
+Replaced dev-env (Omarchy, retired) on laptop and desktop; nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
+Also on the headless zeroclaw agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `zeroclaw`), never `install.sh` there. Shell and CLI configs must work without uwsm/Hyprland/gsettings.
 README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where and how to change things.
 
 ## Git workflow
