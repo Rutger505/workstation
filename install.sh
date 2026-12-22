@@ -113,6 +113,10 @@ for script in "${scripts[@]}"; do
   "./$script"
 done
 
+# What this machine was installed from, test/vm compares it with the working tree
+mkdir -p "$HOME/.local/state/workstation"
+../test/install-manifest >"$HOME/.local/state/workstation/installed"
+
 if [ -s "$WORKSTATION_TODO" ]; then
   echo "Left to do:"
   sed 's/^/- /' "$WORKSTATION_TODO"
