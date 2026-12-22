@@ -1,0 +1,10 @@
+[Unit]
+Description=Power settings for battery or mains
+After=suspend.target hibernate.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/workstation-power-tune
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target suspend-then-hibernate.target

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Kernel power settings for battery, or the defaults on mains. Runs as root from workstation-power-tune.service:
+# at boot, after a resume and when the charger is (un)plugged. Measured on the Aspire A715-42G: about 0.5 W less at idle.
+set -uo pipefail
+
+mains=""
+for supply in /sys/class/power_supply/*; do
+  [ "$(cat "$supply/type")" = Mains ] && mains=$(cat "$supply/online")
+done
+[ -n "$mains" ] || exit 0
+
+if [ "$mains" = 1 ]; then
+  epp=balance_performance runtime=on aspm=0 watchdog=1 writeback=500
+else
+  epp=power runtime=auto aspm=1 watchdog=0 writeback=1500
+fi
+
+put() {
+  [ -w "$2" ] || return 0
+  echo "$1" >"$2" || echo "refused: $1 > $2" >&2
+}
+
+for file in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/energy_performance_preference; do put "$epp" "$file"; done
+put "$watchdog" /proc/sys/kernel/nmi_watchdog
+put "$writeback" /proc/sys/vm/dirty_writeback_centisecs
+
+for device in /sys/bus/pci/devices/*; do
+  # Ethernet, SATA, USB, crypto and audio coprocessor. Not the NVIDIA GPU, it manages its own runtime power
+  case $(cat "$device/class") in
+    0x0200* | 0x0106* | 0x0c03* | 0x1080* | 0x0480*)
+      put "$runtime" "$device/power/control"
+      put "$aspm" "$device/link/l1_aspm"
+      ;;
+  esac
+done

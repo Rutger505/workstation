@@ -63,3 +63,9 @@ case "$1" in
     ;;
 esac
 EOF
+
+# Lower power settings on battery: system/usr/local/bin/workstation-power-tune
+sudo systemctl daemon-reload
+sudo udevadm control --reload
+sudo systemctl enable workstation-power-tune.service
+sudo systemctl restart workstation-power-tune.service
