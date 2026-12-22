@@ -7,5 +7,5 @@ Description=Wait for the network to be online
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'until busctl get-property org.freedesktop.network1 /org/freedesktop/network1 org.freedesktop.network1.Manager OnlineState | grep -q -e online -e partial; do sleep 1; done'
+ExecStart=/bin/sh -c 'until busctl get-property org.freedesktop.network1 /org/freedesktop/network1 org.freedesktop.network1.Manager OnlineState | grep -q -e online -e partial; do sleep 0.1; done'
 TimeoutStartSec=30
