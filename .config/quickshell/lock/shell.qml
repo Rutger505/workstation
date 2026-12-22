@@ -10,6 +10,7 @@ ShellRoot {
   id: root
   property string password: ""
   property string status: ""
+  property Item focusedInput
   readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? null
 
   PamContext {
@@ -48,6 +49,27 @@ ShellRoot {
     }
   }
 
+  component Caption: Panel {
+    property alias text: label.text
+    property alias textColor: label.color
+
+    anchors.horizontalCenter: parent.horizontalCenter
+    visible: text !== ""
+    width: Math.min(label.implicitWidth + 20, parent.width)
+    height: label.implicitHeight + 12
+    border.color: Theme.border
+
+    Label {
+      id: label
+      anchors.centerIn: parent
+      width: parent.width - 20
+      horizontalAlignment: Text.AlignHCenter
+      wrapMode: Text.Wrap
+      maximumLineCount: 4
+      elide: Text.ElideRight
+    }
+  }
+
   WlSessionLock {
     id: lock
     locked: true
@@ -55,6 +77,15 @@ ShellRoot {
     WlSessionLockSurface {
       id: surface
       color: Theme.background
+
+      // Hyprland can leave every lock surface without keyboard focus (e.g. the focused monitor was unplugged)
+      // and only looks again when the mouse moves or a surface commits a frame
+      Timer {
+        interval: 250
+        repeat: true
+        running: !root.focusedInput
+        onTriggered: field.Window.window.update()
+      }
 
       Image {
         anchors.fill: parent
@@ -100,6 +131,12 @@ ShellRoot {
             width: parent.width - 20
             anchors.verticalCenter: parent.verticalCenter
             focus: true
+            onActiveFocusChanged: {
+              if (activeFocus)
+                root.focusedInput = input;
+              else if (root.focusedInput === input)
+                root.focusedInput = null;
+            }
             onTextChanged: root.password = text
             readOnly: pam.active
             echoMode: TextInput.Password
@@ -129,21 +166,13 @@ ShellRoot {
           }
         }
 
-        WallpaperLabel {
-          width: parent.width
-          visible: text !== ""
+        Caption {
           text: root.status
-          color: Theme.red
-          horizontalAlignment: Text.AlignHCenter
-          wrapMode: Text.Wrap
+          textColor: Theme.red
         }
 
-        WallpaperLabel {
-          width: parent.width
-          visible: text !== ""
+        Caption {
           text: root.player ? [root.player.trackTitle, root.player.trackArtist].filter(s => s).join(" - ") : ""
-          horizontalAlignment: Text.AlignHCenter
-          elide: Text.ElideRight
         }
       }
     }
