@@ -143,7 +143,6 @@ System tools (Super+Ctrl):
 
 Other:
 - Media keys: volume, brightness (5% steps, lowest 1%), play/pause/next
-- Alt+F6: autoclicker
 
 ### Theme
 
