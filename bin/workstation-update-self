@@ -35,6 +35,10 @@ bin/workstation-stow --adopt || fail "Stow failed"
 git checkout -- .
 # Before the theme: it restarts wallpaper.service, which must run the new unit file
 systemctl --user daemon-reload || fail "Reloading user units failed"
+# qs reloads on the merge, before stow links new files, and then doesn't notice them
+if ! git diff --quiet --diff-filter=A "$old" @ -- .config/quickshell; then
+  systemctl --user try-restart quickshell.service || fail "Restarting quickshell failed"
+fi
 if ! git diff --quiet "$old" @ -- theme bin/workstation-theme; then
   bin/workstation-theme || fail "Rendering the theme failed"
 fi
