@@ -9,4 +9,4 @@ require("monitors").set({
 
 autostart.launch(2, "^zen$", autostart.after_network("zen-browser"))
 autostart.launch(3, "^(discord|com\\.discord\\.libdiscord)$", autostart.after_network("discord"))
-autostart.launch(4, "^steam$", autostart.after_network("steam"))
+autostart.background(autostart.after_network("steam -silent"))

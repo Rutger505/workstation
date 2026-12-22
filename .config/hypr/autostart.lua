@@ -1,4 +1,5 @@
--- Boot-time apps for the host files: launch(workspace, class, command), at the top level of the file
+-- Boot-time apps for the host files, at the top level of the file: launch(workspace, class, command),
+-- or background(command) for apps that start without a window
 local M = {}
 
 -- A config reload drops all rules and timers and doesn't fire hyprland.start again, and reloads happen
@@ -29,14 +30,18 @@ hl.on("hyprland.start", function()
   end
 end)
 
+function M.background(command)
+  hl.on("hyprland.start", function()
+    hl.exec_cmd(command)
+  end)
+end
+
 -- A window rule instead of the [workspace N] exec annotation, which only matches processes
 -- Hyprland spawned itself and so misses apps started as uwsm services or handed off to a browser.
 -- monitors.lua binds the workspace to its monitor.
 function M.launch(workspace, class, command)
   boot_rule(60, { match = { class = class }, workspace = workspace .. " silent" })
-  hl.on("hyprland.start", function()
-    hl.exec_cmd(command)
-  end)
+  M.background(command)
 end
 
 function M.after_network(command)
