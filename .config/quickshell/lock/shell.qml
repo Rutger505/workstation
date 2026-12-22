@@ -88,12 +88,10 @@ ShellRoot {
         width: 360
         spacing: 16
 
-        Rectangle {
+        Panel {
           id: field
           width: parent.width
           height: input.implicitHeight + 20
-          color: Theme.surface
-          border.width: 2
           border.color: pam.active ? Theme.accent : root.status ? Theme.red : Theme.border
 
           TextInput {

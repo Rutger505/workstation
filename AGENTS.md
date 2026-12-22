@@ -7,12 +7,15 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 ## Git workflow
 
+On the rocky VM: worktree branch, commit, `--no-ff` merge to main and push yourself, no need to ask; never edit the live checkout there. The rest of this section is for the laptop and desktop.
+
 Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
 Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
 A commit there is pushed by `workstation-update-self` within seconds (`.path` unit): committing = publishing.
 Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
-One branch for both distros, never arch/fedora branches.
+
+Everywhere: one branch for both distros, never arch/fedora branches.
 
 ## Commands
 
@@ -39,10 +42,10 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - `install/optional/<group>[.<distro>].lst|.sh`, files its script uses in `install/optional/<group>/`.
 - `install/*.sh`: setup steps (e.g. `theme.sh`, `quickshell.sh`, `systemd-boot.arch.sh`, `update-self.sh`).
 - `system/`: mirrors `/`, copied (not linked) as root: removing a file here doesn't remove it from machines. Files needing the user or machine (getty autologin, kernel cmdline) are written by their install script instead. Arch boot: `system/usr/local/bin/workstation-boot-sync` (snapper plugin + pacman hook) writes an entry per kernel and per pinned snapshot; must work with and without LUKS.
-- `bin/`: on `PATH` via `.config/shell/env.sh` (sourced by zsh and `.config/uwsm/env`), not stowed. Named `workstation-<thing>`, except `cc-tokens` and `t3-thread`. Notables: `workstation-menu` (dmenu: stdin lines → chosen line on stdout, exit 1 on cancel), `workstation-machine` (laptop|desktop from a system battery; laptop-only behaviour branches on it), `workstation-update-self` (timer 15 min + `.path` on local commits + ntfy listener: push, fast-forward, `stow --adopt` + `git checkout -- .`, reload user units, re-theme; `install/` changed → only a notification to run install.sh).
+- `bin/`: on `PATH` via `.config/shell/env.sh` (sourced by zsh and `.config/uwsm/env`), not stowed. Named `workstation-<thing>`, except `cc-tokens` and `t3-thread`. Notables: `workstation-menu` (dmenu: stdin lines → chosen line on stdout, exit 1 on cancel), `workstation-machine` (laptop|desktop from a system battery; laptop-only behaviour branches on it), `workstation-wifi` (Python, iwd over D-Bus + ping/speed; JSON lines to and from the WiFi panel, protocol at its top), `workstation-update-self` (timer 15 min + `.path` on local commits + ntfy listener: push, fast-forward, `stow --adopt` + `git checkout -- .`, reload user units, re-theme; `install/` changed → only a notification to run install.sh).
 - `.config/hypr/`: Lua config (`hl.*` API). `hyprland.lua` requires `looknfeel`, `input`, `rules` (window rules), `bindings` (all binds), `keybinds` (opens the overlay after 1 s Super hold), `autostart` (`launch(workspace, class, command)` for host files), `monitors`; then `hosts/<hostname>.lua` if present (monitor order via `monitors.set`, per-machine env, autostart). Monitor 1 gets workspace 1, the last one the rest up to 9; unknown monitors: `workstation-monitors` asks once, saved in `~/.local/state/workstation/monitors`.
 - `.config/hypr/hypridle*.conf`: idle; laptop variant via `hypridle.service.d/machine.conf`.
-- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl. `~/.local/share/applications`, fuzzy, `uwsm app --`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Label`, `Tooltip`).
+- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl. `~/.local/share/applications`, fuzzy, `uwsm app --`), `wifi/` (panel + form on top of `bin/workstation-wifi`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Panel` = window-like frame, `Label`, `Tooltip`).
 - `.config/quickshell/bar/`: `Bar.qml` layout (islands per screen), `Status.qml` = all script modules (`Script { command, interval | stream: true }`), `ScriptModule.qml` renders one, native modules `Audio`, `Bluetooth`, `Clock`, `Tray`, `Workspaces`, `SystemStats`.
 - `.config/quickshell/lock/`: lock screen, separate instance only while locked (`qs -p ~/.config/quickshell/lock`, from hypridle's `lock_cmd`), `lock/common` symlink, PAM `system/etc/pam.d/workstation-lock`.
 - `.config/systemd/user/`: user units (`quickshell`, `wallpaper` (swaybg), `tmux`, `cliphist`, update-self, `workstation-crash-watch` (journal → crash/OOM notifications, click opens claude), `network-online.target` on networkd) + drop-ins.
@@ -58,7 +61,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **Keybind**: `bind(keys, description, action)` in `.config/hypr/bindings.lua` (scheme at its top; apps via `app()`/`focus_or_launch()`/`tui()`) → README "Keybindings". Description feeds Super+F1 (`workstation-cheatsheet`) and the overlay automatically.
 - **Window rule**: `hl.window_rule({ name, match, ... })` in `.config/hypr/rules.lua`; one machine only → `hosts/<hostname>.lua`.
 - **Bar script module**: `bin/workstation-<x>-status` prints `{"text","tooltip","class"}` (nothing = hidden; `stream: true` = one line per change) → `Script` property in `bar/Status.qml` (interval or stream) → `ScriptModule { script: Status.<x> }` in the right `Island` in `Bar.qml` → README "Top bar". Refresh from outside: `qs ipc call bar refresh <script>`. Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
-- **Quickshell component**: own dir + root in `shell.qml`; colors only from `Theme`; reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
+- **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
 - **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`). Never hardcode colors in configs.
 - **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`. Per-distro path/binary difference → install script (symlink, alternative), not two configs.
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.
@@ -89,6 +92,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - After part 2 Hyprland runs on tty1 via autologin. Over ssh: `hyprctl -i 0 ...` (Lua dispatch: `hyprctl -i 0 dispatch 'hl.dsp.exit()'`); `qs ipc`/`wl-copy`: `export WAYLAND_DISPLAY=wayland-1`. Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (only the first head shows in `shot`).
 - Optional group `ssh-server` replaces `authorized_keys` and disables password auth → locks `test/vm` out: run its script by hand, undo both before `down`.
 - `VM_GUI=1` (not on the rocky VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa. `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window. `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1. `VM_DISK` (GiB) at `install`. `test/vm fedora`: #12.
+- WiFi: `modprobe mac80211_hwsim radios=N` in the guest, move all but one phy into a netns (`iw phy <phy> set netns name ap`) and run hostapd (own EAP server for eduroam; hidden: `ignore_broadcast_ssid=2`, iwd doesn't find `=1`) + dnsmasq there; `ip route del default` makes WiFi the default route, ssh keeps working.
 - Not testable in the VM → real hardware: battery (scripts: fake dir `BAT0/{type,scope,uevent}`, charger `ucsi-source-psy-*/{online,voltage_now,current_max}` via `WORKSTATION_POWER_SUPPLY=<dir>`; user units: `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 works: QMP `system_wakeup`), real monitors, real GPU.
 
 ## Pitfalls
