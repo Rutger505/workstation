@@ -32,6 +32,7 @@ Scope {
   readonly property var rows: [
     ...(display && !display.disabled ? ["brightness", ...(display.mirror ? [] : ["scale"]), "refresh"] : []),
     ...(multiple ? ["layout", "choice"] : []),
+    ...(display?.mirror && extended.length > 1 ? ["mirror"] : []),
     ...(extended.length > 1 ? workspaceIds.map(id => `workspace ${id}`) : [])
   ]
   // The popup for a new monitor also saves where it goes (right, left, above)
@@ -67,7 +68,7 @@ Scope {
     return values.reduce((best, candidate, i) => Math.abs(candidate - value) < Math.abs(values[best] - value) ? i : best, 0);
   }
 
-  function parseDisplay(monitor: var): var {
+  function parseDisplay(monitor: var, monitors: var): var {
     const mirror = monitor.mirrorOf !== "none";
     const sideways = monitor.transform % 2 === 1;
     const resolution = `${monitor.width}x${monitor.height}`;
@@ -81,6 +82,7 @@ Scope {
       model: monitor.model,
       disabled: monitor.disabled,
       mirror,
+      mirrorOf: monitors.find(other => String(other.id) === monitor.mirrorOf)?.name ?? "",
       extended: !monitor.disabled && !mirror,
       focused: monitor.focused,
       width: monitor.width,
@@ -159,6 +161,11 @@ Scope {
     configure(`choice = '${value}'`);
   }
 
+  function mirrorOf(output: string): void {
+    displays = displays.map(other => other === display ? Object.assign({}, other, { mirrorOf: output }) : other);
+    configure(`mirror = '${output}'`);
+  }
+
   function assign(id: int, output: string): void {
     owners = Object.assign({}, owners, { [id]: output });
     lua(`require('monitors').assign_workspace(${id}, '${output}')`);
@@ -198,7 +205,11 @@ Scope {
       select(cycle(map.boxes.map(box => box.name), display.name, by));
     else if (row === "choice")
       choiceCursor = cycle(choices.map(choice => choice.value), choiceCursor, by);
-    else if (row.startsWith("workspace ")) {
+    else if (row === "mirror") {
+      const output = cycle(extended.map(display => display.name), display.mirrorOf, by);
+      if (output !== display.mirrorOf)
+        mirrorOf(output);
+    } else if (row.startsWith("workspace ")) {
       const id = Number(row.split(" ")[1]);
       const output = cycle(extended.map(display => display.name), owners[id], by);
       if (output !== owners[id])
@@ -276,7 +287,7 @@ Scope {
         for (const rule of rules.filter(rule => rule.enabled && rule.monitor))
           owners[rule.workspaceString] = rule.monitor;
         root.owners = owners;
-        root.displays = monitors.filter(monitor => monitor.name !== "FALLBACK").map(root.parseDisplay);
+        root.displays = monitors.filter(monitor => monitor.name !== "FALLBACK").map(monitor => root.parseDisplay(monitor, monitors));
         if (!applyTimer.running && !settle.running)
           root.pending = {};
         root.choiceCursor = root.choice;
@@ -513,6 +524,21 @@ Scope {
             onPicked: value => {
               root.row = "choice";
               root.choose(value);
+            }
+          }
+        }
+
+        SettingRow {
+          visible: root.rows.includes("mirror")
+          label: "Mirror of"
+          current: root.row === "mirror"
+
+          Choices {
+            options: root.extended.map(display => ({ value: display.name, text: display.name }))
+            value: root.display?.mirrorOf ?? ""
+            onPicked: output => {
+              root.row = "mirror";
+              root.mirrorOf(output);
             }
           }
         }

@@ -84,7 +84,7 @@ Item {
           horizontalAlignment: Text.AlignHCenter
           elide: Text.ElideRight
           font.pixelSize: Theme.fontSize - 2
-          text: box.display?.disabled ? "off" : box.display?.mirror ? "mirror" : `${box.place.x}, ${box.place.y}`
+          text: box.display?.disabled ? "off" : box.display?.mirror ? `mirror of ${box.display.mirrorOf}` : `${box.place.x}, ${box.place.y}`
           color: box.active ? Theme.background : Theme.muted
         }
       }
