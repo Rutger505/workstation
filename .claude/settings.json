@@ -1,4 +1,5 @@
 {
+  "prefersReducedMotion": true,
   "env": {
     "DISABLE_AUTOUPDATER": "1"
   },
