@@ -81,7 +81,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
@@ -104,6 +104,8 @@ What it must do, not how.
   - j/k or arrows, Enter disconnects/connects/pairs (pair = pair, trust, connect), d forgets, p toggles power, Esc closes.
   - Connecting first makes the phone (workstation-connect) let go of the device, else it refuses a second host. It retries for about 15 s while the device is still busy or unreachable after that, or the phone link is still coming back.
   - Pairing works for Just Works devices (headphones, speakers); no PIN/passkey prompt. Pairable is on only while pairing, so the device is bonded (link key stored); a failed pairing says to put the device in pairing mode.
+- Audio panel: shell picker like the menus: outputs, inputs (check = default), and the apps playing or recording, each with volume and mute.
+  - j/k or arrows, h/l or left/right (or scroll, or drag the slider) changes the volume, up to 100%, Enter or click makes a device the default, m or a click on the icon mutes, w opens wiremix (card profiles, moving one app to another device), Esc closes.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
@@ -140,7 +142,7 @@ Apps (Super+Shift):
 System tools (Super+Ctrl):
 - W: WiFi panel
 - B: Bluetooth panel
-- A: audio (wiremix)
+- A: audio panel
 - T: btop
 - D: display panel
 - I: toggle idle inhibit (laptop only; no dim)
