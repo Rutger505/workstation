@@ -67,9 +67,9 @@ What it must do, not how.
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
 - Power button on the laptop locks instead of powering off (holding it still cuts the power in firmware).
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
-- Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
+- Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup). The display panel can move any of them to another monitor; every monitor keeps at least one.
   - Laptop with only its own screen: it gets 1-9.
-  - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D to change it.
+  - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D (display panel) to change it.
 - Tiling for everything, including apps Omarchy floats (Bitwarden etc.). Floating only for real pop-ups/dialogs. Never the scrolling layout.
 - No keybindings for theme switching, wallpaper cycling or other ricing; one fixed look.
 - Left-hand app launching: every app/tool shortcut reachable with the left hand only, so the right hand stays on the mouse. See Keybindings.
@@ -99,7 +99,8 @@ What it must do, not how.
   - j/k or arrows, Enter connects/disconnects, d forgets, h connects to a hidden network, r rescans, p toggles WiFi, Esc closes.
   - Asks for the password of a new network and of a known one whose password changed.
   - Enterprise (eduroam): username, password and optionally server domain, CA certificate and anonymous identity; PEAP + MSCHAPv2 or TTLS + PAP. Saving asks for the sudo password (iwd's config is root's). A failed login isn't kept.
-- Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
+- Display panel: brightness (backlight, or DDC/CI on external monitors), scale and refresh rate of the selected display. With more displays also a map of the layout (click one to select it), how the selected one is used (left, right, above, mirror, only, off) and which display each workspace 1-9 is on. Everything is remembered per monitor, except brightness. j/k or up/down picks a row, h/l or left/right changes it, Esc closes.
+- Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
 
@@ -137,7 +138,7 @@ System tools (Super+Ctrl):
 - B: bluetooth (bluetui)
 - A: audio (wiremix)
 - T: btop
-- D: displays (same popup as on monitor connect)
+- D: display panel
 - I: toggle idle inhibit (laptop only; no dim)
 - P: battery menu (laptop only): charger W/V/A, time to full/left
 - S: screenshot region (Print stays as alias)
