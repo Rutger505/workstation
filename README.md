@@ -65,6 +65,7 @@ What it must do, not how.
 - Idle, laptop only: dim screen to 10% at 5m. No machine locks or suspends by itself.
 - Desktop: no idle actions at all, never dims by itself (Sunshine, SSH). Wakes on LAN (magic packet) and keeps 192.168.178.190 next to its DHCP address, so the zeroclaw VM can start it.
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
+- Power button on the laptop locks instead of powering off (holding it still cuts the power in firmware).
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
 - Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
   - Laptop with only its own screen: it gets 1-9.
@@ -92,7 +93,7 @@ What it must do, not how.
 - App launcher: shell picker like the menus, with icons; fuzzy search over installed apps and webapps (name, generic name, keywords, command), Terminal apps open in ghostty.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
-- Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
+- Lock screen: just the wallpaper with clock and date at a quarter from the top, password field at three quarters with now playing below it, on every monitor; typing works right away without clicking; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
 - Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).

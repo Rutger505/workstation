@@ -5,6 +5,9 @@ set -euo pipefail
 
 install_packages powerstat powertop
 
+sudo mkdir -p /etc/systemd/logind.conf.d
+printf '[Login]\nHandlePowerKey=lock\n' | sudo tee /etc/systemd/logind.conf.d/power-key.conf >/dev/null
+
 # Hibernating pushes gigabytes to the encrypted swap first, and kswapd0 can't freeze
 # mid-write. The default 20s then aborts hibernation and the lid falls back to suspend.
 echo 'w /sys/power/pm_freeze_timeout - - - - 60000' | sudo tee /etc/tmpfiles.d/pm-freeze-timeout.conf >/dev/null
