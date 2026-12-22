@@ -2,7 +2,7 @@
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
 Replaced dev-env (Omarchy, retired) on laptop and desktop; nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Also on the headless rocky agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `zeroclaw`), never `install.sh` there. Shell and CLI configs must work without uwsm/Hyprland/gsettings.
+Also on the headless rocky agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `rocky`), never `install.sh` there. Shell and CLI configs must work without uwsm/Hyprland/gsettings.
 README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where and how to change things.
 
 ## Git workflow
