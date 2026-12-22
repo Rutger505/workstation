@@ -57,7 +57,7 @@ What it must do, not how.
   - Without LUKS: nothing typed at boot, autologin straight into Hyprland (OK for the desktop at home).
 - Login: no password on the TTY at boot; Hyprland starts on its own.
 - Keyring: gnome-keyring with an unencrypted default keyring (nothing to unlock it with at autologin), so apps like Discord and Chromium keep their secrets without a prompt.
-- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name) every failed system service (also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
+- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name), every failed service (system and user, also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
 - DNS: on the home LAN both AdGuard Home instances (192.168.178.205/.206) instead of the router's DNS, on any other network its own DNS. Detected per link by AdGuard's homelab rewrite answering over that interface, so Tailscale's LAN route on the laptop doesn't count as home.
 
 ### Hyprland
@@ -65,6 +65,7 @@ What it must do, not how.
 - Idle, laptop only: dim screen to 10% at 5m. No machine locks or suspends by itself.
 - Desktop: no idle actions at all, never dims by itself (Sunshine, SSH). Wakes on LAN (magic packet) and keeps 192.168.178.190 next to its DHCP address, so the zeroclaw VM can start it.
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
+- Power button on the laptop locks instead of powering off (holding it still cuts the power in firmware).
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
 - Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup). The display panel can move any of them to another monitor; every monitor keeps at least one.
   - Laptop with only its own screen: it gets 1-9.
@@ -80,7 +81,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network, bluetooth, CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), bluetooth, CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
@@ -92,8 +93,12 @@ What it must do, not how.
 - App launcher: shell picker like the menus, with icons; fuzzy search over installed apps and webapps (name, generic name, keywords, command), Terminal apps open in ghostty.
 - Notifications: plain popups top right on the focused monitor (max 5, action buttons, critical stays until dismissed). No history panel, no Do Not Disturb.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
-- Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
+- Lock screen: just the wallpaper with clock and date at a quarter from the top, password field at three quarters with now playing below it, on every monitor; typing works right away without clicking; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
+- WiFi panel: shell picker like the menus. Connection, IP, ping, packet loss (last 30 s, to 1.1.1.1) and current download/upload speed; on WiFi (no ethernet) also the networks: known, then available, with security and signal.
+  - j/k or arrows, Enter connects/disconnects, d forgets, h connects to a hidden network, r rescans, p toggles WiFi, Esc closes.
+  - Asks for the password of a new network and of a known one whose password changed.
+  - Enterprise (eduroam): username, password and optionally server domain, CA certificate and anonymous identity; PEAP + MSCHAPv2 or TTLS + PAP. Saving asks for the sudo password (iwd's config is root's). A failed login isn't kept.
 - Display panel: brightness (backlight, or DDC/CI on external monitors), scale and refresh rate of the selected display. With more displays also a map of the layout (click one to select it), how the selected one is used (left, right, above, mirror, only, off) and which display each workspace 1-9 is on. Everything is remembered per monitor, except brightness. j/k or up/down picks a row, h/l or left/right changes it, Esc closes.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
@@ -129,7 +134,7 @@ Apps (Super+Shift):
 - Rare apps (Snapchat webapp, Firefox, ...) via launcher only.
 
 System tools (Super+Ctrl):
-- W: WiFi (impala)
+- W: WiFi panel
 - B: bluetooth (bluetui)
 - A: audio (wiremix)
 - T: btop
@@ -144,7 +149,6 @@ System tools (Super+Ctrl):
 
 Other:
 - Media keys: volume, brightness (5% steps, lowest 1%), play/pause/next
-- Alt+F6: autoclicker
 
 ### Theme
 
@@ -156,5 +160,7 @@ Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation
 - Accent (active border, focused workspace, selection) blue `#7fa8e8`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
+- One shape: windows, menus, launcher, notifications, tooltips, polkit and the lock screen's password field share the same rounded corners and 2px outline. Only the OSD is a pill.
+- Bar islands: same fill as the panels, no outline (the accent outline marks what's active or on top, the bar is always there).
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 

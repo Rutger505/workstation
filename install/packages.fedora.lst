@@ -15,6 +15,7 @@ nodejs-npm
 onlyoffice-desktopeditors
 pipewire-pulseaudio
 pkgconf-pkg-config
+python3-gobject-base
 tmux
 wget2-wget
 yq

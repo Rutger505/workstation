@@ -297,10 +297,11 @@ function M.bind_workspaces()
     end
     workspace_rules = {}
     for id, owner in ipairs(owners) do
-      workspace_rules[#workspace_rules + 1] = hl.workspace_rule({ workspace = tostring(id), monitor = owner, default = id == first_workspace(owner) })
-      -- Toggled by show_workspaces; a separate rule so disabling it keeps the binding
+      -- Toggled by show_workspaces; a separate rule so disabling it keeps the binding.
+      -- First, while disabled: Hyprland merges a new rule into an enabled one for the same workspace
       persistent_rules[id] = hl.workspace_rule({ workspace = tostring(id), monitor = owner, persistent = true, enabled = false })
       workspace_rules[#workspace_rules + 1] = persistent_rules[id]
+      workspace_rules[#workspace_rules + 1] = hl.workspace_rule({ workspace = tostring(id), monitor = owner, default = id == first_workspace(owner) })
     end
   end
 

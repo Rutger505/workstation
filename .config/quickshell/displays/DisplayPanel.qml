@@ -315,14 +315,10 @@ Scope {
       onClicked: window.close()
     }
 
-    Rectangle {
+    Panel {
       anchors.centerIn: parent
       width: Math.min(38 * Theme.fontSize, window.width * 0.9)
       height: content.implicitHeight + 20
-      radius: 8
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       MouseArea {
         anchors.fill: parent
@@ -441,7 +437,7 @@ Scope {
           visible: root.multiple
           width: parent.width
           height: 10 * Theme.fontSize
-          radius: 4
+          radius: Theme.innerRadius
           color: Theme.background
           border.width: 1
           border.color: root.row === "layout" ? Theme.accent : "transparent"

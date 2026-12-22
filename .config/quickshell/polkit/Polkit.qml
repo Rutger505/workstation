@@ -39,13 +39,10 @@ Scope {
         password.forceActiveFocus();
     }
 
-    Rectangle {
+    Panel {
       anchors.centerIn: parent
       width: 420
       height: content.implicitHeight + 40
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       Column {
         id: content
@@ -84,6 +81,7 @@ Scope {
 
               Rectangle {
                 anchors.fill: parent
+                radius: Theme.innerRadius
                 color: parent.selected ? Theme.border : Theme.background
                 border.color: parent.selected ? Theme.accent : Theme.border
               }
@@ -100,6 +98,7 @@ Scope {
         Rectangle {
           width: parent.width
           height: password.implicitHeight + 16
+          radius: Theme.innerRadius
           color: Theme.background
           border.color: password.activeFocus ? Theme.accent : Theme.border
 

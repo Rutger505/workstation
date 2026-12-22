@@ -37,7 +37,7 @@ Item {
       y: (root.height - root.spanY * root.ratio) / 2 + (modelData.y - root.minY) * root.ratio + root.gap / 2
       width: modelData.w * root.ratio - root.gap
       height: modelData.h * root.ratio - root.gap
-      radius: 4
+      radius: Theme.innerRadius
       color: active ? Theme.accent : display.extended ? Theme.border : "transparent"
       border.width: 1
       border.color: active ? Theme.accent : Theme.muted

@@ -10,3 +10,6 @@ skip_dir = ".git"
 # Check for remote changes every 5 minutes while in monitor mode
 monitor_interval = "300"
 use_recycle_bin = "true"
+
+# No popup on every normal start; other notifications stay on. Needs 2.5.12, older versions refuse to start on it
+notify_monitor_start = "false"

@@ -15,4 +15,8 @@ if [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/onedrive/refresh_token" ]; then
   onedrive
 fi
 
-echo "OneDrive: $next_step" >>"$WORKSTATION_TODO"
+if ! systemctl --user is-enabled --quiet onedrive; then
+  echo "OneDrive: $next_step" >>"$WORKSTATION_TODO"
+elif systemctl --user is-failed --quiet onedrive; then
+  echo "OneDrive: the service failed and nothing syncs, see 'journalctl --user -u onedrive'. If it asks for a resync: check the plan with 'onedrive --sync --resync --dry-run --verbose', run 'onedrive --sync --resync', then 'systemctl --user restart onedrive'" >>"$WORKSTATION_TODO"
+fi

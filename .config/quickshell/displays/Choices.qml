@@ -22,7 +22,7 @@ Row {
       readonly property bool active: modelData.value === root.value
       width: text.implicitWidth + 14
       height: text.implicitHeight + 5
-      radius: 4
+      radius: Theme.innerRadius
       color: active ? Theme.accent : "transparent"
       border.width: 1
       border.color: active || modelData.value === root.cursor ? Theme.accent : Theme.border

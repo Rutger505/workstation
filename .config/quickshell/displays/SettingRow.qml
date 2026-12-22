@@ -9,7 +9,7 @@ Rectangle {
 
   width: parent?.width ?? 0
   height: Theme.fontSize + 15
-  radius: 4
+  radius: Theme.innerRadius
   color: current ? Theme.background : "transparent"
 
   Label {
