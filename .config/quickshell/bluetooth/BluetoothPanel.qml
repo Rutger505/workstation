@@ -24,7 +24,6 @@ Scope {
   ]
   property string selected
   readonly property BluetoothDevice current: devices.find(device => device.address === selected) ?? devices[0] ?? null
-  property BluetoothDevice pairing
   property string connecting
   property string status
   // StartDiscovery fails with "Resource Not Ready" while Powered is already true but PowerState not yet "on"
@@ -56,12 +55,8 @@ Scope {
     status = "";
     if (device.connected)
       device.disconnect();
-    else if (device.paired)
+    else
       connect(device);
-    else if (!device.pairing) {
-      pairing = device;
-      device.pair();
-    }
   }
 
   function connect(device: BluetoothDevice): void {
@@ -79,10 +74,8 @@ Scope {
   }
 
   function detail(device: BluetoothDevice): string {
-    if (device.pairing)
-      return "pairing…";
     if (device.address === connecting)
-      return "connecting…";
+      return device.paired ? "connecting…" : "pairing…";
     if (device.state === BluetoothDeviceState.Disconnecting)
       return "disconnecting…";
     if (device.state === BluetoothDeviceState.Connecting)
@@ -118,26 +111,6 @@ Scope {
       return "blocked (rfkill)";
     default:
       return "off";
-    }
-  }
-
-  Connections {
-    target: root.pairing
-
-    function onPairedChanged(): void {
-      const device = root.pairing;
-      if (!device.paired)
-        return;
-      root.pairing = null;
-      device.trusted = true;
-      root.connect(device);
-    }
-
-    function onPairingChanged(): void {
-      if (root.pairing.pairing || root.pairing.paired)
-        return;
-      root.status = "Pairing " + root.pairing.name + " failed";
-      root.pairing = null;
     }
   }
 
