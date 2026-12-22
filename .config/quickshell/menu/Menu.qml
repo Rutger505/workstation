@@ -15,6 +15,9 @@ Scope {
   property var items: []
   readonly property var words: input.text.toLowerCase().split(" ").filter(word => word !== "")
   readonly property var shown: items.filter(item => words.every(word => item.search.includes(word)))
+  readonly property int rowHeight: metrics.height + 8
+  readonly property int imageHeight: 80
+  readonly property int listHeight: items.reduce((sum, item) => sum + (item.imageId ? imageHeight : rowHeight), 0)
   readonly property int longest: items.reduce((max, item) => Math.max(max, item.display.length), 0)
 
   // The script blocks reading its FIFO: a line selects, closing it empty cancels. A second menu cancels the first.
@@ -72,8 +75,10 @@ Scope {
       if (root.result === "")
         return;
       root.items = text().split("\n").filter(line => line !== "").map(line => {
-        const display = line.split("\t").slice(root.withNth - 1).join("\t");
-        return { line, display, search: display.toLowerCase() };
+        const image = line.match(/^(\d+)\t\[\[ binary data (.*) (\S+ \d+x\d+) \]\]$/); // from cliphist
+        const imageId = image?.[1] ?? "";
+        const display = image ? `${image[3]}, ${image[2]}` : line.split("\t").slice(root.withNth - 1).join("\t");
+        return { line, display, imageId, search: display.toLowerCase() };
       });
       input.text = "";
       window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
@@ -162,7 +167,7 @@ Scope {
         ListView {
           id: list
           width: parent.width
-          height: Math.min(root.items.length, root.info ? 20 : 15) * (metrics.height + 8)
+          height: Math.min(root.listHeight, (root.info ? 20 : 15) * root.rowHeight)
           clip: true
           model: root.shown
           boundsBehavior: Flickable.StopAtBounds
@@ -174,13 +179,36 @@ Scope {
             required property int index
             readonly property bool selected: !root.info && ListView.isCurrentItem
             width: ListView.view.width
-            height: metrics.height + 8
+            height: modelData.imageId ? root.imageHeight : root.rowHeight
             radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
-            Label {
+            Process {
+              readonly property string path: root.result.replace(/[^/]*$/, "image-" + row.modelData.imageId)
+              running: row.modelData.imageId !== ""
+              command: ["sh", "-c", 'cliphist decode "$1" >"$2"', "sh", row.modelData.imageId, path]
+              onExited: code => {
+                if (code === 0)
+                  thumbnail.source = "file://" + path;
+              }
+            }
+
+            Image {
+              id: thumbnail
               x: 8
-              width: parent.width - 16
+              visible: row.modelData.imageId !== ""
+              width: visible ? 120 : 0
+              height: parent.height - 8
+              anchors.verticalCenter: parent.verticalCenter
+              sourceSize: Qt.size(240, 144)
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              cache: false
+            }
+
+            Label {
+              x: thumbnail.visible ? thumbnail.x + thumbnail.width + 8 : 8
+              width: parent.width - x - 8
               anchors.verticalCenter: parent.verticalCenter
               textFormat: Text.StyledText
               text: root.highlight(row.modelData.display, row.selected)
