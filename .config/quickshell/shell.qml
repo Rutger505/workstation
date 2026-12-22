@@ -7,6 +7,7 @@ import qs.menu
 import qs.notifications
 import qs.osd
 import qs.polkit
+import qs.wifi
 
 ShellRoot {
   Bar {}
@@ -16,4 +17,5 @@ ShellRoot {
   Menu {}
   Keybinds {}
   Launcher {}
+  WifiPanel {}
 }
