@@ -98,7 +98,9 @@ MouseArea {
         elide: Text.ElideRight
       }
 
-      Row {
+      Flow {
+        id: actionButtons
+        width: parent.width
         visible: root.actions.length > 0
         topPadding: 4
         spacing: 6
@@ -108,7 +110,7 @@ MouseArea {
 
           MouseArea {
             required property NotificationAction modelData
-            implicitWidth: label.implicitWidth + 16
+            implicitWidth: Math.min(label.implicitWidth + 16, actionButtons.width)
             implicitHeight: label.implicitHeight + 8
             hoverEnabled: true
             onClicked: modelData.invoke()
@@ -123,7 +125,9 @@ MouseArea {
             Label {
               id: label
               anchors.centerIn: parent
+              width: parent.width - 16
               text: parent.modelData.text
+              elide: Text.ElideRight
             }
           }
         }

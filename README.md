@@ -57,7 +57,7 @@ What it must do, not how.
   - Without LUKS: nothing typed at boot, autologin straight into Hyprland (OK for the desktop at home).
 - Login: no password on the TTY at boot; Hyprland starts on its own.
 - Keyring: gnome-keyring with an unencrypted default keyring (nothing to unlock it with at autologin), so apps like Discord and Chromium keep their secrets without a prompt.
-- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name) every failed system service (also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
+- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name), every failed service (system and user, also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
 - DNS: on the home LAN both AdGuard Home instances (192.168.178.205/.206) instead of the router's DNS, on any other network its own DNS. Detected per link by AdGuard's homelab rewrite answering over that interface, so Tailscale's LAN route on the laptop doesn't count as home.
 
 ### Hyprland
@@ -143,7 +143,6 @@ System tools (Super+Ctrl):
 
 Other:
 - Media keys: volume, brightness (5% steps, lowest 1%), play/pause/next
-- Alt+F6: autoclicker
 
 ### Theme
 

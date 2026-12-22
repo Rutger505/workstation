@@ -1,5 +1,5 @@
 #!/bin/bash
-# Notifies about core dumps (any user) and failed system services; clicking opens claude on the crash.
+# Notifies about core dumps (any user) and failed services (system and user); clicking opens claude on the crash.
 set -uo pipefail
 
 coredump=fc2e22bc6ee647b6b90729ab34a250b1
@@ -69,9 +69,12 @@ on_coredump() {
 }
 
 on_unit_failed() {
-  local unit=$1 result=$2
+  local unit=$1 result=$2 manager=$3 kind=System user_flag=
+  # Fails on every run while the checkout has uncommitted changes, the shell prompt already shows that
+  [ "$unit" = workstation-update-self.service ] && return
+  [ "$manager" = user ] && kind=User user_flag=' --user'
   notify "$unit" "Service failed: $unit" "Result: $result" \
-    "System service $unit failed (result: $result). Diagnose why with systemctl status $unit and journalctl -u $unit, then propose a fix."
+    "$kind service $unit failed (result: $result). Diagnose why with systemctl$user_flag status $unit and journalctl$user_flag -u $unit, then propose a fix."
 }
 
 on_out_of_memory() {
@@ -82,9 +85,11 @@ on_out_of_memory() {
 }
 
 # Boot-time failures happen before this runs
-while read -r unit; do
-  on_unit_failed "$unit" "$(systemctl show -P Result "$unit")"
-done < <(systemctl list-units --failed --plain --no-legend | awk '{print $1}')
+for manager in system user; do
+  while read -r unit; do
+    on_unit_failed "$unit" "$(systemctl "--$manager" show -P Result "$unit")" "$manager"
+  done < <(systemctl "--$manager" list-units --failed --plain --no-legend | awk '{print $1}')
+done
 
 # A service that dumps core or runs out of memory also fails with result core-dump/oom-kill: the other entry covers it.
 # System units from PID 1, user units from my own user manager; PID 1 also reports their OOM kills on user@.service.
@@ -96,7 +101,7 @@ journalctl -f -n 0 -o json MESSAGE_ID=$coredump MESSAGE_ID=$unit_failed MESSAGE_
         ["coredump", .COREDUMP_COMM, .COREDUMP_EXE, .COREDUMP_PID, .COREDUMP_SIGNAL_NAME, .COREDUMP_UID, .COREDUMP_UNIT, .COREDUMP_USER_UNIT]
       elif $unit == null then empty
       elif .MESSAGE_ID == $failed then
-        if ._PID == "1" and (.UNIT_RESULT | IN("core-dump", "oom-kill") | not) then ["failed", $unit, .UNIT_RESULT] else empty end
+        if .UNIT_RESULT | IN("core-dump", "oom-kill") then empty else ["failed", $unit, .UNIT_RESULT, $manager] end
       elif ._PID == "1" and ($unit | startswith("user@")) then empty
       elif .MESSAGE_ID == $oomd then ["oom", $unit, "systemd-oomd", $manager]
       else ["oom", $unit, "the kernel OOM killer", $manager] end
@@ -104,7 +109,7 @@ journalctl -f -n 0 -o json MESSAGE_ID=$coredump MESSAGE_ID=$unit_failed MESSAGE_
   while IFS=$'\x1f' read -r kind a b c d e f g; do
     case $kind in
       coredump) on_coredump "$a" "$b" "$c" "$d" "$e" "$f" "$g" ;;
-      failed) on_unit_failed "$a" "$b" ;;
+      failed) on_unit_failed "$a" "$b" "$c" ;;
       oom) on_out_of_memory "$a" "$b" "$c" ;;
     esac
   done

@@ -79,9 +79,6 @@ bind("SUPER + V", "Type clipboard", type_clipboard)
 bind("SUPER + C", "GSR save replay + share", "workstation-clip-share")
 bind("SUPER + SHIFT + C", "GSR show/hide", "gsr-ui-cli toggle-show")
 
--- The autoclicker runs on XWayland and can't see global key presses on Wayland
-bind("ALT + F6", "Autoclicker toggle", "useful-autoclicker --toggle")
-
 -- Apps
 bind("SUPER + SHIFT + T", "Terminal", app("ghostty"))
 bind("SUPER + SHIFT + B", "Browser", app("zen-browser"))
