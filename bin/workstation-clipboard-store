@@ -1,0 +1,21 @@
+#!/bin/bash
+# stdin → cliphist history (cliphist.service). cliphist silently drops anything over 5 MB, like most phone photos:
+# those are stored as JPEG, scaled down if that's still too big. The clipboard itself keeps the original.
+set -euo pipefail
+
+limit=5000000
+dir=$(mktemp -d "$XDG_RUNTIME_DIR/workstation-clipboard.XXXXXX")
+trap 'rm -rf "$dir"' EXIT
+clip=$dir/clip
+cat >"$clip"
+
+if [ "$(stat -c %s "$clip")" -gt "$limit" ] && [[ $(file -b --mime-type "$clip") == image/* ]]; then
+  for size in 8192 2560; do
+    ffmpeg -nostdin -loglevel error -y -i "$clip" -frames:v 1 -q:v 3 \
+      -vf "scale=w='min($size,iw)':h='min($size,ih)':force_original_aspect_ratio=decrease" "$dir/clip.jpg"
+    [ "$(stat -c %s "$dir/clip.jpg")" -gt "$limit" ] || break
+  done
+  clip=$dir/clip.jpg
+fi
+
+cliphist store <"$clip"

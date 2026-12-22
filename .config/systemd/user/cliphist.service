@@ -6,7 +6,7 @@ After=graphical-session.target
 Requisite=graphical-session.target
 
 [Service]
-ExecStart=wl-paste --watch cliphist store
+ExecStart=wl-paste --watch %h/.local/share/workstation/bin/workstation-clipboard-store
 Restart=on-failure
 
 [Install]

@@ -108,6 +108,7 @@ What it must do, not how.
 - Audio panel: shell picker like the menus: outputs, inputs (check = default), and the apps playing or recording, each with volume and mute.
   - j/k or arrows, h/l or left/right (or scroll, or drag the slider) changes the volume, up to 100%, Enter or click makes a device the default, m or a click on the icon mutes, w opens wiremix (card profiles, moving one app to another device), Esc closes.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
+  - Clipboard history shows images as thumbnails. Images over 5 MB (cliphist's limit) are kept as JPEG, scaled down to 2560 px if needed; pasting right after copying still gives the original.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
 
