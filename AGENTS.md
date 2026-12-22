@@ -28,6 +28,7 @@ workstation-stow --adopt         # on stow conflicts, then check git diff
 workstation-theme                # render theme/ into ~/.config/workstation/theme/, reload apps
 ./install.sh                     # full install/update, rerunnable
 test/vm arch sync && test/vm arch ssh '~/.local/share/workstation/install.sh'   # test a change (quote the ~)
+test/panel /tmp/a.png audio toggle       # screenshot of a Quickshell panel from the working tree, 3 s, no VM (KEYS="Down Return" types)
 pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both distros (+ aur.archlinux.org)
 ```
 
@@ -69,7 +70,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
   Rendered into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which hyprland, ghostty, tmux, nvim, quickshell include.
 - `.config/nvim/`: own `CLAUDE.md`.
   `todos.md`: Rutger's loose to-do list.
-- `test/vm`: test VM script (usage at its top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
+- `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
 
 ## Recipes
 
@@ -89,10 +90,13 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
   Refresh from outside: `qs ipc call bar refresh <script>`.
   Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
 - **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
-  Check: `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml <file>` (ignore `qs.*` import warnings), then the VM.
+  Check: `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml <file>` (ignore `qs.*` import warnings), then `test/panel` for looks, keys and QML errors (headless sway, uses this machine's apps and services: `Return` in the launcher really launches).
+  VM only for what needs Hyprland (focused monitor, workspaces, binds) or PipeWire/iwd/BlueZ data.
 - **Panel (popup list like audio/bluetooth/wifi/displays)**: copy `audio/AudioPanel.qml` (smallest one with everything: `IpcHandler` toggle on the focused screen, overlay `PanelWindow` closing on outside click, `Panel`, `ListView` rows, vim keys + key hint footer); read only that one, not every panel.
   Then root in `shell.qml`, bind in `hypr/bindings.lua`, click action of the bar module, README "Top bar" + "Keybindings", Map here.
 - **Quickshell API**: types and signatures in `/usr/lib/qt6/qml/Quickshell/**/*.qmltypes` (grep the type, don't cat); behaviour: `src/` of github.com/quickshell-mirror/quickshell.
+- **Hyprland Lua API**: `gh api repos/hyprwm/Hyprland/contents/<path> -H 'Accept: application/vnd.github.raw'`: dispatchers + arguments `src/config/lua/bindings/LuaBindingsDispatchers.cpp`, what they do `src/config/shared/actions/ConfigActions.cpp`, focus `src/desktop/state/FocusState.cpp`.
+  Add `?ref=v<version>` of the installed package.
 - **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`).
   Never hardcode colors in configs.
 - **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`.
@@ -155,6 +159,4 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.
 - Acer laptop brightness keys (Fn+F): ACPI `Video Bus` sends only press+release pairs at the firmware's pace (~420 ms, sometimes ~125 ms), never a held key, so Hyprland's `repeating`/`repeat_rate` never applies and holding feels slow and choppy.
   Not the script, its flock, kanata or Hyprland; accepted as is.
-- `.config/onedrive` and `.config/gtk-3.0` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.
 - `.config/onedrive`, `.config/gtk-3.0` and `.config/sunshine` must stay real dirs (`real_dirs`); `stow --adopt` in update-self pulls app defaults in, `git checkout -- .` reverts them.
-  When this is read fix it and push to main, merge 2 onedrive notes
