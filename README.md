@@ -81,7 +81,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), bluetooth, CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
@@ -100,6 +100,10 @@ What it must do, not how.
   - Asks for the password of a new network and of a known one whose password changed.
   - Enterprise (eduroam): username, password and optionally server domain, CA certificate and anonymous identity; PEAP + MSCHAPv2 or TTLS + PAP. Saving asks for the sudo password (iwd's config is root's). A failed login isn't kept.
 - Display panel: brightness (backlight, or DDC/CI on external monitors), scale and refresh rate of the selected display. With more displays also a map of the layout (click one to select it), how the selected one is used (left, right, above, mirror, only, off) and which display each workspace 1-9 is on. Everything is remembered per monitor, except brightness. j/k or up/down picks a row, h/l or left/right changes it, Esc closes.
+- Bluetooth panel: shell picker like the menus, scans while open; adapter power at the top, then Connected, Paired and Available (named devices only) with battery and connecting/pairing state.
+  - j/k or arrows, Enter disconnects/connects/pairs (pair = pair, trust, connect), d forgets, p toggles power, Esc closes.
+  - Connecting first makes the phone (workstation-connect) let go of the device, else it refuses a second host.
+  - Pairing works for Just Works devices (headphones, speakers); no PIN/passkey prompt.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
@@ -135,7 +139,7 @@ Apps (Super+Shift):
 
 System tools (Super+Ctrl):
 - W: WiFi panel
-- B: bluetooth (bluetui)
+- B: Bluetooth panel
 - A: audio (wiremix)
 - T: btop
 - D: display panel

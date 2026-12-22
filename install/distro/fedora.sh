@@ -8,7 +8,6 @@ coprs=(
   scottames/ghostty
   brycensranch/gpu-screen-recorder-git
   mineiro/utility-belt
-  seaweed/bluetui
   atim/starship
   lihaohong/yazi
   lizardbyte/stable

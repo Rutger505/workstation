@@ -10,5 +10,5 @@ Module {
   text: !adapter ? "" : !adapter.enabled ? "󰂲" : connected.length > 0 ? "󰂱 " + connected.length : "󰂯"
   color: adapter?.enabled ? Theme.text : Theme.muted
   tooltip: connected.length > 0 ? connected.map(d => d.name).join("\n") : adapter?.name ?? ""
-  onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.bluetui", "bluetui"])
+  onClicked: Quickshell.execDetached(["qs", "ipc", "call", "bluetooth", "toggle"])
 }

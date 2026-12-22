@@ -90,7 +90,7 @@ bind("SUPER + SHIFT + G", "Steam", focus_or_launch("steam", "steam"))
 
 -- System tools
 bind("SUPER + CTRL + W", "WiFi", "qs ipc call wifi toggle")
-bind("SUPER + CTRL + B", "Bluetooth", tui("bluetui"))
+bind("SUPER + CTRL + B", "Bluetooth", "qs ipc call bluetooth toggle")
 bind("SUPER + CTRL + A", "Audio", tui("wiremix"))
 bind("SUPER + CTRL + T", "System monitor", tui("btop"))
 bind("SUPER + CTRL + D", "Displays", "qs ipc call displays toggle")

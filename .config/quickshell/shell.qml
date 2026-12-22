@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 import Quickshell
 import qs.bar
+import qs.bluetooth
 import qs.displays
 import qs.keybinds
 import qs.launcher
@@ -20,4 +21,5 @@ ShellRoot {
   Launcher {}
   WifiPanel {}
   DisplayPanel {}
+  BluetoothPanel {}
 }

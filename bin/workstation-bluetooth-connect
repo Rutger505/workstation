@@ -1,0 +1,9 @@
+#!/bin/bash
+# The phone drops the device first: most speakers refuse a second host.
+# busctl, not bluetoothctl: `bluetoothctl connect` never exits when the device is not on its default adapter.
+mac=$1
+path=$(busctl --list tree org.bluez | grep -m1 "/dev_${mac//:/_}$") || { echo "Unknown device $mac" >&2; exit 1; }
+if command -v workstation-connect >/dev/null; then
+  workstation-connect bluetooth-release "$mac" || true
+fi
+exec busctl --timeout=30 call org.bluez "$path" org.bluez.Device1 Connect
