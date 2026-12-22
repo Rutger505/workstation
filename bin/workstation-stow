@@ -6,6 +6,7 @@
 real_dirs=(
   .config/gtk-3.0
   .config/onedrive
+  .config/sunshine
   .config/systemd/user/app-steam@autostart.service.d
   .config/systemd/user/hypridle.service.d
   .config/systemd/user/onedrive.service.d
