@@ -7,12 +7,15 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 ## Git workflow
 
+On the rocky VM: worktree branch, commit, `--no-ff` merge to main and push yourself, no need to ask; never edit the live checkout there. The rest of this section is for the laptop and desktop.
+
 Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
 Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
 A commit there is pushed by `workstation-update-self` within seconds (`.path` unit): committing = publishing.
 Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
-One branch for both distros, never arch/fedora branches.
+
+Everywhere: one branch for both distros, never arch/fedora branches.
 
 ## Commands
 
