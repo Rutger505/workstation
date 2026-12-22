@@ -18,15 +18,8 @@ if [ ! -f "$XDG_CONFIG_HOME/workstation-connect/config.toml" ]; then
   curl -fsSL "$raw/config.example.toml" -o "$XDG_CONFIG_HOME/workstation-connect/config.toml"
 fi
 
-# Without this key the daemon uploads no logs. It's a secret, so it comes from the rocky VM instead of this public repo.
-logs_key="$XDG_CONFIG_HOME/workstation-connect/logs.env"
-if [ ! -s "$logs_key" ]; then
-  if key=$(ssh -n -o BatchMode=yes -o ConnectTimeout=10 homelab-rocky cat .config/workstation-connect-logs/env) && [ -n "$key" ]; then
-    (umask 077 && echo "$key" >"$logs_key")
-  else
-    echo "workstation-connect: no log uploads, the key couldn't be fetched from the rocky VM. At home, make 'ssh homelab-rocky' work (host key accepted, this machine's SSH key authorized), then rerun install.sh" >>"$WORKSTATION_TODO"
-  fi
-fi
+# Without this key the daemon uploads no logs
+../bin/workstation-fetch-key "workstation-connect log uploads" .config/workstation-connect-logs/env "$XDG_CONFIG_HOME/workstation-connect/logs.env"
 
 systemctl --user enable workstation-connect.service
 

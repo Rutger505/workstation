@@ -11,3 +11,6 @@ if [ ! -x "$CARGO_HOME/bin/fastui" ]; then
   cargo install --locked --target-dir "${XDG_CACHE_HOME:-$HOME/.cache}/fastui/target" --git https://github.com/Rutger505/fastui
 fi
 "$CARGO_HOME/bin/fastui" setup
+
+# Without this key fastui uploads no logs
+../bin/workstation-fetch-key "fastui log uploads" .config/fastui-logs/env "$XDG_CONFIG_HOME/fastui-logs/env"

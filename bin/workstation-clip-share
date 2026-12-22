@@ -27,6 +27,14 @@ done
 [ -n "$clip" ]
 
 name=$(basename "$clip" | tr ' ' '_' | tr -cd 'A-Za-z0-9._-')
+# Upload key from install/optional/gaming.arch.sh; without it mcli uses this machine's own homecdn alias
+key="$XDG_CONFIG_HOME/clips-upload/env"
+if [ -f "$key" ]; then
+  # shellcheck source=/dev/null
+  . "$key"
+  export MC_HOST_homecdn="https://$CLIPS_ACCESS_KEY:$CLIPS_SECRET_KEY@cdn.rutgerpronk.com"
+fi
+
 # 5s plus 1s per 10 MB, a 120 MB clip normally uploads in ~2s
 upload_timeout=$((5 + $(stat -c%s "$clip") / 10000000))
 uploaded=false
