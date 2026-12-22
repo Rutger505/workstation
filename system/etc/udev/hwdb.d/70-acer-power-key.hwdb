@@ -1,0 +1,3 @@
+# Power button arrives as unmapped scancode 0x55 on the internal keyboard, not on the ACPI Power Button
+evdev:atkbd:dmi:*:svnAcer*:pnAspireA715-42G:*
+ KEYBOARD_KEY_55=power

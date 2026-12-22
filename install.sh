@@ -107,6 +107,8 @@ find "$HOME/.config/systemd/user" -path '*.wants/*' -xtype l -delete
 sudo find /etc/systemd/system -xtype l -delete
 
 install_system_files
+# udev reads only the compiled hwdb.bin, not the files in hwdb.d
+sudo systemd-hwdb update
 
 for script in "${scripts[@]}"; do
   echo "Running $script"
