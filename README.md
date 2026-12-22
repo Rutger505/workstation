@@ -57,7 +57,7 @@ What it must do, not how.
   - Without LUKS: nothing typed at boot, autologin straight into Hyprland (OK for the desktop at home).
 - Login: no password on the TTY at boot; Hyprland starts on its own.
 - Keyring: gnome-keyring with an unencrypted default keyring (nothing to unlock it with at autologin), so apps like Discord and Chromium keep their secrets without a prompt.
-- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name) every failed system service (also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
+- Crashes are never silent: a critical notification for every core dump (any user, system services by unit name), every failed service (system and user, also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
 - DNS: on the home LAN both AdGuard Home instances (192.168.178.205/.206) instead of the router's DNS, on any other network its own DNS. Detected per link by AdGuard's homelab rewrite answering over that interface, so Tailscale's LAN route on the laptop doesn't count as home.
 
 ### Hyprland
@@ -158,5 +158,7 @@ Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation
 - Accent (active border, focused workspace, selection) blue `#7fa8e8`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
+- One shape: windows, menus, launcher, notifications, tooltips, polkit and the lock screen's password field share the same rounded corners and 2px outline. Only the OSD is a pill.
+- Bar islands: same fill as the panels, no outline (the accent outline marks what's active or on top, the bar is always there).
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 

@@ -107,14 +107,10 @@ Scope {
       onClicked: root.finish(null)
     }
 
-    Rectangle {
+    Panel {
       anchors.centerIn: parent
       width: Math.min(Math.max(root.longest * metrics.averageCharacterWidth + 40, 360), window.width * 0.6)
       height: content.implicitHeight + 20
-      radius: 8
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       MouseArea {
         anchors.fill: parent
@@ -179,7 +175,7 @@ Scope {
             readonly property bool selected: !root.info && ListView.isCurrentItem
             width: ListView.view.width
             height: metrics.height + 8
-            radius: 4
+            radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
             Label {

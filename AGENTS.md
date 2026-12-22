@@ -7,12 +7,15 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 ## Git workflow
 
+On the rocky VM: worktree branch, commit, `--no-ff` merge to main and push yourself, no need to ask; never edit the live checkout there. The rest of this section is for the laptop and desktop.
+
 Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
 Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
 A commit there is pushed by `workstation-update-self` within seconds (`.path` unit): committing = publishing.
 Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
-One branch for both distros, never arch/fedora branches.
+
+Everywhere: one branch for both distros, never arch/fedora branches.
 
 ## Commands
 
@@ -42,7 +45,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - `bin/`: on `PATH` via `.config/shell/env.sh` (sourced by zsh and `.config/uwsm/env`), not stowed. Named `workstation-<thing>`, except `cc-tokens` and `t3-thread`. Notables: `workstation-menu` (dmenu: stdin lines → chosen line on stdout, exit 1 on cancel), `workstation-machine` (laptop|desktop from a system battery; laptop-only behaviour branches on it), `workstation-wifi` (Python, iwd over D-Bus + ping/speed; JSON lines to and from the WiFi panel, protocol at its top), `workstation-update-self` (timer 15 min + `.path` on local commits + ntfy listener: push, fast-forward, `stow --adopt` + `git checkout -- .`, reload user units, re-theme; `install/` changed → only a notification to run install.sh).
 - `.config/hypr/`: Lua config (`hl.*` API). `hyprland.lua` requires `looknfeel`, `input`, `rules` (window rules), `bindings` (all binds), `keybinds` (opens the overlay after 1 s Super hold), `autostart` (`launch(workspace, class, command)` for host files), `monitors`; then `hosts/<hostname>.lua` if present (monitor order via `monitors.set`, per-machine env, autostart). Monitor 1 gets workspace 1, the last one the rest up to 9; unknown monitors: `workstation-monitors` asks once, saved in `~/.local/state/workstation/monitors`.
 - `.config/hypr/hypridle*.conf`: idle; laptop variant via `hypridle.service.d/machine.conf`.
-- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl. `~/.local/share/applications`, fuzzy, `uwsm app --`), `wifi/` (panel + form on top of `bin/workstation-wifi`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Label`, `Tooltip`).
+- `.config/quickshell/`: the whole UI, one `qs` process (`quickshell.service`, live-reloads): `shell.qml` root, one dir per component: `bar/`, `notifications/` (server), `polkit/` (agent), `osd/` (volume/brightness, follows PipeWire + backlight), `menu/` (picker behind `workstation-menu`), `keybinds/` (`Keybinds.qml`: US ANSI laptop drawing), `launcher/` (desktop entries incl. `~/.local/share/applications`, fuzzy, `uwsm app --`), `wifi/` (panel + form on top of `bin/workstation-wifi`); `common/` (`Theme` singleton reads `~/.config/workstation/theme/quickshell.json`, `Panel` = window-like frame, `Label`, `Tooltip`).
 - `.config/quickshell/bar/`: `Bar.qml` layout (islands per screen), `Status.qml` = all script modules (`Script { command, interval | stream: true }`), `ScriptModule.qml` renders one, native modules `Audio`, `Bluetooth`, `Clock`, `Tray`, `Workspaces`, `SystemStats`.
 - `.config/quickshell/lock/`: lock screen, separate instance only while locked (`qs -p ~/.config/quickshell/lock`, from hypridle's `lock_cmd`), `lock/common` symlink, PAM `system/etc/pam.d/workstation-lock`.
 - `.config/systemd/user/`: user units (`quickshell`, `wallpaper` (swaybg), `tmux`, `cliphist`, update-self, `workstation-crash-watch` (journal → crash/OOM notifications, click opens claude), `network-online.target` on networkd) + drop-ins.
@@ -58,7 +61,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **Keybind**: `bind(keys, description, action)` in `.config/hypr/bindings.lua` (scheme at its top; apps via `app()`/`focus_or_launch()`/`tui()`) → README "Keybindings". Description feeds Super+F1 (`workstation-cheatsheet`) and the overlay automatically.
 - **Window rule**: `hl.window_rule({ name, match, ... })` in `.config/hypr/rules.lua`; one machine only → `hosts/<hostname>.lua`.
 - **Bar script module**: `bin/workstation-<x>-status` prints `{"text","tooltip","class"}` (nothing = hidden; `stream: true` = one line per change) → `Script` property in `bar/Status.qml` (interval or stream) → `ScriptModule { script: Status.<x> }` in the right `Island` in `Bar.qml` → README "Top bar". Refresh from outside: `qs ipc call bar refresh <script>`. Test with a fake battery: `WORKSTATION_POWER_SUPPLY`.
-- **Quickshell component**: own dir + root in `shell.qml`; colors only from `Theme`; reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
+- **Quickshell component**: own dir + root in `shell.qml`; colors and radii only from `Theme`, frame = `Panel` (matches `hypr/looknfeel.lua`: change both); reach it from scripts/binds with an `IpcHandler` (`qs ipc call <target> <fn>`).
 - **Color / theme**: palette in `theme/colors`, used through a template in `theme/templates/` (new app: template + include in its config + target in `workstation-theme` if not under `~/.config/workstation/theme/`). Never hardcode colors in configs.
 - **App config**: file under `.config/<app>/` (stowed); app writes into its config dir → add the dir to `real_dirs` in `bin/workstation-stow`. Per-distro path/binary difference → install script (symlink, alternative), not two configs.
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.

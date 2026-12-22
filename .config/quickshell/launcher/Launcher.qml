@@ -88,14 +88,10 @@ Scope {
       onClicked: window.visible = false
     }
 
-    Rectangle {
+    Panel {
       anchors.centerIn: parent
       width: Math.min(40 * metrics.averageCharacterWidth + 40, window.width * 0.6)
       height: content.implicitHeight + 20
-      radius: 8
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       MouseArea {
         anchors.fill: parent
@@ -160,7 +156,7 @@ Scope {
             readonly property string icon: modelData.entry.icon
             width: ListView.view.width
             height: metrics.height + 12
-            radius: 4
+            radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
             IconImage {

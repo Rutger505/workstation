@@ -96,7 +96,7 @@ FocusScope {
           anchors.left: label.right
           anchors.right: parent.right
           height: parent.height
-          radius: 4
+          radius: Theme.innerRadius
           color: Theme.background
           border.color: field.activeFocus ? Theme.accent : Theme.border
 

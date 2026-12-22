@@ -137,14 +137,10 @@ Scope {
       onClicked: root.hide()
     }
 
-    Rectangle {
+    Panel {
       anchors.centerIn: parent
       width: Math.min(60 * metrics.averageCharacterWidth + 40, window.width * 0.6)
       height: content.implicitHeight + 20
-      radius: 8
-      color: Theme.surface
-      border.width: 2
-      border.color: Theme.accent
 
       MouseArea {
         anchors.fill: parent
@@ -270,7 +266,7 @@ Scope {
             readonly property bool selected: network !== null && network.path === root.current?.path
             width: ListView.view.width
             height: metrics.height + 12
-            radius: 4
+            radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
             Label {
