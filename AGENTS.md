@@ -1,8 +1,8 @@
 # workstation: agent notes
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
-Successor to dev-env (Omarchy), but without Omarchy: nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Don't port things from dev-env unless asked.
+Replaced dev-env (Omarchy, retired) on laptop and desktop; nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
+Also on the headless rocky agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `rocky`), never `install.sh` there. Shell and CLI configs must work without uwsm/Hyprland/gsettings.
 README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where and how to change things.
 
 ## Git workflow
@@ -88,7 +88,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Guest: user/password arch (passwordless sudo + ufw SSH rule from 10.0.2.2, set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB. `arch-luks`: passphrase arch, typed by `up`. Kernel log: `~/.cache/workstation-vm/<distro>.serial.log`; qemu output `$VM_DIR/<distro>.qemu.log`.
 - After part 2 Hyprland runs on tty1 via autologin. Over ssh: `hyprctl -i 0 ...` (Lua dispatch: `hyprctl -i 0 dispatch 'hl.dsp.exit()'`); `qs ipc`/`wl-copy`: `export WAYLAND_DISPLAY=wayland-1`. Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (only the first head shows in `shot`).
 - Optional group `ssh-server` replaces `authorized_keys` and disables password auth → locks `test/vm` out: run its script by hand, undo both before `down`.
-- `VM_GUI=1` (not on the zeroclaw VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa. `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window. Wrapped by dev-env's `workstation-vm`. `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1. `VM_DISK` (GiB) at `install`. `test/vm fedora`: #12.
+- `VM_GUI=1` (not on the rocky VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa. `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window. Wrapped by dev-env's `workstation-vm`. `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1. `VM_DISK` (GiB) at `install`. `test/vm fedora`: #12.
 - Not testable in the VM → real hardware: battery (scripts: fake dir `BAT0/{type,scope,uevent}`, charger `ucsi-source-psy-*/{online,voltage_now,current_max}` via `WORKSTATION_POWER_SUPPLY=<dir>`; user units: `systemctl --user set-environment`), lid, backlight, hibernate resume (S3 works: QMP `system_wakeup`), real monitors, real GPU.
 
 ## Pitfalls
