@@ -156,6 +156,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
   Hyprland drops keyboard focus when the focused lock surface's monitor goes away, until a mouse move or a frame commit: the lock redraws while no field has focus (test: `hyprctl output create/remove headless`).
 - `qs ipc` only finds instances on the same Wayland display.
+- Laptop: never nvidia in the initramfs (`install/optional/nvidia.arch.sh`), it blocks restoring a hibernation image (`nv_pmops_freeze returns -5`) → cold boot. Failed resumes: `journalctl -b | grep -A40 'Starting Resume from hibernation'`.
 - Hypr config reloads drop rules and timers and don't fire `hyprland.start` again; reloads happen while booting (DRM hotplug): `autostart.lua` re-sets boot rules on every load.
 - Acer laptop brightness keys (Fn+F): ACPI `Video Bus` sends only press+release pairs at the firmware's pace (~420 ms, sometimes ~125 ms), never a held key, so Hyprland's `repeating`/`repeat_rate` never applies and holding feels slow and choppy.
   Not the script, its flock, kanata or Hyprland; accepted as is.
