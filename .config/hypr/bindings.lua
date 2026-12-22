@@ -89,7 +89,7 @@ bind("SUPER + SHIFT + W", "Bitwarden", focus_or_launch("Bitwarden", "bitwarden-d
 bind("SUPER + SHIFT + G", "Steam", focus_or_launch("steam", "steam"))
 
 -- System tools
-bind("SUPER + CTRL + W", "WiFi", tui("impala"))
+bind("SUPER + CTRL + W", "WiFi", "qs ipc call wifi toggle")
 bind("SUPER + CTRL + B", "Bluetooth", tui("bluetui"))
 bind("SUPER + CTRL + A", "Audio", tui("wiremix"))
 bind("SUPER + CTRL + T", "System monitor", tui("btop"))

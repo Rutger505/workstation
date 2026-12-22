@@ -80,7 +80,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network, bluetooth, CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), bluetooth, CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
@@ -94,6 +94,10 @@ What it must do, not how.
 - Polkit: centered password dialog on the focused monitor, Esc cancels.
 - Lock screen: clock, date, password field and now playing on every monitor; wrong password and PAM messages (faillock lockout) in red below the field. Its own Quickshell process (`qs -p ~/.config/quickshell/lock`), only running while locked, so a crash of the shell can't unlock; if the lock itself dies the screen stays locked, and locking again (`loginctl lock-session` from a TTY) starts a new one.
 - OSD: volume, mic mute and brightness pill bottom center on the focused monitor, whatever changed them.
+- WiFi panel: shell picker like the menus. Connection, IP, ping, packet loss (last 30 s, to 1.1.1.1) and current download/upload speed; on WiFi (no ethernet) also the networks: known, then available, with security and signal.
+  - j/k or arrows, Enter connects/disconnects, d forgets, h connects to a hidden network, r rescans, p toggles WiFi, Esc closes.
+  - Asks for the password of a new network and of a known one whose password changed.
+  - Enterprise (eduroam): username, password and optionally server domain, CA certificate and anonymous identity; PEAP + MSCHAPv2 or TTLS + PAP. Saving asks for the sudo password (iwd's config is root's). A failed login isn't kept.
 - Menus (power, displays, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
 - Default browser: Zen (links, http/https, HTML files).
 - Theme: fresh, see Theme.
@@ -128,7 +132,7 @@ Apps (Super+Shift):
 - Rare apps (Snapchat webapp, Firefox, ...) via launcher only.
 
 System tools (Super+Ctrl):
-- W: WiFi (impala)
+- W: WiFi panel
 - B: bluetooth (bluetui)
 - A: audio (wiremix)
 - T: btop
