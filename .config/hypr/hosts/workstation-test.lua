@@ -30,4 +30,4 @@ autostart.launch(3, "^com\\.mitchellh\\.ghostty$", "systemctl --user start tmux.
 autostart.launch(4, "^(discord|com\\.discord\\.libdiscord)$", autostart.after_network("discord"))
 autostart.launch(4, "^chrome-www\\.snapchat\\.com__web-.*", "uwsm app -- Snapchat.desktop")
 
-autostart.launch(5, "^org\\.workstation\\.fastui$", autostart.after_network("ghostty --class=org.workstation.fastui -e fastui"))
+autostart.launch(5, "^org\\.workstation\\.fastui$", "uwsm app -- ghostty --class=org.workstation.fastui -e fastui")
