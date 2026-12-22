@@ -52,6 +52,36 @@ ShellRoot {
     precision: SystemClock.Minutes
   }
 
+  IdleMonitor {
+    id: idle
+    timeout: 1
+    // A fullscreen video behind the lock screen inhibits too
+    respectInhibitors: false
+  }
+
+  Timer {
+    property int seconds
+    property real lastTick
+
+    interval: 1000
+    repeat: true
+    running: idle.isIdle
+    onRunningChanged: {
+      seconds = 1;
+      lastTick = Date.now();
+    }
+    onTriggered: {
+      const now = Date.now();
+      // Just resumed: a full 10 s again to start typing
+      if (now - lastTick > 5000)
+        seconds = 0;
+      lastTick = now;
+      seconds++;
+      if (seconds % 10 === 0)
+        Quickshell.execDetached(["workstation-lock-idle"]);
+    }
+  }
+
   component WallpaperLabel: Label {
     layer.enabled: true
     layer.effect: MultiEffect {

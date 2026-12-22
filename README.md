@@ -62,7 +62,8 @@ What it must do, not how.
 
 ### Hyprland
 
-- Idle, laptop only: dim screen to 10% at 3m. No machine locks or suspends by itself.
+- Idle, laptop only: dim screen to 10% at 3m. No machine locks by itself.
+- Locked laptop on battery: suspends after 10 s without touchpad, mouse or keyboard input, also when music plays. Not on a charger or with idle inhibit on.
 - Desktop: no idle actions at all, never dims by itself (Sunshine, SSH). Wakes on LAN (magic packet) and keeps 192.168.178.190 next to its DHCP address, so the zeroclaw VM can start it.
 - Desktop: GPU Screen Recorder runs from boot with the replay buffer on, so Super+C always has a clip to save. Not on the laptop (battery).
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
@@ -147,7 +148,7 @@ System tools (Super+Ctrl):
 - A: audio panel
 - T: btop
 - D: display panel
-- I: toggle idle inhibit (laptop only; no dim)
+- I: toggle idle inhibit (laptop only; no dim, no suspend while locked)
 - P: battery menu (laptop only): charger W/V/A, time to full/left
 - S: screenshot region (Print stays as alias)
 - R: screen recording start/stop
