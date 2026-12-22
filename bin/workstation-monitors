@@ -1,7 +1,7 @@
 #!/bin/bash
 # workstation-monitors OUTPUT: ask what a new monitor does (extend, mirror, only this one, disable).
 # Hyprland runs it for unknown monitors; ~/.config/hypr/monitors.lua saves the choice per monitor.
-# Changing it later: the display panel (Super+Ctrl+D).
+# Placing it and changing it later: the display panel (Super+Ctrl+D).
 set -euo pipefail
 
 output=$1
@@ -18,12 +18,10 @@ if [ -f "$state" ] && grep -qxF -- "$key" <(cut -d ' ' -f 2- "$state"); then
   exit 0
 fi
 
-choice=$(printf '%s\n' "Extend right" "Extend left" "Extend above" "Mirror" "Only this monitor" "Disable" |
+choice=$(printf '%s\n' "Extend" "Mirror" "Only this monitor" "Disable" |
   workstation-menu --prompt "$output: " || true)
 case $choice in
-  "Extend right") choice=right ;;
-  "Extend left") choice=left ;;
-  "Extend above") choice=above ;;
+  "Extend") choice=extend ;;
   "Mirror") choice=mirror ;;
   "Only this monitor") choice=only ;;
   "Disable") choice=disable ;;

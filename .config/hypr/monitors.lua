@@ -9,6 +9,7 @@
 local M = { host = {} }
 
 local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/workstation"
+-- Choices saved before layouts could be dragged
 local positions = { right = "auto-right", left = "auto-left", above = "auto-up" }
 local applied = {}
 local workspace_rules = {}

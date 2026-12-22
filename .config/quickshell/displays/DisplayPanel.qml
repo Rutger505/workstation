@@ -35,7 +35,7 @@ Scope {
     ...(display?.mirror && extended.length > 1 ? ["mirror"] : []),
     ...(extended.length > 1 ? workspaceIds.map(id => `workspace ${id}`) : [])
   ]
-  // The popup for a new monitor also saves where it goes (right, left, above)
+  // Older saved choices say where it goes (right, left, above)
   readonly property string choice: {
     const saved = savedChoices[display?.description || display?.name];
     return ["mirror", "only", "disable"].includes(saved) ? saved : "extend";
