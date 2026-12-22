@@ -46,7 +46,7 @@ Scope {
   }
 
   function activate(network: var): void {
-    send({ do: network.state === "connected" ? "disconnect" : "connect", path: network.path });
+    send({ do: network.state === "" ? "connect" : "disconnect", path: network.path });
   }
 
   function glyph(signal: int): string {

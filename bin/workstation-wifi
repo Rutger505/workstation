@@ -251,17 +251,18 @@ class Wifi:
         def done(_, error):
             self.connecting = None
             self.changed()
-            if self.report(error, ssid) and forget_on_failure:
+            hint = "wrong login, server domain or CA certificate" if forget_on_failure else "wrong password"
+            if self.report(error, ssid, hint) and forget_on_failure:
                 self.forget(path)
 
         self.call(path, "Network", "Connect", done=done)
 
-    def report(self, error, ssid):
+    def report(self, error, ssid, hint="wrong password"):
         name = Gio.DBusError.get_remote_error(error) if error else None
         # InProgress: iwd already started on a just saved network by itself. The others: cancelled by the user.
         if not error or name in (f"{IWD}.InProgress", f"{IWD}.Aborted", f"{IWD}.Agent.Error.Canceled"):
             return False
-        reason = ", wrong password?" if name == f"{IWD}.Failed" else f": {self.message(error)}"
+        reason = f", {hint}?" if name == f"{IWD}.Failed" else f": {self.message(error)}"
         emit(error=f"Connecting to {ssid} failed{reason}")
         return True
 
