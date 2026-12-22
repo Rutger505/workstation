@@ -1,0 +1,15 @@
+#!/bin/bash
+# workstation-fetch-key WHAT REMOTE LOCAL: for install scripts, copies a secret this public repo can't
+# hold from the rocky VM (path relative to its home), unless this machine already has it
+set -euo pipefail
+
+what=$1 remote=$2 local=$3
+[ ! -s "$local" ] || exit 0
+
+if key=$(ssh -n -o BatchMode=yes -o ConnectTimeout=10 homelab-rocky cat "$remote") && [ -n "$key" ]; then
+  umask 077
+  mkdir -p "$(dirname "$local")"
+  echo "$key" >"$local"
+else
+  echo "$what: off, the key couldn't be fetched from the rocky VM. At home, make 'ssh homelab-rocky' work (host key accepted, this machine's SSH key authorized), then rerun install.sh" >>"$WORKSTATION_TODO"
+fi

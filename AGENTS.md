@@ -34,6 +34,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 
 - `workstation-stow` skips paths matching the regexes in `~/.config/workstation/stow-ignore` (untracked, per machine, e.g. `^\.claude/CLAUDE\.md`).
 - `workstation-webapp-install NAME URL ICON_URL`: launcher entry opening URL in a Chromium app window.
+- `workstation-fetch-key WHAT REMOTE LOCAL`: install scripts copy a secret from the rocky VM over SSH (log upload keys, clips key); never commit one, this repo is public.
 - `workstation-tailscale-setup`: tailscaled + login + operator, for optional groups that need the tailnet; they open ports with `ufw` on top of `install/firewall.sh` (deny incoming).
 
 ## Map
