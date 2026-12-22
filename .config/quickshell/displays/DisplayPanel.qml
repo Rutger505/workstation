@@ -424,7 +424,8 @@ Scope {
           label: "Brightness"
           current: root.row === "brightness"
 
-          BrightnessSlider {
+          Slider {
+            minimum: 1
             visible: brightnessRow.known
             percent: root.brightness[root.display?.name] ?? 0
             onMoved: percent => {

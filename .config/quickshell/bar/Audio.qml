@@ -17,7 +17,7 @@ Module {
   tooltip: sink?.description ?? ""
   onClicked: mouse => {
     if (mouse.button === Qt.LeftButton)
-      Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.wiremix", "wiremix"]);
+      Quickshell.execDetached(["qs", "ipc", "call", "audio", "toggle"]);
     else
       sink.audio.muted = !muted;
   }
