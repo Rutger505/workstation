@@ -1,13 +1,12 @@
 # workstation
 
-My own desktop environment: Hyprland, packages, dotfiles linked with GNU Stow, and a few scripts. Successor to [dev-env](https://github.com/Rutger505/dev-env) without Omarchy: every piece of the desktop is configured here. Runs on Arch and Fedora from the same branch.
+My own desktop environment: Hyprland, packages, dotfiles linked with GNU Stow, and a few scripts. No Omarchy: every piece of the desktop is configured here. Runs on Arch and Fedora from the same branch.
 
-Prototype; dev-env stays the setup on real hardware. Fedora gaps: [#12](https://github.com/Rutger505/workstation/issues/12).
+Runs on the laptop, the desktop and (headless) the rocky VM. Fedora gaps: [#12](https://github.com/Rutger505/workstation/issues/12).
 
 ## Open decisions
 
 - Arch vs Fedora after using both for a while. Drop the loser's `.fedora`/`.arch` files and `install/distro/` entry, or keep both.
-- Switch the desktop and laptop from dev-env once the prototype covers daily use.
 
 ## Install
 
@@ -27,7 +26,7 @@ Run from the TTY right after the install, the browser sign-ins adapt: Tailscale 
 
 `test/vm` runs a headless QEMU/KVM test VM (UEFI via OVMF, Secure Boot in setup mode, TPM 2.0 via swtpm); Hyprland renders in software (llvmpipe), so no GPU is needed.
 Distros: `arch` (btrfs + systemd-boot, like the desktop) and `arch-luks` (same with LUKS root, like the laptop). Host needs qemu, edk2-ovmf, swtpm, socat, sshpass, jq.
-`VM_GUI=1` opens an SDL window per guest output (guest GPU via virgl on the host's Mesa OpenGL; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs. On a dev-env machine `workstation-vm` (optional group `workstation-vm`) runs it as a daily VM: one fullscreen window per monitor, never reset without asking.
+`VM_GUI=1` opens an SDL window per guest output (guest GPU via virgl on the host's Mesa OpenGL; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs.
 
 ```bash
 test/vm arch install            # archinstall from the latest ISO (test/archinstall/), snapshot "base"
@@ -113,8 +112,8 @@ Windows and workspaces (Super):
 - 1-9: workspace; +Shift: move window there
 - Tab / Shift+Tab: next / previous floating window (raised)
 - Escape: power menu (lock first, then suspend, reboot, shutdown; so Super+Esc, Enter locks)
-- V: type clipboard (kept from dev-env)
-- C: GSR save replay + share; Shift+C: GSR show/hide (kept from dev-env)
+- V: type clipboard
+- C: GSR save replay + share; Shift+C: GSR show/hide
 - F1: keybinding cheat sheet; holding a Super combo alone for 2 s shows its binds on a keyboard
 - X: dismiss newest notification; Shift+X: dismiss all
 
@@ -144,7 +143,7 @@ System tools (Super+Ctrl):
 
 Other:
 - Media keys: volume, brightness (5% steps, lowest 1%), play/pause/next
-- Alt+F6: autoclicker (kept from dev-env)
+- Alt+F6: autoclicker
 
 ### Theme
 

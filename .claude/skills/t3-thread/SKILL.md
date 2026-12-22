@@ -5,7 +5,7 @@ description: "Rutger's T3 Code threads on the rocky VM: find/read a thread, send
 
 **What**
 - rocky: Claude Code/Codex in T3 Code threads on the rocky VM (192.168.178.218), instructions + skills in Rutger505/agents (`~/.agents` on the VM). T3 web UI: https://t3-code.homelab.rutgerpronk.com
-- `t3-thread` (dev-env `bin/`): T3's own `t3 thread` CLI over `ssh homelab-rocky`. SSH fails: tell Rutger, don't work around it.
+- `t3-thread` (workstation `bin/`): T3's own `t3 thread` CLI over `ssh homelab-rocky`. SSH fails: tell Rutger, don't work around it.
 
 **rocky's knowledge** (design decisions, pitfalls, repo rules)
 - `~/Source/agents`, pull first; not cloned: `gh repo clone Rutger505/agents ~/Source/agents`. `AGENTS.md` (VM, projects, git workflow), `skills/<name>/SKILL.md` per project.
