@@ -64,7 +64,7 @@ What it must do, not how.
 ### Hyprland
 
 - Idle, laptop only: dim screen to 10% at 5m. No machine locks or suspends by itself.
-- Desktop: no idle actions at all, never dims by itself (Sunshine, SSH).
+- Desktop: no idle actions at all, never dims by itself (Sunshine, SSH). Wakes on LAN (magic packet) and keeps 192.168.178.190 next to its DHCP address, so the zeroclaw VM can start it.
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
 - Lid close and suspend always lock first (suspend-then-hibernate on the laptop). Without LUKS: after a hibernate resume just type the password in the lock screen (no hibernate-unlock).
 - Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup).
