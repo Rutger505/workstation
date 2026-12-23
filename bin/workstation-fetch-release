@@ -1,0 +1,14 @@
+#!/bin/bash
+# workstation-fetch-release <owner/repo> <asset> <target>: installs a binary from the latest GitHub
+# release, unless the target exists (these programs update themselves).
+set -euo pipefail
+
+repo="$1" asset="$2" target="$3"
+[ ! -x "$target" ] || exit 0
+
+mkdir -p "$(dirname "$target")"
+part="$(mktemp "$target.XXXXXX")"
+trap 'rm -f "$part"' EXIT
+curl -fsSL --retry 3 "https://github.com/$repo/releases/latest/download/$asset" -o "$part"
+chmod 755 "$part"
+mv "$part" "$target"

@@ -4,13 +4,10 @@ set -euo pipefail
 # environment.d only applies after the reboot, and workstation-connect update installs into the same CARGO_HOME later
 # shellcheck source=/dev/null
 . ../.config/shell/env.sh
-repo=https://github.com/Rutger505/workstation-connect
 raw=https://raw.githubusercontent.com/Rutger505/workstation-connect/main/laptop/dist
 
 # Later updates go through workstation-connect update
-if [ ! -x "$CARGO_HOME/bin/workstation-connect" ]; then
-  cargo install --git "$repo" --locked workstation-connect
-fi
+../bin/workstation-fetch-release Rutger505/workstation-connect workstation-connect "$CARGO_HOME/bin/workstation-connect"
 
 curl -fsSL "$raw/workstation-connect.service" -o "$XDG_CONFIG_HOME/systemd/user/workstation-connect.service"
 mkdir -p "$XDG_CONFIG_HOME/workstation-connect"

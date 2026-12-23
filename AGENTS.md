@@ -30,6 +30,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 
 - `workstation-stow` skips paths matching the regexes in `~/.config/workstation/stow-ignore` (untracked, per machine, e.g. `^\.claude/CLAUDE\.md`).
 - `workstation-webapp-install NAME URL ICON_URL`: launcher entry opening URL in a Chromium app window.
+- `workstation-fetch-release REPO ASSET TARGET`: install scripts download a self-updating binary (fastui, workstation-connect) from its latest GitHub release; no-op when installed.
 - `workstation-fetch-key WHAT REMOTE LOCAL`: install scripts copy a secret over SSH (log upload keys, clips key); never commit one, this repo is public.
 - `workstation-tailscale-setup`: tailscaled + login + operator, for optional groups that need the tailnet; they open ports with `ufw` on top of `install/firewall.sh` (deny incoming).
 
@@ -133,7 +134,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`; `reset` = `restore base`. archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Snapshots: `base`, `system` (`arch`: part 2 installed, booted once).
   `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `up`, `sync` and `status` end with `last install.sh: <date>` and `STALE` + files when `install.sh`, `install/` or `system/` changed since (`test/install-manifest`, saved by `install.sh` in `~/.local/state/workstation/installed`).
-  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system` (~40 min, mostly compiling fastui).
+  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system`.
   After either: reboot, check a `shot`, `down`, delete the old `system`, `save system`.
   Start tests from `restore system`.
   Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB).
