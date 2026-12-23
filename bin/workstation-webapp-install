@@ -10,11 +10,12 @@ icon="$apps/icons/$name.png"
 mkdir -p "$apps/icons"
 curl -fsSL "$icon_url" -o "$icon"
 
+# Without the feature Chromium keeps a 60 Hz frame timer running while its window is hidden, which costs battery
 cat >"$apps/$name.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=$name
-Exec=chromium --app=${url//%/%%}
+Exec=chromium --enable-features=WaylandExternalBeginFrameSource --app=${url//%/%%}
 Icon=$icon
 Terminal=false
 StartupNotify=true
