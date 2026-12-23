@@ -117,6 +117,8 @@ At 70% brightness, apps open, Claude idle: 6.7-7.1 W before, 6.2 W after; 5.2 W 
 - PSR: the panel supports it (DPCD 0x70 = 01), stock amdgpu can't use it on this chip (DCN 2.1), also not with `amdgpu.dcfeaturemask=0xa`: `amdgpu_dm_set_psr_caps` requires `dmub_caps.psr`, which only the DCN 3.0+ `init_hw` fills in, not `dcn10_init_hw` (read in 7.3.9). Needs a patched amdgpu; whether the firmware then says yes and what it saves is unknown.
 - Not possible: SATA stays active and L1 ASPM only takes effect on ethernet, the kernel ignores the rest without an error.
 - Never set custom modelines on the panel: with a pixel clock below the 342 MHz of its own 60 and 144 Hz modes (tried 60, 48 and 40 Hz) the picture is shifted, cut off and glows at the edges, while Hyprland and amdgpu report success and `grim` looks fine. Switching back also fails while another tty is active.
+  After minutes in such a mode the edges kept showing stripes in the normal mode too, gone after a night switched off.
+- Hardware: battery AP18C8K, 3737 of 4350 mAh left (86%, December 2026); panel Innolux N156HRA-EA1.
 - Already fine: NVIDIA GPU in D3cold, 60 Hz, wifi power save, NVMe.
 - Little left in the chip: the amdgpu sensor `power1_input` (CPU + iGPU, 1 W steps, also works on mains) averages 1.1 W at idle. The rest is the panel, RAM, SSD, wifi and board.
 - Dims to 5% after 1 minute (`workstation-dim`), at most 40% on battery (`workstation-power-tune`). 1% to 8% give the same `actual_brightness` on this panel, so lower saves nothing. No screen-off timeout: I suspend the laptop myself when I leave it.
