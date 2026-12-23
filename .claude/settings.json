@@ -1,18 +1,15 @@
 {
-  "prefersReducedMotion": true,
   "env": {
     "DISABLE_AUTOUPDATER": "1"
   },
-  "model": "opus",
-  "enabledPlugins": {
-    "rust-analyzer-lsp@claude-plugins-official": true,
-    "clangd-lsp@claude-plugins-official": true
+  "permissions": {
+    "allow": [
+      "Bash(t3-thread find:*)",
+      "Bash(t3-thread list:*)",
+      "Bash(t3-thread show:*)"
+    ]
   },
-  "tui": "default",
-  "skipDangerousModePermissionPrompt": true,
-  "theme": "dark",
-  "preferredNotifChannel": "ghostty",
-  "switchModelsOnFlag": false,
+  "model": "opus",
   "skillOverrides": {
     "dataviz": "off",
     "claude-api": "off",
@@ -43,11 +40,15 @@
     "schedule": "user-invocable-only",
     "security-review": "user-invocable-only"
   },
-  "permissions": {
-    "allow": [
-      "Bash(t3-thread find:*)",
-      "Bash(t3-thread list:*)",
-      "Bash(t3-thread show:*)"
-    ]
-  }
+  "enabledPlugins": {
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "clangd-lsp@claude-plugins-official": true
+  },
+  "tui": "default",
+  "prefersReducedMotion": true,
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark",
+  "preferredNotifChannel": "ghostty",
+  "switchModelsOnFlag": false,
+  "agentPushNotifEnabled": true
 }
