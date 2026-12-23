@@ -114,8 +114,11 @@ At 70% brightness, apps open, Claude idle: 6.7-7.1 W before, 6.2 W after; 5.2 W 
 
 - Helped: `prefersReducedMotion` in Claude Code (0.7 W while it works in view: redrawing the terminal costs power, on another workspace it costs about 0.1 W), slower polling in `tmux.conf` and `bar/Status.qml` (0.35 W; keep intervals long), `system/usr/local/bin/workstation-power-tune` on battery (about 0.5 W measured beforehand, CPU preference is half of it), brightness 70% → 20% (1-1.5 W, set by hand).
 - No gain: blur off, panel power savings (ABM), Bluetooth off, Tailscale down, OneDrive and workstation-connect off. Zen, Discord and Snapchat together cost 0.1-0.3 W; Zen writes to disk in short bursts, not constantly.
-- Not possible: PSR, amdgpu refuses it even with `amdgpu.dcfeaturemask=0xa`. SATA stays active and L1 ASPM only takes effect on ethernet, the kernel ignores the rest without an error.
+- PSR: the panel supports it (DPCD 0x70 = 01), stock amdgpu can't use it on this chip (DCN 2.1), also not with `amdgpu.dcfeaturemask=0xa`: `amdgpu_dm_set_psr_caps` requires `dmub_caps.psr`, which only the DCN 3.0+ `init_hw` fills in, not `dcn10_init_hw` (read in 7.3.9). Needs a patched amdgpu; whether the firmware then says yes and what it saves is unknown.
+- Not possible: SATA stays active and L1 ASPM only takes effect on ethernet, the kernel ignores the rest without an error.
+- Never set custom modelines on the panel: with a pixel clock below the 342 MHz of its own 60 and 144 Hz modes (tried 60, 48 and 40 Hz) the picture is shifted, cut off and glows at the edges, while Hyprland and amdgpu report success and `grim` looks fine. Switching back also fails while another tty is active.
 - Already fine: NVIDIA GPU in D3cold, 60 Hz, wifi power save, NVMe.
+- Little left in the chip: the amdgpu sensor `power1_input` (CPU + iGPU, 1 W steps, also works on mains) averages 1.1 W at idle. The rest is the panel, RAM, SSD, wifi and board.
 - No shorter dim or screen-off timeouts: I suspend the laptop myself when I leave it.
 - Measuring: `current_now` × `voltage_now` of BAT1 lags, so wait 60-75 s after every change, then average. On battery, nobody touching it, Claude idle (script in the background), hypridle stopped and started again after. Runs differ by up to 0.3 W. `lspci` wakes the NVIDIA GPU.
 
