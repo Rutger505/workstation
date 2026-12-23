@@ -16,7 +16,14 @@ ShellRoot {
 
   function unlock() {
     lock.locked = false;
-    Qt.quit();
+    unlockConfirmation.running = true;
+  }
+
+  // Hyprland drops an unlock it hasn't read yet when the client disconnects, and is slow to read right after a resume
+  Process {
+    id: unlockConfirmation
+    command: ["sh", "-c", "until hyprctl locked | grep -qx false; do sleep 0.1; done"]
+    onExited: Qt.quit()
   }
 
   IpcHandler {
