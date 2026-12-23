@@ -2,6 +2,8 @@
 # Kernel power settings and at most 40% brightness for battery, or the defaults and the previous brightness on mains. Runs as root from workstation-power-tune.service:
 # at boot, after a resume and when the charger is (un)plugged. Measured on the Aspire A715-42G: about 0.5 W less at idle.
 set -uo pipefail
+# Plugging fires several events, each restarts the unit: finish this run first, then the next one starts
+trap "" TERM
 
 mains=""
 for supply in /sys/class/power_supply/*; do

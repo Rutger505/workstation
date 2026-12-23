@@ -1,5 +1,6 @@
 [Unit]
 Description=Power settings for battery or mains
+StartLimitIntervalSec=0
 After=suspend.target hibernate.target suspend-then-hibernate.target
 
 [Service]
