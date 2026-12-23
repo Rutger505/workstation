@@ -84,7 +84,7 @@ What it must do, not how.
 - Top bar like Omarchy.
 - Left: workspaces.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
-- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
+- Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, grey when not connected, red with a warning sign, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
