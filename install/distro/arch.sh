@@ -36,7 +36,8 @@ package_lists_outdated() {
 }
 
 install_packages() {
-  paru -S --needed --noconfirm --useask --skipreview "$@"
+  # --useask only covers AUR packages, --ask 4 also lets a repo package replace a conflicting one
+  paru -S --needed --noconfirm --useask --ask 4 --skipreview "$@"
 }
 
 remove_packages() {

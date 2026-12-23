@@ -60,6 +60,7 @@ socat
 starship
 sudo-rs
 swaybg
+tmux
 tree-sitter-cli
 udisks2
 ufw
