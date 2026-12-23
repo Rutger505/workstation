@@ -49,7 +49,8 @@ Scope {
     function onMutedChanged() { root.showSource(); }
   }
 
-  // brightnessctl -m: device,class,current,percent,max. The kernel only notifies inotify on actual_brightness, not brightness.
+  // brightnessctl -m: device,class,current,percent,max. The kernel only notifies inotify on actual_brightness, but that has
+  // amdgpu's own curve applied (40% set reads as 34%), so its changes trigger reading brightness.
   Process {
     running: true
     command: ["brightnessctl", "-m", "-c", "backlight"]
@@ -59,7 +60,8 @@ Scope {
         if (fields.length < 5)
           return;
         brightness.max = Number(fields[4]);
-        brightness.path = `/sys/class/backlight/${fields[0]}/actual_brightness`;
+        brightness.path = `/sys/class/backlight/${fields[0]}/brightness`;
+        brightnessChange.path = `/sys/class/backlight/${fields[0]}/actual_brightness`;
       }
     }
   }
@@ -68,13 +70,17 @@ Scope {
     id: brightness
     property real max
     property bool loadedOnce
-    watchChanges: true
-    onFileChanged: reload()
     onLoaded: {
       if (loadedOnce)
         root.show("󰃠", Number(text()) / max, false);
       loadedOnce = true;
     }
+  }
+
+  FileView {
+    id: brightnessChange
+    watchChanges: true
+    onFileChanged: brightness.reload()
   }
 
   Timer {
