@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.common
 
-// All screens' workspaces: filled = focused, outlined = showing on an unfocused screen.
+// All screens' workspaces, only the focused one highlighted.
 // Persistent workspaces (hypr/monitors.lua) keep empty ones up to the highest used one listed
 Row {
   leftPadding: 1
@@ -24,8 +24,6 @@ Row {
         anchors.fill: parent
         radius: height / 2
         color: button.modelData.focused ? Theme.accent : button.containsMouse ? Theme.border : "transparent"
-        border.width: button.modelData.active ? 1 : 0
-        border.color: Theme.accent
       }
 
       Label {

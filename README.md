@@ -82,7 +82,7 @@ What it must do, not how.
 ### Top bar
 
 - Top bar like Omarchy.
-- Left: the workspaces of all screens, the same on every screen. Filled = focused, outlined = showing on an unfocused screen, click to go there.
+- Left: the workspaces of all screens, the same on every screen. Only the focused one is highlighted, click to go there.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
 - Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, grey when not connected, red with a warning sign, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
 - Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
