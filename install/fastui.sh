@@ -1,15 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# Runs before rust.<distro>.sh alphabetically, and needs its toolchain
-"./rust.$WORKSTATION_DISTRO.sh"
+# environment.d (CARGO_HOME) only applies after the reboot
 # shellcheck source=/dev/null
 . ../.config/shell/env.sh
 # Later updates go through fastui-update.service
-if [ ! -x "$CARGO_HOME/bin/fastui" ]; then
-  # Same target dir as `fastui update`; cargo's default ($TMPDIR) is tmpfs = RAM
-  cargo install --locked --target-dir "${XDG_CACHE_HOME:-$HOME/.cache}/fastui/target" --git https://github.com/Rutger505/fastui
-fi
+../bin/workstation-fetch-release Rutger505/fastui fastui "$CARGO_HOME/bin/fastui"
 "$CARGO_HOME/bin/fastui" setup
 
 # Without this key fastui uploads no logs
