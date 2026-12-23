@@ -22,9 +22,7 @@ Variants {
       flushLeft: true
       anchors.top: parent.top
 
-      Workspaces {
-        screen: bar.modelData
-      }
+      Workspaces {}
     }
 
     Island {

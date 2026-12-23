@@ -311,8 +311,7 @@ local function first_workspace(name)
   end
 end
 
--- The bar shows persistent workspaces: on every monitor its first one and the rest up to its highest one
--- with a window or on screen, so gaps stay visible.
+-- The bar lists the existing workspaces: persistent up to the highest one with a window or on a screen, so gaps stay visible
 local function show_workspaces()
   local used = {}
   for _, window in ipairs(hl.get_windows()) do
@@ -326,14 +325,14 @@ local function show_workspaces()
       used[workspace.id] = true
     end
   end
-  local highest = {}
-  for id, owner in ipairs(owners) do
-    if used[id] or not highest[owner] then
-      highest[owner] = id
+  local highest = 0
+  for id in ipairs(owners) do
+    if used[id] then
+      highest = id
     end
   end
   for id, rule in ipairs(persistent_rules) do
-    local shown = id <= highest[owners[id]]
+    local shown = id <= highest
     if rule:is_enabled() ~= shown then
       rule:set_enabled(shown)
     end
