@@ -30,7 +30,7 @@ printf '[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.RemoteDes
   >"$XDG_CONFIG_HOME/xdg-desktop-portal/hyprland-portals.conf"
 echo '{"remote": ["org.kde.kdeconnect.daemon"]}' >"$XDG_CONFIG_HOME/xdg-desktop-portal-luminous/whitelist.json"
 
-# KDE Connect over Tailscale (no shared LAN)
+# KDE Connect over a shared LAN and over Tailscale (no shared LAN). Only paired devices get in (TLS).
 ../bin/workstation-tailscale-setup
-sudo ufw allow in on tailscale0 to any port 1714:1764 proto tcp comment kdeconnect
-sudo ufw allow in on tailscale0 to any port 1714:1764 proto udp comment kdeconnect
+sudo ufw allow 1714:1764/tcp comment kdeconnect
+sudo ufw allow 1714:1764/udp comment kdeconnect

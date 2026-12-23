@@ -50,12 +50,19 @@ retryable() {
   esac
 }
 
+# A phone offers only audio roles we don't take (A2DP source, HFP gateway), so Connect fails with
+# br-connection-unknown even though the link is up. Counts as connected: workstation-connect uses that link.
+phone_link_up() {
+  [ "$(device_property Icon)" = 's "phone"' ] && [ "$(device_property Connected)" = "b true" ]
+}
+
 release_from_phone && released=true || released=false
 if [ "$(device_property Paired)" != "b true" ]; then
   pair || exit 1
 fi
 deadline=$((SECONDS + 15))
 until error=$(busctl --timeout=30 call org.bluez "$path" org.bluez.Device1 Connect 2>&1); do
+  phone_link_up && exit 0
   if ! retryable "$error" || ((SECONDS >= deadline)); then
     if [ "$(device_property Bonded)" = "b false" ]; then
       echo "Connecting failed (${error#Call failed: }): paired without a bond, forget the device and pair it again in pairing mode" >&2
