@@ -2,22 +2,18 @@
 
 Setup for my own Hyprland desktop on Arch and Fedora: packages, dotfiles linked with GNU Stow, and a few scripts.
 Runs on laptop and desktop; nothing may depend on Omarchy's scripts, defaults, themes or `OMARCHY_PATH`.
-Also on the headless rocky agent VM: stow + `workstation-theme` + update units only (homelab-infrastructure role `rocky`), never `install.sh` there.
-Shell and CLI configs must work without uwsm/Hyprland/gsettings.
+Shell and CLI configs must also work headless: without uwsm/Hyprland/gsettings.
 README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where and how to change things.
 
 ## Git workflow
 
-On the rocky VM: worktree branch, commit, `--no-ff` merge to main and push yourself, no need to ask; never edit the live checkout there.
-The rest of this section is for the laptop and desktop.
-
 Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
-Only commit when I ask for it: finish the change, tell me what you did, and leave it at that, so I can review it before it exists as a commit.
-A commit there is pushed by `workstation-update-self` within seconds (`.path` unit): committing = publishing.
+Commit yourself when the change is done and checked, no need to ask.
+`workstation-update-self` pushes a commit within seconds (`.path` unit): committing = publishing.
 Run `workstation-stow` if stowed files were added or removed.
 This overrides the global branch+PR rule for this repo.
 
-Everywhere: one branch for both distros, never arch/fedora branches.
+One branch for both distros, never arch/fedora branches.
 
 ## Commands
 
@@ -34,7 +30,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 
 - `workstation-stow` skips paths matching the regexes in `~/.config/workstation/stow-ignore` (untracked, per machine, e.g. `^\.claude/CLAUDE\.md`).
 - `workstation-webapp-install NAME URL ICON_URL`: launcher entry opening URL in a Chromium app window.
-- `workstation-fetch-key WHAT REMOTE LOCAL`: install scripts copy a secret from the rocky VM over SSH (log upload keys, clips key); never commit one, this repo is public.
+- `workstation-fetch-key WHAT REMOTE LOCAL`: install scripts copy a secret over SSH (log upload keys, clips key); never commit one, this repo is public.
 - `workstation-tailscale-setup`: tailscaled + login + operator, for optional groups that need the tailnet; they open ports with `ufw` on top of `install/firewall.sh` (deny incoming).
 
 ## Map
@@ -152,7 +148,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`; `reset` = `restore base`. archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
 - Snapshots: `base`, `system` (`arch`: part 2 installed, booted once).
   `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `up`, `sync` and `status` end with `last install.sh: <date>` and `STALE` + files when `install.sh`, `install/` or `system/` changed since (`test/install-manifest`, saved by `install.sh` in `~/.local/state/workstation/installed`).
-  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system` (~40 min on the rocky VM, mostly compiling fastui).
+  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system` (~40 min, mostly compiling fastui).
   After either: reboot, check a `shot`, `down`, delete the old `system`, `save system`.
   Start tests from `restore system`.
   Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB).
@@ -165,7 +161,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
   QML errors: `journalctl --user -u quickshell -b`.
   Extra monitor: `hyprctl -i 0 output create headless NAME` / `output remove NAME` (only the first head shows in `shot`).
 - Optional group `ssh-server` replaces `authorized_keys` and disables password auth → locks `test/vm` out: run its script by hand, undo both before `down`.
-- `VM_GUI=1` (not on the rocky VM, no GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa.
+- `VM_GUI=1` (needs a GPU): SDL window per output, virgl (`virtio-vga-gl`, EGL pinned to Mesa: NVIDIA EGL breaks it; guest dmesg `+virgl`), PipeWire sound; needs qemu-desktop, `qemu-hw-display-virtio-vga`, host Mesa.
   `ui-sdl.so` is rebuilt once per QEMU version with `test/qemu-sdl-keep-window.patch` into `$VM_DIR/qemu-modules/` (base-devel + ninja): unpatched, a secondary output switched off in the guest destroys its window.
   `VM_SCREENS=N`: outputs Virtual-1..N (`hosts/workstation-test.lua`), relative mouse when N > 1.
   `VM_DISK` (GiB) at `install`.
