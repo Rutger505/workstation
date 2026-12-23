@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kernel power settings for battery, or the defaults on mains. Runs as root from workstation-power-tune.service:
+# Kernel power settings and at most 40% brightness for battery, or the defaults and the previous brightness on mains. Runs as root from workstation-power-tune.service:
 # at boot, after a resume and when the charger is (un)plugged. Measured on the Aspire A715-42G: about 0.5 W less at idle.
 set -uo pipefail
 
@@ -21,6 +21,26 @@ put() {
 }
 
 for file in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/energy_performance_preference; do put "$epp" "$file"; done
+
+# The file exists while on battery, also across reboots: only a change of power source touches the brightness
+mains_brightness=/var/lib/workstation/mains-brightness
+for backlight in /sys/class/backlight/*; do
+  level=$backlight/brightness
+  # Dimmed by workstation-dim: change the level it returns to
+  for dimmed in /run/user/*/workstation-dimmed; do
+    [ -e "$dimmed" ] && level=${dimmed%/*}/brightnessctl/backlight/${backlight##*/}
+  done
+  if [ "$mains" = 1 ] && [ -e "$mains_brightness" ]; then
+    put "$(cat "$mains_brightness")" "$level"
+    rm "$mains_brightness"
+  elif [ "$mains" = 0 ] && [ ! -e "$mains_brightness" ]; then
+    mkdir -p "${mains_brightness%/*}"
+    cp --no-preserve=all "$level" "$mains_brightness"
+    limit=$(($(cat "$backlight/max_brightness") * 40 / 100))
+    [ "$(cat "$level")" -le "$limit" ] || put "$limit" "$level"
+  fi
+done
+
 put "$watchdog" /proc/sys/kernel/nmi_watchdog
 put "$writeback" /proc/sys/vm/dirty_writeback_centisecs
 

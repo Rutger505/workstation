@@ -119,7 +119,7 @@ At 70% brightness, apps open, Claude idle: 6.7-7.1 W before, 6.2 W after; 5.2 W 
 - Never set custom modelines on the panel: with a pixel clock below the 342 MHz of its own 60 and 144 Hz modes (tried 60, 48 and 40 Hz) the picture is shifted, cut off and glows at the edges, while Hyprland and amdgpu report success and `grim` looks fine. Switching back also fails while another tty is active.
 - Already fine: NVIDIA GPU in D3cold, 60 Hz, wifi power save, NVMe.
 - Little left in the chip: the amdgpu sensor `power1_input` (CPU + iGPU, 1 W steps, also works on mains) averages 1.1 W at idle. The rest is the panel, RAM, SSD, wifi and board.
-- No shorter dim or screen-off timeouts: I suspend the laptop myself when I leave it.
+- Dims to 5% after 1 minute (`workstation-dim`), at most 40% on battery (`workstation-power-tune`). 1% to 8% give the same `actual_brightness` on this panel, so lower saves nothing. No screen-off timeout: I suspend the laptop myself when I leave it.
 - Measuring: `current_now` × `voltage_now` of BAT1 lags, so wait 60-75 s after every change, then average. On battery, nobody touching it, Claude idle (script in the background), hypridle stopped and started again after. Runs differ by up to 0.3 W. `lspci` wakes the NVIDIA GPU.
 
 ## Distros

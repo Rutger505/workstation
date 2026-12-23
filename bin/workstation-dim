@@ -1,0 +1,21 @@
+#!/bin/bash
+# workstation-dim on|off: laptop screen to 5% while idle (hypridle-laptop.conf) and back
+set -euo pipefail
+
+# workstation-power-tune changes the level to return to while this exists
+dimmed=$XDG_RUNTIME_DIR/workstation-dimmed
+
+case ${1:-} in
+  on)
+    IFS=, read -r _ _ current _ max < <(brightnessctl -m -c backlight)
+    [ "$current" -gt $((max / 20 + 1)) ] || exit 0
+    brightnessctl -q -c backlight -s set 5%
+    touch "$dimmed"
+    ;;
+  off)
+    [ -e "$dimmed" ] || exit 0
+    brightnessctl -q -c backlight -r
+    rm "$dimmed"
+    ;;
+  *) echo "usage: workstation-dim on|off" >&2; exit 1 ;;
+esac
