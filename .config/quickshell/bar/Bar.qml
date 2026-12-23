@@ -55,6 +55,13 @@ Variants {
         }
         ScriptModule {
           script: Status.phone
+          colors: ({
+              "not-paired": Theme.red,
+              "service-missing": Theme.red,
+              "tailscale-paused": Theme.red,
+              nophone: Theme.muted,
+              down: Theme.muted
+            })
           onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
               Quickshell.execDetached(["workstation-connect", "menu"]);
