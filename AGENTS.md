@@ -70,7 +70,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - `.config/nvim/`: own `CLAUDE.md`.
   `todos.md`: Rutger's loose to-do list.
 - `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
-- `logs/`: measurements and dead ends, not needed for normal work. `logs/laptop-battery.md`: read it before working on power use or panel modes (custom modelines damage the picture), add new findings there, not here.
+- `logs/laptop-battery.md`: only for battery/panel work.
 
 ## Recipes
 
