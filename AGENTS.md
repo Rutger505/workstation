@@ -70,6 +70,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - `.config/nvim/`: own `CLAUDE.md`.
   `todos.md`: Rutger's loose to-do list.
 - `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
+- `logs/`: measurements and dead ends, not needed for normal work. `logs/laptop-battery.md`: read it before working on power use or panel modes (custom modelines damage the picture), add new findings there, not here.
 
 ## Recipes
 
@@ -103,24 +104,6 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
 - **System file**: under `system/` at its `/` path; needs user/machine values → write it from an install script.
 - **Autostart app**: `launch(workspace, class, command)`, or `background(command)` for tray-only apps, in `hosts/<hostname>.lua`.
   Epic Games: its own start on boot setting writes `~/.config/autostart`; tray/network ordering in the `app-epic…@autostart.service.d` drop-in.
-
-## Laptop battery (Acer A715-42G, measured December 2026)
-
-At 70% brightness, apps open, Claude idle: 6.7-7.1 W before, 6.2 W after; 5.2 W at 20% brightness. Screen off: 3.1-3.6 W, so the panel is the largest part left.
-
-- Helped: `prefersReducedMotion` in Claude Code (0.7 W while it works in view: redrawing the terminal costs power, on another workspace it costs about 0.1 W), slower polling in `tmux.conf` and `bar/Status.qml` (0.35 W; keep intervals long), `system/usr/local/bin/workstation-power-tune` on battery (about 0.5 W measured beforehand, CPU preference is half of it), brightness 70% → 20% (1-1.5 W, set by hand).
-- Chromium web apps (Snapchat): the GPU process woke up 60-84x/s while its window was hidden; `--enable-features=WaylandExternalBeginFrameSource` (in `workstation-webapp-install`) makes that 0 (Chromium 159, December 2026). Saving in W not measured, at most a few tenths. `--disable-gpu-vsync` and turning off `UseBeginFramePresentationFeedback` do nothing.
-- Wakeups at idle (December 2026): CPU already 98.6-98.8% in C3, so removing small pollers doesn't show in W. `workstation-connect waybar` polled KDE Connect every 5 s, now follows its signals (dbus-broker 15 → 5 wakeups/s, 5.3 W before and 5.4 W after at 35% brightness). Left: `xdg-desktop-portal-luminous` wakes 10x/s (100 ms loop in its `eis_server.rs`, upstream), wifi + Tailscale about 60/s spread over many small connections. SSD: 5-6 small writes/s from Discord, Snapchat and Zen, more for minutes after a build or Zen start.
-- No gain: blur off, panel power savings (ABM), Bluetooth off, Tailscale down, OneDrive and workstation-connect off. Zen, Discord and Snapchat together cost 0.1-0.3 W; Zen writes to disk in short bursts, not constantly.
-- PSR: the panel supports it (DPCD 0x70 = 01), stock amdgpu can't use it on this chip (DCN 2.1), also not with `amdgpu.dcfeaturemask=0xa`: `amdgpu_dm_set_psr_caps` requires `dmub_caps.psr`, which only the DCN 3.0+ `init_hw` fills in, not `dcn10_init_hw` (read in 7.3.9). Tried with a patched amdgpu that does ask (December 2026): DMUB firmware 0x0101002B reports `psr=0` (a no or no answer, not told apart), so PSR stays off. Only worth another look after a new `renoir_dmcub.bin`, or by skipping the check, which is untested.
-- Not possible: SATA stays active and L1 ASPM only takes effect on ethernet, the kernel ignores the rest without an error.
-- Never set custom modelines on the panel: with a pixel clock below the 342 MHz of its own 60 and 144 Hz modes (tried 60, 48 and 40 Hz) the picture is shifted, cut off and glows at the edges, while Hyprland and amdgpu report success and `grim` looks fine. Switching back also fails while another tty is active.
-  After minutes in such a mode the edges kept showing stripes in the normal mode too, gone after a night switched off.
-- Hardware: battery AP18C8K, 3737 of 4350 mAh left (86%, December 2026); panel Innolux N156HRA-EA1.
-- Already fine: NVIDIA GPU in D3cold, 60 Hz, wifi power save, NVMe.
-- Little left in the chip: the amdgpu sensor `power1_input` (CPU + iGPU, 1 W steps, also works on mains) averages 1.1 W at idle. The rest is the panel, RAM, SSD, wifi and board.
-- Dims to 5% after 1 minute (`workstation-dim`), at most 40% on battery (`workstation-power-tune`). 1% to 8% give the same `actual_brightness` on this panel, so lower saves nothing. No screen-off timeout: I suspend the laptop myself when I leave it.
-- Measuring: `current_now` × `voltage_now` of BAT1 lags, so wait 60-75 s after every change, then average. On battery, nobody touching it, Claude idle (script in the background), hypridle stopped and started again after. Runs differ by up to 0.3 W. `lspci` wakes the NVIDIA GPU.
 
 ## Distros
 
