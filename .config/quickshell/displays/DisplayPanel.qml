@@ -20,6 +20,7 @@ Scope {
   property var owners: ({})
   property var savedChoices: ({})
   property var brightness: ({})
+  readonly property int minimumBrightness: /^(eDP|LVDS|DSI)-/.test(display?.name ?? "") ? 5 : 1
   property string selected
   property string row
   property bool opening
@@ -179,7 +180,7 @@ Scope {
   function setBrightness(percent: int): void {
     if (!(display.name in brightness))
       return;
-    brightness = Object.assign({}, brightness, { [display.name]: Math.max(1, Math.min(100, percent)) });
+    brightness = Object.assign({}, brightness, { [display.name]: Math.max(minimumBrightness, Math.min(100, percent)) });
     brightnessWriter.queued = Object.assign({}, brightnessWriter.queued, { [display.name]: brightness[display.name] });
     brightnessWriter.next();
   }
@@ -436,7 +437,7 @@ Scope {
           current: root.row === "brightness"
 
           Slider {
-            minimum: 1
+            minimum: root.minimumBrightness
             visible: brightnessRow.known
             percent: root.brightness[root.display?.name] ?? 0
             onMoved: percent => {

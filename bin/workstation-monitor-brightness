@@ -1,6 +1,6 @@
 #!/bin/bash
 # workstation-monitor-brightness list                 "<output> <percent>" per screen with brightness control
-# workstation-monitor-brightness set OUTPUT PERCENT   lowest 1% instead of off
+# workstation-monitor-brightness set OUTPUT PERCENT   lowest 1% instead of off, 5% on laptop panels
 # Laptop panels use the backlight, monitors DDC/CI. Finding a monitor's I2C bus takes seconds, so list remembers it for set.
 set -euo pipefail
 
@@ -39,9 +39,10 @@ case "${1:-}" in
   set)
     output=$2 percent=$(( $3 < 1 ? 1 : $3 > 100 ? 100 : $3 ))
     if is_panel "$output"; then
+      percent=$(( percent < 5 ? 5 : percent ))
       IFS=, read -r _ _ _ _ max < <(brightnessctl -m -c backlight)
       raw=$(( (percent * max + 50) / 100 ))
-      brightnessctl -q -c backlight set "$(( raw < 1 ? 1 : raw ))"
+      brightnessctl -q -c backlight set "$raw"
     else
       read -r bus max < <(awk -v output="$output" '$1 == output { print $2, $3 }' "$buses")
       raw=$(( (percent * max + 50) / 100 ))
