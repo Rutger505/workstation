@@ -6,7 +6,7 @@ set -euo pipefail
 
 sudo mkdir -p /etc/systemd/logind.conf.d /etc/systemd/sleep.conf.d
 printf '[Login]\nHandleLidSwitch=suspend-then-hibernate\n' | sudo tee /etc/systemd/logind.conf.d/lid.conf >/dev/null
-printf '[Sleep]\nHibernateDelaySec=30min\nHibernateOnACPower=no\n' | sudo tee /etc/systemd/sleep.conf.d/hibernate.conf >/dev/null
+printf '[Sleep]\nHibernateDelaySec=2h\nHibernateOnACPower=no\n' | sudo tee /etc/systemd/sleep.conf.d/hibernate.conf >/dev/null
 
 # Its own subvolume keeps the swapfile out of root snapshots
 if ! sudo btrfs subvolume show /swap >/dev/null 2>&1; then

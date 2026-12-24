@@ -57,6 +57,7 @@ Variants {
               "not-paired": Theme.red,
               "service-missing": Theme.red,
               "tailscale-paused": Theme.red,
+              "kde-disconnected": Theme.red,
               nophone: Theme.muted,
               down: Theme.muted
             })
