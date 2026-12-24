@@ -69,7 +69,7 @@ What it must do, not how.
 - Desktop: GPU Screen Recorder runs from boot with the replay buffer on, so Super+C always has a clip to save. Not on the laptop (battery).
 - Laptop: a fullscreen app (video, game) keeps it from dimming. Super+Ctrl+I toggles idle inhibit by hand.
 - Power button on the laptop locks instead of powering off (holding it still cuts the power in firmware).
-- Lid close and suspend always lock first (suspend-then-hibernate on the laptop). After a hibernate resume the lock screen opens by itself: the LUKS passphrase was just typed. Not after a plain suspend, a failed hibernate or without LUKS.
+- Lid close and suspend always lock first. The laptop hibernates after 2 h of suspend (a school break stays a quick resume), on a charger it stays suspended. After a hibernate resume the lock screen opens by itself: the LUKS passphrase was just typed. Not after a plain suspend, a failed hibernate or without LUKS.
 - Workspaces bound to monitors: monitor 1 gets workspace 1, monitor 2 gets 2, ...; the last configured monitor gets all the rest (e.g. 5-9 on a 4-monitor setup). The display panel can move any of them to another monitor; every monitor keeps at least one.
   - Laptop with only its own screen: it gets 1-9.
   - New monitor plugged in: a popup asks what to do (e.g. extend + move workspaces, mirror, external only, ignore); workspaces move per that choice. Asked only the first time per monitor; the choice is remembered and reapplied on reconnect. Super+Ctrl+D (display panel) to change it.
