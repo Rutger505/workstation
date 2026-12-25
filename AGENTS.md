@@ -7,6 +7,7 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 ## Git workflow
 
+**Merge to main**: no PRs, never commit on `main` itself: branch in a worktree `~/Source/workstation-<name>`, commit there, then in the main checkout `git pull --ff-only && git merge --no-ff <branch> && git push`.
 Main checkout = `~/.local/share/workstation`, the running desktop: a merge there is live at once, and `workstation-update-self` pushes it within seconds (`.path` unit).
 Run `workstation-stow` if stowed files were added or removed.
 
