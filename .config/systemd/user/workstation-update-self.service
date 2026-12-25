@@ -7,6 +7,6 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
-# Offline (train, no WiFi) is skipped instead of a failed fetch that sets the sync error in every prompt
+# Offline (train, no WiFi) is skipped: no notification about a failed fetch
 ExecCondition=/bin/sh -c 'busctl get-property org.freedesktop.network1 /org/freedesktop/network1 org.freedesktop.network1.Manager OnlineState | grep -q -e online -e partial'
 ExecStart=%h/.local/share/workstation/bin/workstation-update-self

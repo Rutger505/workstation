@@ -1,48 +1,103 @@
 #!/bin/bash
 # On pushes (workstation-update-listen), local commits (.path) and every 15 minutes (.timer): push local commits, fast-forward to upstream, restow.
 # Packages and install scripts only change on the next install.sh run.
+# Failures notify every quarter for as long as they last, a pending install.sh run every hour.
 
 cd "$(dirname "$(realpath "$0")")/.." || exit 1
-error_file="${WORKSTATION_ERROR_FILE:-$HOME/.local/state/workstation-sync-error}"
+state_dir=$HOME/.local/state/workstation
+# Makes the next run restow even without new commits
+failed=$state_dir/sync-failed
+mkdir -p "$state_dir"
+
+# At most once per clock period, so a push between two timer runs neither repeats the notification nor delays the next one
+remind() {
+  local marker=$state_dir/notified-$1 period=$2 title=$3 body=$4
+  if [ -f "$marker" ] && [ "$(<"$marker")" = "$title" ] && (($(stat -c %Y "$marker") / period == EPOCHSECONDS / period)); then
+    return
+  fi
+  # Headless, or Quickshell isn't up yet: try again next run
+  busctl --user status org.freedesktop.Notifications &>/dev/null || return
+  body=$(sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$body")
+  notify-send -a workstation -t 30000 -- "$title" "$body" && printf '%s' "$title" >"$marker"
+}
 
 fail() {
-  echo "$1"
-  mkdir -p "$(dirname "$error_file")"
-  touch "$error_file"
+  echo "$1: $2"
+  touch "$failed"
+  remind sync 900 "Workstation sync: $1" "$2"
   exit 1
+}
+
+try() {
+  local reason=$1 output
+  shift
+  if output=$("$@" 2>&1); then
+    [ -z "$output" ] || echo "$output"
+    return
+  fi
+  echo "$output"
+  fail "$reason" "$(grep . <<<"$output" | head -n 3)"
+}
+
+# Plain HTTP: a captive portal answers these itself
+online() {
+  curl -s --max-time 5 http://ping.archlinux.org/nm-check.txt | grep -q '^NetworkManager is online' ||
+    [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://connectivitycheck.gstatic.com/generate_204)" = 204 ]
+}
+
+# networkd also calls a captive portal or a dead uplink online; nothing to do about those, so no failure.
+# Retried once: right after a resume the first try can fail on a network that works a moment later.
+try_remote() {
+  timeout 120 "${@:2}" && return
+  if ! online; then
+    echo "No internet, skipped"
+    exit 0
+  fi
+  sleep 5
+  try "$1" timeout 120 "${@:2}"
+}
+
+remind_install() {
+  if [ "$(test/install-manifest)" = "$(cat "$state_dir/installed" 2>/dev/null)" ]; then
+    rm -f "$state_dir/notified-install"
+  else
+    remind install 3600 "Workstation: run install.sh" "Packages, install scripts or system files changed since the last run"
+  fi
 }
 
 spell_file=.config/nvim/spell/en.utf-8.add
 if ! git diff --quiet HEAD -- "$spell_file"; then
-  git commit --quiet -m "chore(nvim): update spell word list" -- "$spell_file" || fail "Committing the spell file failed"
+  try "committing the spell file failed" git commit --quiet -m "chore(nvim): update spell word list" -- "$spell_file"
 fi
 
-git diff --quiet HEAD || fail "Repository has uncommitted changes"
-git fetch --quiet || fail "Fetch failed"
+git diff --quiet HEAD || fail "uncommitted changes" "$(git diff --name-only HEAD | paste -sd ' ')"
+try_remote "fetch failed" git fetch --quiet
 
+if ! git merge-base --is-ancestor '@{upstream}' @ && ! git merge-base --is-ancestor @ '@{upstream}'; then
+  fail "local branch diverged" "$(git rev-list --count '@{upstream}..@') local and $(git rev-list --count '@..@{upstream}') remote commits: rebase or merge by hand"
+fi
 if [ -n "$(git rev-list '@{upstream}..@')" ]; then
-  git push --quiet || fail "Push failed"
+  try_remote "push failed" git push --quiet
 fi
 
-if git diff --quiet @ '@{upstream}' && [ ! -f "$error_file" ]; then
+if git diff --quiet @ '@{upstream}' && [ ! -f "$failed" ]; then
+  remind_install
   exit 0
 fi
 
 old=$(git rev-parse @)
-git merge --quiet --ff-only '@{upstream}' || fail "Local branch diverged from upstream"
-bin/workstation-stow --adopt || fail "Stow failed"
+try "fast-forward failed" git merge --quiet --ff-only '@{upstream}'
+try "stow failed" bin/workstation-stow --adopt
 # The tree was clean, so this only undoes what --adopt pulled in, like apps' own default configs
 git checkout -- .
 # Before the theme: it restarts wallpaper.service, which must run the new unit file
-systemctl --user daemon-reload || fail "Reloading user units failed"
+try "reloading user units failed" systemctl --user daemon-reload
 # qs reloads on the merge, before stow links new files, and then doesn't notice them
 if ! git diff --quiet --diff-filter=A "$old" @ -- .config/quickshell; then
-  systemctl --user try-restart quickshell.service || fail "Restarting quickshell failed"
+  try "restarting quickshell failed" systemctl --user try-restart quickshell.service
 fi
 if ! git diff --quiet "$old" @ -- theme bin/workstation-theme; then
-  bin/workstation-theme || fail "Rendering the theme failed"
+  try "rendering the theme failed" bin/workstation-theme
 fi
-if ! git diff --quiet "$old" @ -- install; then
-  notify-send -a workstation "Workstation updated" "Packages or install scripts changed: run install.sh"
-fi
-rm -f "$error_file"
+rm -f "$failed" "$state_dir/notified-sync"
+remind_install

@@ -20,7 +20,6 @@ export XDG_DATA_HOME="$HOME/.local/share"
 export XDG_STATE_HOME="$HOME/.local/state"
 
 export WORKSTATION="${WORKSTATION:-$XDG_DATA_HOME/workstation}"
-export WORKSTATION_ERROR_FILE="$XDG_STATE_HOME/workstation-sync-error"
 
 export NPM_CONFIG_USERCONFIG="$XDG_CONFIG_HOME/npm/npmrc"
 export DOCKER_CONFIG="$XDG_CONFIG_HOME/docker"
