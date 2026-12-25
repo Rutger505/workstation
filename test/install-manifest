@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checksums of everything install.sh applies: install.sh saves them, test/vm compares them to spot a stale VM
+# Checksums of everything install.sh applies: install.sh saves them, test/vm and bin/workstation-update-self compare them to spot a pending run
 set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")/.."

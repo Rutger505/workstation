@@ -70,8 +70,8 @@ on_coredump() {
 
 on_unit_failed() {
   local unit=$1 result=$2 manager=$3 kind=System user_flag=
-  # Fails on every run while the checkout has uncommitted changes, the shell prompt already shows that
-  [ "$unit" = workstation-update-self.service ] && return
+  # Notifies by itself with the reason, unless it was killed
+  [ "$unit $result" = "workstation-update-self.service exit-code" ] && return
   [ "$manager" = user ] && kind=User user_flag=' --user'
   notify "$unit" "Service failed: $unit" "Result: $result" \
     "$kind service $unit failed (result: $result). Diagnose why with systemctl$user_flag status $unit and journalctl$user_flag -u $unit, then propose a fix."
