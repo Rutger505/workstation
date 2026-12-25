@@ -57,12 +57,29 @@ try_remote() {
   try "$1" timeout 120 "${@:2}"
 }
 
+ago() {
+  local minutes=$(( ($(date +%s) - $1) / 60 ))
+  if ((minutes < 60)); then
+    echo "${minutes}m ago"
+  elif ((minutes < 1440)); then
+    echo "$((minutes / 60))h ago"
+  elif ((minutes < 2880)); then
+    echo "1.$(((minutes - 1440) * 10 / 1440))d ago"
+  else
+    echo "$((minutes / 1440))d ago"
+  fi
+}
+
 remind_install() {
   local last_run
   if [ "$(test/install-manifest)" = "$(cat "$state_dir/installed" 2>/dev/null)" ]; then
     rm -f "$state_dir/notified-install"
   else
-    last_run=$(LC_ALL=C date -r "$state_dir/installed" '+%-d %B %Y %H:%M' 2>/dev/null) || last_run="not recorded"
+    if [ -f "$state_dir/installed" ]; then
+      last_run=$(ago "$(stat -c %Y "$state_dir/installed")")
+    else
+      last_run="not recorded"
+    fi
     remind install 3600 "Workstation: run install.sh" "Packages, install scripts or system files changed since the last run ($last_run)"
   fi
 }
