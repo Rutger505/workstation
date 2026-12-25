@@ -58,7 +58,7 @@ What it must do, not how.
 - Login: no password on the TTY at boot; Hyprland starts on its own.
 - Keyring: gnome-keyring with an unencrypted default keyring (nothing to unlock it with at autologin), so apps like Discord and Chromium keep their secrets without a prompt.
 - Crashes are never silent: a critical notification for every core dump (any user, system services by unit name), every failed service (system and user, also ones that failed during boot) and every out-of-memory kill (kernel OOM killer or systemd-oomd, system and user units). One per program/unit per minute, so crash loops don't spam. Clicking it opens claude on that crash.
-- A failing sync of this repo (`workstation-update-self`) is never silent either: a notification with the reason (uncommitted changes, diverged, fetch/push/stow failed), again every 15 minutes until it works. Without internet nothing is shown. Packages, install scripts or system files newer than the last `install.sh` run: a reminder every hour until it has run.
+- A failing sync of this repo (`workstation-update-self`) is never silent either: a notification with the reason (uncommitted changes, diverged, fetch/push/stow failed), again every 15 minutes until it works. Without internet nothing is shown. Packages, install scripts or system files newer than the last `install.sh` run: a reminder with the date of that run, every hour until it has run again.
 - DNS: on the home LAN both AdGuard Home instances (192.168.178.205/.206) instead of the router's DNS, on any other network its own DNS. Detected per link by AdGuard's homelab rewrite answering over that interface, so Tailscale's LAN route on the laptop doesn't count as home.
 
 ### Hyprland
