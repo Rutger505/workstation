@@ -1,6 +1,6 @@
 #!/bin/bash
 # Super+Esc: Lock is first, so Super+Esc, Enter locks
-choice=$(printf '%s\n' Lock Suspend Reboot Shutdown Logout | workstation-menu --prompt "> ") || exit 0
+choice=$(printf '%s\n' Lock Suspend Reboot Shutdown Logout | workstation-menu) || exit 0
 case $choice in
   Lock) loginctl lock-session ;;
   Suspend)

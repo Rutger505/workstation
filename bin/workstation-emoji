@@ -3,5 +3,5 @@
 set -euo pipefail
 
 choice=$(sed -n 's/^[^#]*; fully-qualified *# \([^ ]*\) E[0-9.]* /\1 /p' /usr/share/unicode/emoji/emoji-test.txt |
-  workstation-menu --prompt "Emoji: ") || exit 0
+  workstation-menu) || exit 0
 wl-copy --trim-newline "${choice%% *}"

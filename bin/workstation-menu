@@ -4,7 +4,7 @@
 # --with-nth N: show tab-separated fields N and later, still print the whole line (cliphist ids).
 set -euo pipefail
 
-prompt="" info=false with_nth=1
+prompt="> " info=false with_nth=1
 while [ $# -gt 0 ]; do
   case $1 in
     --prompt) prompt=$2; shift 2 ;;
