@@ -7,11 +7,8 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 ## Git workflow
 
-Edit the live checkout (`~/.local/share/workstation`, on `main`) directly, no branch, no worktree, no PR.
-Commit yourself when the change is done and checked, no need to ask.
-`workstation-update-self` pushes a commit within seconds (`.path` unit): committing = publishing.
+Main checkout = `~/.local/share/workstation`, the running desktop: a merge there is live at once, and `workstation-update-self` pushes it within seconds (`.path` unit).
 Run `workstation-stow` if stowed files were added or removed.
-This overrides the global branch+PR rule for this repo.
 
 One branch for both distros, never arch/fedora branches.
 
