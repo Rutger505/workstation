@@ -40,7 +40,7 @@ Scope {
     return found === word.length ? 1 / (1 + gaps) : 0;
   }
 
-  readonly property int rowHeight: metrics.height + 24
+  readonly property int rowHeight: metrics.height + 20
 
   function launch(entry: var): void {
     window.visible = false;
@@ -145,7 +145,7 @@ Scope {
         ListView {
           id: list
           width: parent.width
-          height: Math.min(12, Math.floor(window.height * 0.75 / root.rowHeight)) * root.rowHeight
+          height: Math.min(8, Math.floor(window.height * 0.75 / root.rowHeight)) * root.rowHeight
           clip: true
           model: root.shown
           boundsBehavior: Flickable.StopAtBounds

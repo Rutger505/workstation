@@ -79,7 +79,7 @@ What it must do, not how.
 - Left-hand app launching: every app/tool shortcut reachable with the left hand only, so the right hand stays on the mouse. See Keybindings.
 - Keyboard-first apps where possible (e.g. fastui instead of Spotify).
 - Font: JetBrainsMono NL Nerd Font (no ligatures).
-- Menus, launcher and panels: text 30% larger than the bar, large launcher icons, as narrow as their content allows (no wide, empty boxes).
+- Menus, launcher and panels: text 15% larger than the bar, large launcher icons, as narrow as their content allows (no wide, empty boxes).
 
 ### Top bar
 
