@@ -58,10 +58,12 @@ try_remote() {
 }
 
 remind_install() {
+  local last_run
   if [ "$(test/install-manifest)" = "$(cat "$state_dir/installed" 2>/dev/null)" ]; then
     rm -f "$state_dir/notified-install"
   else
-    remind install 3600 "Workstation: run install.sh" "Packages, install scripts or system files changed since the last run"
+    last_run=$(LC_ALL=C date -r "$state_dir/installed" '+%-d %B %Y %H:%M' 2>/dev/null) || last_run="not recorded"
+    remind install 3600 "Workstation: run install.sh" "Packages, install scripts or system files changed since the last run ($last_run)"
   fi
 }
 
