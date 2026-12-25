@@ -8,11 +8,11 @@ Rectangle {
   default property alias control: slot.data
 
   width: parent?.width ?? 0
-  height: Theme.fontSize + 15
+  height: Theme.menuFontSize + 15
   radius: Theme.innerRadius
   color: current ? Theme.background : "transparent"
 
-  Label {
+  MenuLabel {
     x: 8
     anchors.verticalCenter: parent.verticalCenter
     text: root.label
@@ -22,7 +22,7 @@ Rectangle {
   Item {
     id: slot
     anchors.left: parent.left
-    anchors.leftMargin: 8 * Theme.fontSize
+    anchors.leftMargin: 8 * Theme.menuFontSize
     anchors.right: parent.right
     anchors.rightMargin: 8
     anchors.top: parent.top

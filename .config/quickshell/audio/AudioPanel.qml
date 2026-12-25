@@ -116,7 +116,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 
   PanelWindow {
@@ -140,7 +140,7 @@ Scope {
 
     Panel {
       anchors.centerIn: parent
-      width: Math.min(76 * metrics.averageCharacterWidth + 40, window.width * 0.9)
+      width: Math.min(44 * metrics.averageCharacterWidth + 40, window.width * 0.9)
       height: content.implicitHeight + 20
 
       MouseArea {
@@ -184,10 +184,12 @@ Scope {
 
         ListView {
           id: list
-          readonly property int rowHeight: metrics.height + 12
+          readonly property int headerHeight: metrics.height + 12
+          readonly property int nodeHeight: 2 * metrics.height + 20
+          readonly property int fullHeight: root.rows.reduce((sum, row) => sum + (row.node ? nodeHeight : headerHeight), 0)
           visible: root.rows.length > 0
           width: parent.width
-          height: Math.min(root.rows.length, Math.floor(window.height * 0.8 / rowHeight)) * rowHeight
+          height: Math.min(fullHeight, window.height * 0.8)
           clip: true
           interactive: false
           model: root.rows
@@ -200,11 +202,11 @@ Scope {
             readonly property PwNode node: modelData.node ?? null
             readonly property bool selected: node !== null && node === root.current
             width: ListView.view.width
-            height: list.rowHeight
+            height: node ? list.nodeHeight : list.headerHeight
             radius: Theme.innerRadius
             color: selected ? Theme.background : "transparent"
 
-            Label {
+            MenuLabel {
               x: 8
               anchors.verticalCenter: parent.verticalCenter
               visible: !row.node
@@ -226,11 +228,11 @@ Scope {
               }
             }
 
-            Label {
+            MenuLabel {
               id: icon
               x: 16
-              width: 2 * Theme.fontSize
-              anchors.verticalCenter: parent.verticalCenter
+              y: 6
+              width: 2 * Theme.menuFontSize
               visible: row.node !== null
               text: row.node ? root.glyph(row.node) : ""
               color: row.node?.audio.muted ? Theme.muted : row.selected ? Theme.accent : Theme.text
@@ -244,21 +246,22 @@ Scope {
               }
             }
 
-            Label {
+            MenuLabel {
               anchors.left: icon.right
               anchors.right: check.left
-              anchors.verticalCenter: parent.verticalCenter
+              anchors.top: icon.top
               visible: row.node !== null
               text: row.node ? root.label(row.node) : ""
               color: row.selected ? Theme.accent : Theme.text
               elide: Text.ElideRight
             }
 
-            Label {
+            MenuLabel {
               id: check
-              anchors.right: volume.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: 2 * Theme.fontSize
+              anchors.right: parent.right
+              anchors.rightMargin: 8
+              anchors.top: icon.top
+              width: 2 * Theme.menuFontSize
               horizontalAlignment: Text.AlignHCenter
               text: row.node && root.isDefault(row.node) ? "󰄬" : ""
               color: Theme.green
@@ -266,10 +269,12 @@ Scope {
 
             Item {
               id: volume
+              anchors.left: icon.right
               anchors.right: parent.right
               anchors.rightMargin: 8
-              width: parent.width * 0.38
-              height: parent.height
+              anchors.bottom: parent.bottom
+              anchors.bottomMargin: 6
+              height: metrics.height
               visible: row.node !== null
 
               Slider {
@@ -284,20 +289,20 @@ Scope {
           }
         }
 
-        Label {
+        MenuLabel {
           x: 8
           visible: root.rows.length === 0
           text: "No audio devices"
           color: Theme.muted
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           text: "←→ volume · m mute · enter default · w wiremix · esc close"
           color: Theme.muted
-          font.pixelSize: Math.round(Theme.fontSize * 0.85)
-          elide: Text.ElideRight
+          font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
+          wrapMode: Text.Wrap
         }
       }
     }

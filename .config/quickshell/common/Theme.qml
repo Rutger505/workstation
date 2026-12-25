@@ -8,6 +8,7 @@ Singleton {
   readonly property string font: "JetBrainsMonoNL Nerd Font"
   property real textScale: 1
   readonly property int fontSize: Math.round(13 * textScale)
+  readonly property int menuFontSize: Math.round(fontSize * 1.3)
   readonly property int barHeight: Math.round(30 * textScale)
   // Same outline as windows (hypr/looknfeel.lua): Hyprland draws border_size outside its rounding, so outer radius = 8 + 2
   readonly property int radius: 10

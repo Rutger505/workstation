@@ -115,7 +115,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 
   PanelWindow {
@@ -139,7 +139,7 @@ Scope {
 
     Panel {
       anchors.centerIn: parent
-      width: Math.min(60 * metrics.averageCharacterWidth + 40, window.width * 0.6)
+      width: Math.min(46 * metrics.averageCharacterWidth + 40, window.width * 0.6)
       height: content.implicitHeight + 20
 
       MouseArea {
@@ -184,7 +184,7 @@ Scope {
           width: parent.width
           height: metrics.height + 12
 
-          Label {
+          MenuLabel {
             x: 8
             width: parent.width - address.width - 32
             anchors.verticalCenter: parent.verticalCenter
@@ -193,7 +193,7 @@ Scope {
             elide: Text.ElideRight
           }
 
-          Label {
+          MenuLabel {
             id: address
             anchors.right: parent.right
             anchors.rightMargin: 8
@@ -203,9 +203,11 @@ Scope {
           }
         }
 
-        Row {
+        Grid {
           x: 8
           width: parent.width - 16
+          columns: 2
+          rowSpacing: 6
           visible: !!root.stats?.interface
 
           Repeater {
@@ -218,15 +220,15 @@ Scope {
 
             Column {
               required property var modelData
-              width: parent.width / 4
+              width: parent.width / 2
 
-              Label {
+              MenuLabel {
                 text: parent.modelData.name
                 color: Theme.muted
-                font.pixelSize: Math.round(Theme.fontSize * 0.85)
+                font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
               }
 
-              Label {
+              MenuLabel {
                 text: parent.modelData.value
                 color: parent.modelData.bad ? Theme.red : Theme.text
               }
@@ -269,7 +271,7 @@ Scope {
             radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
-            Label {
+            MenuLabel {
               x: 8
               anchors.verticalCenter: parent.verticalCenter
               visible: !row.network
@@ -278,7 +280,7 @@ Scope {
               font.bold: !!row.modelData.header
             }
 
-            Label {
+            MenuLabel {
               x: 16
               width: parent.width - x - detailLabel.width - 16
               anchors.verticalCenter: parent.verticalCenter
@@ -288,7 +290,7 @@ Scope {
               elide: Text.ElideRight
             }
 
-            Label {
+            MenuLabel {
               id: detailLabel
               anchors.right: parent.right
               anchors.rightMargin: 8
@@ -310,7 +312,7 @@ Scope {
           }
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           visible: text !== ""
@@ -319,15 +321,15 @@ Scope {
           wrapMode: Text.Wrap
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           text: root.form ? "enter connect · tab next field · esc cancel"
             : root.listed ? "enter (dis)connect · d forget · h hidden · r scan · p power · esc close"
             : root.wifi.available && !root.ethernet ? "p power · esc close" : "esc close"
           color: Theme.muted
-          font.pixelSize: Math.round(Theme.fontSize * 0.85)
-          elide: Text.ElideRight
+          font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
+          wrapMode: Text.Wrap
         }
       }
     }

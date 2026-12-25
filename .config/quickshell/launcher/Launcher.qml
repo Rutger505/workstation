@@ -40,6 +40,8 @@ Scope {
     return found === word.length ? 1 / (1 + gaps) : 0;
   }
 
+  readonly property int rowHeight: metrics.height + 24
+
   function launch(entry: var): void {
     window.visible = false;
     Quickshell.execDetached({
@@ -66,7 +68,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 
   PanelWindow {
@@ -108,7 +110,7 @@ Scope {
           x: 8
           width: parent.width - 16
 
-          Label {
+          MenuLabel {
             id: promptLabel
             text: "> "
             color: Theme.muted
@@ -119,7 +121,7 @@ Scope {
             width: parent.width - promptLabel.width
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize
+            font.pixelSize: Theme.menuFontSize
             clip: true
             onTextChanged: list.currentIndex = 0
             Keys.onPressed: event => {
@@ -143,7 +145,7 @@ Scope {
         ListView {
           id: list
           width: parent.width
-          height: 12 * (metrics.height + 12)
+          height: Math.min(12, Math.floor(window.height * 0.75 / root.rowHeight)) * root.rowHeight
           clip: true
           model: root.shown
           boundsBehavior: Flickable.StopAtBounds
@@ -155,7 +157,7 @@ Scope {
             readonly property bool selected: ListView.isCurrentItem
             readonly property string icon: modelData.entry.icon
             width: ListView.view.width
-            height: metrics.height + 12
+            height: root.rowHeight
             radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
@@ -163,13 +165,13 @@ Scope {
               id: iconImage
               x: 8
               anchors.verticalCenter: parent.verticalCenter
-              implicitSize: metrics.height + 4
+              implicitSize: metrics.height + 14
               // Webapp entries (workstation-webapp-install) point Icon= at a file
               source: row.icon.startsWith("/") ? "file://" + row.icon : Quickshell.iconPath(row.icon, "application-x-executable")
             }
 
-            Label {
-              x: iconImage.x + iconImage.width + 10
+            MenuLabel {
+              x: iconImage.x + iconImage.width + 12
               width: parent.width - x - 8
               anchors.verticalCenter: parent.verticalCenter
               text: row.modelData.entry.name

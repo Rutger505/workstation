@@ -359,7 +359,7 @@ Scope {
 
     Panel {
       anchors.centerIn: parent
-      width: Math.min(38 * Theme.fontSize, window.width * 0.9)
+      width: Math.min(30 * Theme.menuFontSize, window.width * 0.9)
       height: content.implicitHeight + 20
       // A large display scale leaves less room than the panel needs to undo it
       scale: Math.min(1, (window.height - 20) / height)
@@ -408,9 +408,9 @@ Scope {
 
         Item {
           width: parent.width
-          height: Theme.fontSize + 15
+          height: Theme.menuFontSize + 15
 
-          Label {
+          MenuLabel {
             x: 8
             width: parent.width - resolution.width - 24
             anchors.verticalCenter: parent.verticalCenter
@@ -419,7 +419,7 @@ Scope {
             elide: Text.ElideRight
           }
 
-          Label {
+          MenuLabel {
             id: resolution
             anchors.right: parent.right
             anchors.rightMargin: 8
@@ -446,7 +446,7 @@ Scope {
             }
           }
 
-          Label {
+          MenuLabel {
             visible: !brightnessRow.known
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -490,7 +490,7 @@ Scope {
         Rectangle {
           visible: root.multiple
           width: parent.width
-          height: 14 * Theme.fontSize
+          height: 14 * Theme.menuFontSize
           radius: Theme.innerRadius
           color: Theme.background
           border.width: 1
@@ -545,7 +545,7 @@ Scope {
           }
         }
 
-        Label {
+        MenuLabel {
           visible: root.extended.length > 1
           x: 8
           topPadding: 6
@@ -574,14 +574,14 @@ Scope {
           }
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           topPadding: 4
           text: (root.row === "layout" ? "↑↓ row · ←→ select · drag or shift+arrows to move" : root.row === "choice" ? "↑↓ row · ←→ change · enter apply" : "↑↓ row · ←→ change") + " · esc close"
           color: Theme.muted
-          font.pixelSize: Theme.fontSize - 2
-          elide: Text.ElideRight
+          font.pixelSize: Theme.menuFontSize - 2
+          wrapMode: Text.Wrap
         }
       }
     }

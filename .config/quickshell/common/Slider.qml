@@ -38,11 +38,11 @@ Item {
     onPositionChanged: mouse => move(mouse.x)
   }
 
-  Label {
+  MenuLabel {
     id: value
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    width: 4 * Theme.fontSize
+    width: 4 * Theme.menuFontSize
     horizontalAlignment: Text.AlignRight
     text: root.percent + "%"
     color: root.muted ? Theme.muted : Theme.text

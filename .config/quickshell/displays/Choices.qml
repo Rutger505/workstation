@@ -27,7 +27,7 @@ Row {
       border.width: 1
       border.color: active || modelData.value === root.cursor ? Theme.accent : Theme.border
 
-      Label {
+      MenuLabel {
         id: text
         anchors.centerIn: parent
         text: option.modelData.text

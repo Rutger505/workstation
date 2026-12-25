@@ -15,7 +15,7 @@ Scope {
   property var items: []
   readonly property var words: input.text.toLowerCase().split(" ").filter(word => word !== "")
   readonly property var shown: items.filter(item => words.every(word => item.search.includes(word)))
-  readonly property int rowHeight: metrics.height + 8
+  readonly property int rowHeight: metrics.height + 12
   readonly property int imageHeight: 80
   readonly property int listHeight: items.reduce((sum, item) => sum + (item.imageId ? imageHeight : rowHeight), 0)
   readonly property int longest: items.reduce((max, item) => Math.max(max, item.display.length), 0)
@@ -90,7 +90,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 
   PanelWindow {
@@ -114,7 +114,7 @@ Scope {
 
     Panel {
       anchors.centerIn: parent
-      width: Math.min(Math.max(root.longest * metrics.averageCharacterWidth + 40, 360), window.width * 0.6)
+      width: Math.min(Math.max(22, root.info ? root.longest : Math.min(root.longest, 56)) * metrics.averageCharacterWidth + 40, window.width * 0.6)
       height: content.implicitHeight + 20
 
       MouseArea {
@@ -132,7 +132,7 @@ Scope {
           x: 8
           width: parent.width - 16
 
-          Label {
+          MenuLabel {
             id: promptLabel
             text: root.prompt
             color: Theme.muted
@@ -143,7 +143,7 @@ Scope {
             width: parent.width - promptLabel.width
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize
+            font.pixelSize: Theme.menuFontSize
             clip: true
             onTextChanged: list.currentIndex = 0
             Keys.onPressed: event => {
@@ -167,7 +167,7 @@ Scope {
         ListView {
           id: list
           width: parent.width
-          height: Math.min(root.listHeight, (root.info ? 20 : 15) * root.rowHeight)
+          height: Math.min(root.listHeight, (root.info ? 20 : 15) * root.rowHeight, window.height * 0.8)
           clip: true
           model: root.shown
           boundsBehavior: Flickable.StopAtBounds
@@ -206,7 +206,7 @@ Scope {
               cache: false
             }
 
-            Label {
+            MenuLabel {
               x: thumbnail.visible ? thumbnail.x + thumbnail.width + 8 : 8
               width: parent.width - x - 8
               anchors.verticalCenter: parent.verticalCenter

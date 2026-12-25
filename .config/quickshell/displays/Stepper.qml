@@ -11,10 +11,10 @@ Row {
   anchors.right: parent.right
   anchors.verticalCenter: parent.verticalCenter
 
-  component Arrow: Label {
+  component Arrow: MenuLabel {
     id: arrow
     property int step
-    width: 2 * Theme.fontSize
+    width: 2 * Theme.menuFontSize
     horizontalAlignment: Text.AlignHCenter
     color: enabled ? Theme.accent : Theme.border
 
@@ -30,8 +30,8 @@ Row {
     enabled: root.canDecrease
   }
 
-  Label {
-    width: 7 * Theme.fontSize
+  MenuLabel {
+    width: 7 * Theme.menuFontSize
     horizontalAlignment: Text.AlignHCenter
     text: root.text
   }

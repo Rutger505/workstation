@@ -71,7 +71,7 @@ Item {
         anchors.centerIn: parent
         width: parent.width - 8
 
-        Label {
+        MenuLabel {
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
           elide: Text.ElideRight
@@ -79,11 +79,11 @@ Item {
           color: box.active ? Theme.background : Theme.text
         }
 
-        Label {
+        MenuLabel {
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
           elide: Text.ElideRight
-          font.pixelSize: Theme.fontSize - 2
+          font.pixelSize: Theme.menuFontSize - 2
           text: box.display?.disabled ? "off" : box.display?.mirror ? `mirror of ${box.display.mirrorOf}` : `${box.place.x}, ${box.place.y}`
           color: box.active ? Theme.background : Theme.muted
         }

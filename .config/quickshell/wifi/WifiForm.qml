@@ -38,7 +38,7 @@ FocusScope {
     width: parent.width
     spacing: 6
 
-    Label {
+    MenuLabel {
       x: 8
       width: parent.width - 16
       text: root.form.title
@@ -84,7 +84,7 @@ FocusScope {
           event.accepted = true;
         }
 
-        Label {
+        MenuLabel {
           id: label
           width: Math.max(...root.form.fields.map(other => other.label.length)) * metrics.averageCharacterWidth + 12
           anchors.verticalCenter: parent.verticalCenter
@@ -111,18 +111,18 @@ FocusScope {
             echoMode: field.modelData.secret ? TextInput.Password : TextInput.Normal
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize
+            font.pixelSize: Theme.menuFontSize
             clip: true
             onTextEdited: field.value = text
 
-            Label {
+            MenuLabel {
               visible: input.text === "" && !field.modelData.required
               text: "optional"
               color: Theme.muted
             }
           }
 
-          Label {
+          MenuLabel {
             x: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: field.choice
@@ -141,7 +141,7 @@ FocusScope {
       }
     }
 
-    Label {
+    MenuLabel {
       x: 8
       width: parent.width - 16
       visible: text !== ""
@@ -154,6 +154,6 @@ FocusScope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 }

@@ -151,7 +151,7 @@ Scope {
   FontMetrics {
     id: metrics
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.menuFontSize
   }
 
   PanelWindow {
@@ -175,7 +175,7 @@ Scope {
 
     Panel {
       anchors.centerIn: parent
-      width: Math.min(44 * metrics.averageCharacterWidth + 40, window.width * 0.6)
+      width: Math.min(38 * metrics.averageCharacterWidth + 40, window.width * 0.6)
       height: content.implicitHeight + 20
 
       MouseArea {
@@ -217,7 +217,7 @@ Scope {
           radius: Theme.innerRadius
           color: "transparent"
 
-          Label {
+          MenuLabel {
             x: 8
             width: parent.width - 16
             anchors.verticalCenter: parent.verticalCenter
@@ -226,7 +226,7 @@ Scope {
             elide: Text.ElideRight
           }
 
-          Label {
+          MenuLabel {
             anchors.right: parent.right
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -262,7 +262,7 @@ Scope {
             radius: Theme.innerRadius
             color: selected ? Theme.accent : "transparent"
 
-            Label {
+            MenuLabel {
               x: 8
               anchors.verticalCenter: parent.verticalCenter
               visible: !row.device
@@ -271,7 +271,7 @@ Scope {
               font.bold: !!row.modelData.header
             }
 
-            Label {
+            MenuLabel {
               x: 16
               width: parent.width - x - detailLabel.width - 16
               anchors.verticalCenter: parent.verticalCenter
@@ -281,7 +281,7 @@ Scope {
               elide: Text.ElideRight
             }
 
-            Label {
+            MenuLabel {
               id: detailLabel
               anchors.right: parent.right
               anchors.rightMargin: 8
@@ -303,7 +303,7 @@ Scope {
           }
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           visible: root.adapter !== null && !root.powered
@@ -311,7 +311,7 @@ Scope {
           color: Theme.muted
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           visible: root.status !== ""
@@ -320,14 +320,14 @@ Scope {
           wrapMode: Text.Wrap
         }
 
-        Label {
+        MenuLabel {
           x: 8
           width: parent.width - 16
           visible: root.adapter !== null
           text: "enter (dis)connect/pair · d forget · p power"
           color: Theme.muted
-          font.pixelSize: Math.round(Theme.fontSize * 0.85)
-          elide: Text.ElideRight
+          font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
+          wrapMode: Text.Wrap
         }
       }
     }
