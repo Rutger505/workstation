@@ -7,7 +7,7 @@ Item {
   property bool muted
   // On a selected row, whose background is the accent color
   property bool onAccent
-  readonly property color mutedColor: onAccent ? Qt.alpha(Theme.background, 0.5) : Theme.muted
+  readonly property color mutedColor: onAccent ? Qt.alpha(Theme.background, 0.7) : Theme.muted
   signal moved(int percent)
 
   anchors.fill: parent
