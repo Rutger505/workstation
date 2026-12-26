@@ -51,8 +51,8 @@ awk -F= -v mode="${1:-}" -v charger="$charger" -v plugged="$plugged" '
     split("󰁺 󰁻 󰁼 󰁽 󰁾 󰁿 󰂀 󰂁 󰂂 󰁹", icons, " ")
     icon = status == "Charging" ? "󰂄" : icons[percent >= 100 ? 10 : int(percent / 10) + 1]
     class = status == "Charging" ? "charging" : status != "Discharging" ? "" : percent <= 10 ? "critical" : percent <= 20 ? "low" : ""
-    text = sprintf("%s %d%% %.0fW%s", icon, percent, watts, time == "" ? "" : " " time)
-    tooltip = status (time == "" ? "" : ", " tolower(time_label) " " time)
+    text = sprintf("%s %d%%%s", icon, percent, time == "" ? "" : " " time)
+    tooltip = sprintf("%s, %.0fW%s", status, watts, time == "" ? "" : ", " tolower(time_label) " " time)
     printf "{\"text\":\"%s\",\"tooltip\":\"%s\",\"class\":\"%s\"}\n", text, tooltip, class
   }
 ' "$battery/uevent"

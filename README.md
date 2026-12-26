@@ -83,14 +83,14 @@ What it must do, not how.
 
 ### Top bar
 
-- Top bar like Omarchy.
-- Left: the workspaces of all screens, the same on every screen. Only the focused one is highlighted, click to go there.
+- Top bar of separate bubbles, floating with the same gap as the windows. A percentage (Claude, phone, volume, WiFi, battery, RAM, CPU) also fills the outline of its bubble clockwise. Every module has its own color; grey = off or muted, red or yellow = needs attention.
+- Left: the workspaces of all screens, the same on every screen. Only the focused one is highlighted (urgent: red), click to go there.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
 - Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, grey when not connected, red with a warning sign, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
-- Battery always visible: percentage, watts, time left. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
+- Battery always visible: percentage and time left, watts on hover. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
-- Claude usage: Claude subscription limits (5h session + weekly %), replaces Omarchy's agent usage panel (Super+Ctrl+U).
+- Claude usage: Claude subscription limits (weekly %, on hover also the 5h session and the reset times; yellow when either is at 90% or more), replaces Omarchy's agent usage panel (Super+Ctrl+U).
 - Rendered by a Quickshell shell (#3) that also takes over notifications, polkit, OSD, menus and the lock screen: features over memory (~200 MB).
 
 ### Rest
@@ -173,6 +173,6 @@ Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
 - One shape: windows, menus, launcher, notifications, tooltips, polkit and the lock screen's password field share the same rounded corners and 2px outline. Only the OSD is a pill.
-- Bar islands: same fill as the panels, no outline (the accent outline marks what's active or on top, the bar is always there).
+- Bar bubbles: same fill as the panels, an outline only for a percentage (the accent outline marks what's active or on top, the bar is always there).
 - Same palette everywhere: hyprland, quickshell, ghostty, btop, nvim, GTK/Qt dark.
 

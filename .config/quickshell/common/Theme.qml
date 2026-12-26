@@ -9,7 +9,11 @@ Singleton {
   property real textScale: 1
   readonly property int fontSize: Math.round(13 * textScale)
   readonly property int menuFontSize: Math.round(fontSize * 1.15)
-  readonly property int barHeight: Math.round(30 * textScale)
+  readonly property int barHeight: Math.round(34 * textScale)
+  readonly property int barIconSize: Math.round(16 * textScale)
+  readonly property int barSpacing: 4
+  // Space around the bar, same as gaps_out in hypr/looknfeel.lua
+  readonly property int barMargin: 8
   // Same outline as windows (hypr/looknfeel.lua): Hyprland draws border_size outside its rounding, so outer radius = 8 + 2
   readonly property int radius: 10
   readonly property int borderWidth: 2

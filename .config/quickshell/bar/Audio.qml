@@ -12,8 +12,11 @@ Module {
     objects: [root.sink]
   }
 
-  text: sink?.audio ? (muted ? "󰝟" : volume < 0.34 ? "󰕿" : volume < 0.67 ? "󰖀" : "󰕾") + " " + Math.round(volume * 100) + "%" : ""
-  color: muted ? Theme.muted : Theme.text
+  icon: !sink?.audio ? "" : muted ? "󰝟" : volume < 0.34 ? "󰕿" : volume < 0.67 ? "󰖀" : "󰕾"
+  text: Math.round(volume * 100) + "%"
+  percent: muted ? 0 : volume * 100
+  color: muted ? Theme.muted : Theme.blue
+  textColor: muted ? Theme.muted : Theme.text
   tooltip: sink?.description ?? ""
   onClicked: mouse => {
     if (mouse.button === Qt.LeftButton)
