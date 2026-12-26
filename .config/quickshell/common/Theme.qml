@@ -10,6 +10,8 @@ Singleton {
   readonly property int fontSize: Math.round(13 * textScale)
   readonly property int menuFontSize: Math.round(fontSize * 1.15)
   readonly property int barHeight: Math.round(26 * textScale)
+  // Lower than the bar: filled circles look bigger than the outlined bubbles
+  readonly property int barWorkspaceSize: Math.round(20 * textScale)
   readonly property int barIconSize: Math.round(14 * textScale)
   readonly property int barSpacing: 4
   // Space beside the bar, same as gaps_out in hypr/looknfeel.lua; less above it to keep the bar low
