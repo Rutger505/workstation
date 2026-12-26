@@ -15,15 +15,13 @@ Row {
       required property HyprlandWorkspace modelData
       readonly property bool highlighted: modelData.focused || modelData.urgent
 
-      implicitWidth: Theme.barWorkspaceSize + (modelData.focused ? 8 : 0)
+      implicitWidth: height + (modelData.focused ? 10 : 0)
       implicitHeight: Theme.barHeight
       hoverEnabled: true
       onClicked: modelData.activate()
 
       Bubble {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: Theme.barWorkspaceSize
+        anchors.fill: parent
         color: button.modelData.focused ? Theme.accent : button.modelData.urgent ? Theme.red : button.containsMouse ? Theme.border : Theme.surface
       }
 
