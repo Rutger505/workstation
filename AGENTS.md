@@ -9,6 +9,7 @@ README = spec (Install, Testing, Wishes, Keybindings, Theme); this file = where 
 
 **Merge to main**: no PRs, never commit on `main` itself: branch in a worktree `~/Source/workstation-<name>`, commit there, then in the main checkout `git pull --ff-only && git merge --no-ff <branch> && git push`.
 Main checkout = `~/.local/share/workstation`, the running desktop: a merge there is live at once, and `workstation-update-self` pushes it within seconds (`.path` unit).
+Run `test/check` before merging: it also links itself as the `pre-merge-commit` hook, which stops a failing merge into `main` (then `git merge --abort`; not run after a conflict: run it by hand before committing).
 Run `workstation-stow` if stowed files were added or removed.
 
 One branch for both distros, never arch/fedora branches.
@@ -16,7 +17,7 @@ One branch for both distros, never arch/fedora branches.
 ## Commands
 
 ```bash
-bash -n <script> && bunx shellcheck <script>   # no tests, no CI: this is the check
+test/check                       # all checks, ~10 s: shell, Lua, Python, display layout, QML load; no CI
 workstation-stow                 # restow configs, prunes links to deleted files
 workstation-stow --adopt         # on stow conflicts, then check git diff
 workstation-theme                # render theme/ into ~/.config/workstation/theme/, reload apps
@@ -68,7 +69,7 @@ pacman -Si <pkg>; docker run --rm fedora dnf info <pkg>   # package name on both
   Rendered into `~/.config/workstation/theme/` (btop: `~/.config/btop/themes/workstation.theme`), which hyprland, ghostty, tmux, nvim, quickshell include.
 - `.config/nvim/`: own `CLAUDE.md`.
   `todos.md`: Rutger's loose to-do list.
-- `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
+- `test/vm`: test VM script, `test/panel`: panel screenshot without VM (usage at their top), `test/check`: runs shellcheck, `globals.lua` (syntax, unknown globals), `hypr.lua` (host files + workspace assignment against a fake `hl`), `layout.mjs` (`displays/layout.js`) and `test/panel` (shell and lock screen load), `test/archinstall/*.json`, `test/qemu-sdl-keep-window.patch`.
 - `logs/laptop-battery.md`: only for battery/panel work.
 
 ## Recipes

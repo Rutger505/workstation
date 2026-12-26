@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Screenshot of the working tree's Quickshell UI without the VM: headless sway on this machine, software rendering.
 #   test/panel OUT.png [IPC-TARGET FUNCTION [ARGS...]]     e.g. test/panel /tmp/a.png audio toggle
-# KEYS="Down Return" types keys (wtype names) before the shot. SIZE=1280x800. Prints QML errors.
+# KEYS="Down Return" types keys (wtype names) before the shot. SIZE=1280x800. CONFIG=lock: the lock screen. Prints QML errors and then exits 1.
 # Not Hyprland: no workspaces, focused monitor or binds, and services missing on this machine (PipeWire, iwd, BlueZ) stay empty; use test/vm for those.
 set -euo pipefail
 
@@ -12,6 +12,7 @@ set -euo pipefail
 out=$(realpath -m "$1")
 shift
 here=$(realpath "$(dirname "$0")/..")
+config=$here/.config/quickshell/${CONFIG:-}
 dir=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$dir"' EXIT
 
@@ -31,9 +32,9 @@ wait_for() { # seconds cmd...
 
 wait_for 10 test -S "$dir/wayland-1" || { cat "$dir/sway.log"; exit 1; }
 export WAYLAND_DISPLAY=wayland-1
-qs -p "$here/.config/quickshell" >"$dir/qs.log" 2>&1 &
-wait_for 15 qs -p "$here/.config/quickshell" ipc show || { cat "$dir/qs.log"; exit 1; }
-[[ $# -eq 0 ]] || qs -p "$here/.config/quickshell" ipc call "$@"
+qs -p "$config" >"$dir/qs.log" 2>&1 &
+wait_for 15 qs -p "$config" ipc show || { cat "$dir/qs.log"; exit 1; }
+[[ $# -eq 0 ]] || qs -p "$config" ipc call "$@"
 sleep 1
 # One wtype call: each creates a new keyboard, whose first events get lost without a pause
 if [[ -n ${KEYS:-} ]]; then
@@ -43,5 +44,6 @@ if [[ -n ${KEYS:-} ]]; then
   sleep 0.3
 fi
 grim "$out"
-grep -vE 'Launching config|pipewire' "$dir/qs.log" | grep -E 'ERROR|TypeError|ReferenceError|\.qml' | sort -u | head -20 || true
 echo "$out"
+errors=$(grep -vE 'Launching config|pipewire' "$dir/qs.log" | grep -E 'ERROR|TypeError|ReferenceError|\.qml' | sort -u | head -20 || true)
+[[ -z $errors ]] || { echo "$errors"; exit 1; }
