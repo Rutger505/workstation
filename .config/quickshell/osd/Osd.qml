@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
@@ -92,7 +91,7 @@ Scope {
   PanelWindow {
     id: window
     visible: false
-    screen: Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null
+    screen: Focused.screen
     anchors.bottom: true
     margins.bottom: 80
     exclusionMode: ExclusionMode.Ignore

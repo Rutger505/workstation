@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Services.Polkit
 import Quickshell.Wayland
 import qs.common
@@ -23,7 +22,7 @@ Scope {
 
   PanelWindow {
     visible: agent.isActive
-    screen: Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null
+    screen: Focused.screen
     anchors.top: true
     anchors.bottom: true
     anchors.left: true

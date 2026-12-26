@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.common
 import "layout.js" as Layout
 
@@ -229,17 +228,7 @@ Scope {
     target: "displays"
 
     function toggle(): void {
-      if (window.visible) {
-        window.close();
-        return;
-      }
-      root.selected = Hyprland.focusedMonitor?.name ?? "";
-      root.opening = true;
-      root.brightness = {};
-      window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
-      window.visible = true;
-      state.restart();
-      brightnessReader.running = true;
+      window.toggle();
     }
   }
 
@@ -333,257 +322,216 @@ Scope {
     }
   }
 
-  PanelWindow {
+  PanelOverlay {
     id: window
-    visible: false
-    anchors.top: true
-    anchors.bottom: true
-    anchors.left: true
-    anchors.right: true
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "workstation-displays"
-    color: "transparent"
-    onVisibleChanged: if (visible) keys.forceActiveFocus()
-
-    function close(): void {
-      root.applyPending();
-      visible = false;
+    name: "displays"
+    panelWidth: 30 * Theme.menuFontSize
+    maxWidth: 0.9
+    spacing: 4
+    onOpening: {
+      root.selected = Hyprland.focusedMonitor?.name ?? "";
+      root.opening = true;
+      root.brightness = {};
+      state.restart();
+      brightnessReader.running = true;
+    }
+    onClosing: root.applyPending()
+    onKeyPressed: event => {
+      const shift = root.row === "layout" && (event.modifiers & Qt.ShiftModifier);
+      if (shift && (event.key === Qt.Key_Down || event.key === Qt.Key_J))
+        root.nudge(0, 1);
+      else if (shift && (event.key === Qt.Key_Up || event.key === Qt.Key_K))
+        root.nudge(0, -1);
+      else if (shift && (event.key === Qt.Key_Left || event.key === Qt.Key_H))
+        root.nudge(-1, 0);
+      else if (shift && (event.key === Qt.Key_Right || event.key === Qt.Key_L))
+        root.nudge(1, 0);
+      else if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
+        root.move(1);
+      else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
+        root.move(-1);
+      else if (event.key === Qt.Key_Left || event.key === Qt.Key_H)
+        root.adjust(-1);
+      else if (event.key === Qt.Key_Right || event.key === Qt.Key_L)
+        root.adjust(1);
+      else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.row === "choice" && root.choiceCursor !== "")
+        root.choose(root.choiceCursor);
+      else
+        return;
+      event.accepted = true;
     }
 
-    MouseArea {
-      anchors.fill: parent
-      onClicked: window.close()
+    Item {
+      width: parent.width
+      height: Theme.menuFontSize + 15
+
+      MenuLabel {
+        x: 8
+        width: parent.width - resolution.width - 24
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.display ? `${root.display.name}  ${root.display.model}` : ""
+        font.bold: true
+        elide: Text.ElideRight
+      }
+
+      MenuLabel {
+        id: resolution
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        text: !root.display ? "" : root.display.disabled ? "off" : root.display.resolution
+        color: Theme.muted
+      }
     }
 
-    Panel {
-      anchors.centerIn: parent
-      width: Math.min(30 * Theme.menuFontSize, window.width * 0.9)
-      height: content.implicitHeight + 20
-      // A large display scale leaves less room than the panel needs to undo it
-      scale: Math.min(1, (window.height - 20) / height)
+    SettingRow {
+      id: brightnessRow
+      readonly property bool known: root.display !== null && root.display.name in root.brightness
+      visible: root.rows.includes("brightness")
+      label: "Brightness"
+      current: root.row === "brightness"
 
-      MouseArea {
+      Slider {
+        minimum: root.minimumBrightness
+        visible: brightnessRow.known
+        percent: root.brightness[root.display?.name] ?? 0
+        onMoved: percent => {
+          root.row = "brightness";
+          root.setBrightness(percent);
+        }
+      }
+
+      MenuLabel {
+        visible: !brightnessRow.known
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        text: brightnessReader.running ? "…" : "not supported"
+        color: Theme.muted
+      }
+    }
+
+    SettingRow {
+      visible: root.rows.includes("scale")
+      label: "Scale"
+      current: root.row === "scale"
+
+      Stepper {
+        text: String(Number((root.scales[root.scaleIndex] ?? 1).toFixed(2)))
+        canDecrease: root.scaleIndex > 0
+        canIncrease: root.scaleIndex < root.scales.length - 1
+        onStepped: step => {
+          root.row = "scale";
+          root.stepScale(step);
+        }
+      }
+    }
+
+    SettingRow {
+      visible: root.rows.includes("refresh")
+      label: "Refresh rate"
+      current: root.row === "refresh"
+
+      Stepper {
+        text: Number((root.rates[root.rateIndex] ?? root.display?.rate ?? 0).toFixed(2)) + " Hz"
+        canDecrease: root.rateIndex > 0
+        canIncrease: root.rateIndex < root.rates.length - 1
+        onStepped: step => {
+          root.row = "refresh";
+          root.stepRate(step);
+        }
+      }
+    }
+
+    Rectangle {
+      visible: root.multiple
+      width: parent.width
+      height: 14 * Theme.menuFontSize
+      radius: Theme.innerRadius
+      color: Theme.background
+      border.width: 1
+      border.color: root.row === "layout" ? Theme.accent : "transparent"
+
+      LayoutMap {
+        id: map
         anchors.fill: parent
-      }
-
-      Item {
-        id: keys
-        focus: true
-        Keys.onPressed: event => {
-          const shift = root.row === "layout" && (event.modifiers & Qt.ShiftModifier);
-          if (shift && (event.key === Qt.Key_Down || event.key === Qt.Key_J))
-            root.nudge(0, 1);
-          else if (shift && (event.key === Qt.Key_Up || event.key === Qt.Key_K))
-            root.nudge(0, -1);
-          else if (shift && (event.key === Qt.Key_Left || event.key === Qt.Key_H))
-            root.nudge(-1, 0);
-          else if (shift && (event.key === Qt.Key_Right || event.key === Qt.Key_L))
-            root.nudge(1, 0);
-          else if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
-            root.move(1);
-          else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
-            root.move(-1);
-          else if (event.key === Qt.Key_Left || event.key === Qt.Key_H)
-            root.adjust(-1);
-          else if (event.key === Qt.Key_Right || event.key === Qt.Key_L)
-            root.adjust(1);
-          else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.row === "choice" && root.choiceCursor !== "")
-            root.choose(root.choiceCursor);
-          else if (event.key === Qt.Key_Escape)
-            window.close();
-          else
-            return;
-          event.accepted = true;
+        anchors.margins: 8
+        displays: root.displays
+        layout: root.layout
+        selected: root.display?.name ?? ""
+        onPicked: name => {
+          root.row = "layout";
+          root.select(name);
+        }
+        onArranged: layout => {
+          root.pending = Object.assign({}, root.pending, { layout });
+          root.applyPending();
         }
       }
+    }
 
-      Column {
-        id: content
-        x: 10
-        y: 10
-        width: parent.width - 20
-        spacing: 4
+    SettingRow {
+      visible: root.multiple
+      label: "Use as"
+      current: root.row === "choice"
 
-        Item {
-          width: parent.width
-          height: Theme.menuFontSize + 15
-
-          MenuLabel {
-            x: 8
-            width: parent.width - resolution.width - 24
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.display ? `${root.display.name}  ${root.display.model}` : ""
-            font.bold: true
-            elide: Text.ElideRight
-          }
-
-          MenuLabel {
-            id: resolution
-            anchors.right: parent.right
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            text: !root.display ? "" : root.display.disabled ? "off" : root.display.resolution
-            color: Theme.muted
-          }
-        }
-
-        SettingRow {
-          id: brightnessRow
-          readonly property bool known: root.display !== null && root.display.name in root.brightness
-          visible: root.rows.includes("brightness")
-          label: "Brightness"
-          current: root.row === "brightness"
-
-          Slider {
-            minimum: root.minimumBrightness
-            visible: brightnessRow.known
-            percent: root.brightness[root.display?.name] ?? 0
-            onMoved: percent => {
-              root.row = "brightness";
-              root.setBrightness(percent);
-            }
-          }
-
-          MenuLabel {
-            visible: !brightnessRow.known
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: brightnessReader.running ? "…" : "not supported"
-            color: Theme.muted
-          }
-        }
-
-        SettingRow {
-          visible: root.rows.includes("scale")
-          label: "Scale"
-          current: root.row === "scale"
-
-          Stepper {
-            text: String(Number((root.scales[root.scaleIndex] ?? 1).toFixed(2)))
-            canDecrease: root.scaleIndex > 0
-            canIncrease: root.scaleIndex < root.scales.length - 1
-            onStepped: step => {
-              root.row = "scale";
-              root.stepScale(step);
-            }
-          }
-        }
-
-        SettingRow {
-          visible: root.rows.includes("refresh")
-          label: "Refresh rate"
-          current: root.row === "refresh"
-
-          Stepper {
-            text: Number((root.rates[root.rateIndex] ?? root.display?.rate ?? 0).toFixed(2)) + " Hz"
-            canDecrease: root.rateIndex > 0
-            canIncrease: root.rateIndex < root.rates.length - 1
-            onStepped: step => {
-              root.row = "refresh";
-              root.stepRate(step);
-            }
-          }
-        }
-
-        Rectangle {
-          visible: root.multiple
-          width: parent.width
-          height: 14 * Theme.menuFontSize
-          radius: Theme.innerRadius
-          color: Theme.background
-          border.width: 1
-          border.color: root.row === "layout" ? Theme.accent : "transparent"
-
-          LayoutMap {
-            id: map
-            anchors.fill: parent
-            anchors.margins: 8
-            displays: root.displays
-            layout: root.layout
-            selected: root.display?.name ?? ""
-            onPicked: name => {
-              root.row = "layout";
-              root.select(name);
-            }
-            onArranged: layout => {
-              root.pending = Object.assign({}, root.pending, { layout });
-              root.applyPending();
-            }
-          }
-        }
-
-        SettingRow {
-          visible: root.multiple
-          label: "Use as"
-          current: root.row === "choice"
-
-          Choices {
-            options: root.choices
-            value: root.choice
-            cursor: root.row === "choice" ? root.choiceCursor : ""
-            onPicked: value => {
-              root.row = "choice";
-              root.choose(value);
-            }
-          }
-        }
-
-        SettingRow {
-          visible: root.rows.includes("mirror")
-          label: "Mirror of"
-          current: root.row === "mirror"
-
-          Choices {
-            options: root.extended.map(display => ({ value: display.name, text: display.name }))
-            value: root.display?.mirrorOf ?? ""
-            onPicked: output => {
-              root.row = "mirror";
-              root.mirrorOf(output);
-            }
-          }
-        }
-
-        MenuLabel {
-          visible: root.extended.length > 1
-          x: 8
-          topPadding: 6
-          text: "Workspaces"
-          color: Theme.accent
-          font.bold: true
-        }
-
-        Repeater {
-          model: root.extended.length > 1 ? root.workspaceIds : []
-
-          SettingRow {
-            id: workspace
-            required property int modelData
-            label: String(modelData)
-            current: root.row === `workspace ${modelData}`
-
-            Choices {
-              options: root.extended.map(display => ({ value: display.name, text: display.name }))
-              value: root.owners[workspace.modelData] ?? ""
-              onPicked: output => {
-                root.row = `workspace ${workspace.modelData}`;
-                root.assign(workspace.modelData, output);
-              }
-            }
-          }
-        }
-
-        MenuLabel {
-          x: 8
-          width: parent.width - 16
-          topPadding: 4
-          text: (root.row === "layout" ? "↑↓ row · ←→ select · drag or shift+arrows to move" : root.row === "choice" ? "↑↓ row · ←→ change · enter apply" : "↑↓ row · ←→ change") + " · esc close"
-          color: Theme.muted
-          font.pixelSize: Theme.menuFontSize - 2
-          wrapMode: Text.Wrap
+      Choices {
+        options: root.choices
+        value: root.choice
+        cursor: root.row === "choice" ? root.choiceCursor : ""
+        onPicked: value => {
+          root.row = "choice";
+          root.choose(value);
         }
       }
+    }
+
+    SettingRow {
+      visible: root.rows.includes("mirror")
+      label: "Mirror of"
+      current: root.row === "mirror"
+
+      Choices {
+        options: root.extended.map(display => ({ value: display.name, text: display.name }))
+        value: root.display?.mirrorOf ?? ""
+        onPicked: output => {
+          root.row = "mirror";
+          root.mirrorOf(output);
+        }
+      }
+    }
+
+    MenuLabel {
+      visible: root.extended.length > 1
+      x: 8
+      topPadding: 6
+      text: "Workspaces"
+      color: Theme.accent
+      font.bold: true
+    }
+
+    Repeater {
+      model: root.extended.length > 1 ? root.workspaceIds : []
+
+      SettingRow {
+        id: workspace
+        required property int modelData
+        label: String(modelData)
+        current: root.row === `workspace ${modelData}`
+
+        Choices {
+          options: root.extended.map(display => ({ value: display.name, text: display.name }))
+          value: root.owners[workspace.modelData] ?? ""
+          onPicked: output => {
+            root.row = `workspace ${workspace.modelData}`;
+            root.assign(workspace.modelData, output);
+          }
+        }
+      }
+    }
+
+    HintLabel {
+      topPadding: 4
+      text: (root.row === "layout" ? "↑↓ row · ←→ select · drag or shift+arrows to move" : root.row === "choice" ? "↑↓ row · ←→ change · enter apply" : "↑↓ row · ←→ change") + " · esc close"
     }
   }
 }

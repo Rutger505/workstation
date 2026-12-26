@@ -1,9 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.common
 
 Scope {
@@ -20,7 +18,7 @@ Scope {
     ...section("Connected", connected),
     ...section("Paired", paired),
     { header: "Available" },
-    ...(available.length > 0 ? available.map(device => ({ device })) : [{ note: adapter?.discovering ? "Scanning…" : "Nothing found" }])
+    ...(available.length > 0 ? available.map(device => ({ item: device })) : [{ note: adapter?.discovering ? "Scanning…" : "Nothing found" }])
   ]
   property string selected
   readonly property BluetoothDevice current: devices.find(device => device.address === selected) ?? devices[0] ?? null
@@ -36,7 +34,7 @@ Scope {
   }
 
   function section(header: string, list: var): var {
-    return list.length === 0 ? [] : [{ header }, ...list.map(device => ({ device }))];
+    return list.length === 0 ? [] : [{ header }, ...list.map(device => ({ item: device }))];
   }
 
   function move(step: int): void {
@@ -137,199 +135,99 @@ Scope {
     target: "bluetooth"
 
     function toggle(): void {
-      if (window.visible) {
-        window.visible = false;
-        return;
-      }
+      window.toggle();
+    }
+  }
+
+  PanelOverlay {
+    id: window
+    name: "bluetooth"
+    columns: 38
+    onOpening: {
       root.status = "";
       root.selected = "";
-      window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
-      window.visible = true;
     }
-  }
-
-  FontMetrics {
-    id: metrics
-    font.family: Theme.font
-    font.pixelSize: Theme.menuFontSize
-  }
-
-  PanelWindow {
-    id: window
-    visible: false
-    anchors.top: true
-    anchors.bottom: true
-    anchors.left: true
-    anchors.right: true
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "workstation-bluetooth"
-    color: "transparent"
-    onVisibleChanged: if (visible) keys.forceActiveFocus()
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: window.visible = false
+    onKeyPressed: event => {
+      const ctrl = event.modifiers & Qt.ControlModifier;
+      if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
+        root.move(1);
+      else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
+        root.move(-1);
+      else if (event.key === Qt.Key_P && !ctrl)
+        root.togglePower();
+      else if ((event.key === Qt.Key_D && !ctrl || event.key === Qt.Key_Delete) && root.current)
+        root.forget(root.current);
+      else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.current)
+        root.activate(root.current);
+      else
+        return;
+      event.accepted = true;
     }
 
-    Panel {
-      anchors.centerIn: parent
-      width: Math.min(38 * metrics.averageCharacterWidth + 40, window.width * 0.6)
-      height: content.implicitHeight + 20
+    Rectangle {
+      width: parent.width
+      height: window.metrics.height + 12
+      radius: Theme.innerRadius
+      color: "transparent"
+
+      MenuLabel {
+        x: 8
+        width: parent.width - 16
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.adapter ? "󰂯 " + root.adapter.name : "No Bluetooth adapter"
+        color: root.adapter ? Theme.text : Theme.muted
+        elide: Text.ElideRight
+      }
+
+      MenuLabel {
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.adapter !== null
+        text: root.adapter ? root.adapterState() : ""
+        color: root.powered ? Theme.green : Theme.muted
+      }
 
       MouseArea {
         anchors.fill: parent
+        onClicked: root.togglePower()
       }
+    }
 
-      Item {
-        id: keys
-        Keys.onPressed: event => {
-          const ctrl = event.modifiers & Qt.ControlModifier;
-          if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
-            root.move(1);
-          else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
-            root.move(-1);
-          else if (event.key === Qt.Key_Escape)
-            window.visible = false;
-          else if (event.key === Qt.Key_P && !ctrl)
-            root.togglePower();
-          else if ((event.key === Qt.Key_D && !ctrl || event.key === Qt.Key_Delete) && root.current)
-            root.forget(root.current);
-          else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.current)
-            root.activate(root.current);
-          else
-            return;
-          event.accepted = true;
-        }
+    PanelList {
+      visible: root.powered
+      rows: root.rows
+      currentRow: root.rows.findIndex(row => row.item && row.item === root.current)
+      rowHeight: window.metrics.height + 12
+      label: device => root.glyph(device.icon) + "  " + device.name
+      detail: root.detail
+      onActivated: device => {
+        root.selected = device.address;
+        root.activate(device);
       }
+      onMoved: step => root.move(step)
+    }
 
-      Column {
-        id: content
-        x: 10
-        y: 10
-        width: parent.width - 20
-        spacing: 6
+    MenuLabel {
+      x: 8
+      width: parent.width - 16
+      visible: root.adapter !== null && !root.powered
+      text: "Turned off"
+      color: Theme.muted
+    }
 
-        Rectangle {
-          width: parent.width
-          height: metrics.height + 12
-          radius: Theme.innerRadius
-          color: "transparent"
+    MenuLabel {
+      x: 8
+      width: parent.width - 16
+      visible: root.status !== ""
+      text: root.status
+      color: Theme.red
+      wrapMode: Text.Wrap
+    }
 
-          MenuLabel {
-            x: 8
-            width: parent.width - 16
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.adapter ? "󰂯 " + root.adapter.name : "No Bluetooth adapter"
-            color: root.adapter ? Theme.text : Theme.muted
-            elide: Text.ElideRight
-          }
-
-          MenuLabel {
-            anchors.right: parent.right
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.adapter !== null
-            text: root.adapter ? root.adapterState() : ""
-            color: root.powered ? Theme.green : Theme.muted
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            onClicked: root.togglePower()
-          }
-        }
-
-        ListView {
-          id: list
-          visible: root.powered
-          width: parent.width
-          height: Math.min(root.rows.length, 14) * (metrics.height + 12)
-          clip: true
-          interactive: false
-          model: root.rows
-          currentIndex: root.rows.findIndex(row => row.device === root.current)
-          onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-
-          delegate: Rectangle {
-            id: row
-            required property var modelData
-            readonly property BluetoothDevice device: modelData.device ?? null
-            readonly property bool selected: device !== null && device === root.current
-            width: ListView.view.width
-            height: metrics.height + 12
-            radius: Theme.innerRadius
-            color: selected ? Theme.accent : "transparent"
-
-            MenuLabel {
-              x: 8
-              anchors.verticalCenter: parent.verticalCenter
-              visible: !row.device
-              text: row.modelData.header ?? row.modelData.note ?? ""
-              color: row.modelData.header ? Theme.accent : Theme.muted
-              font.bold: !!row.modelData.header
-            }
-
-            MenuLabel {
-              x: 16
-              width: parent.width - x - detailLabel.width - 16
-              anchors.verticalCenter: parent.verticalCenter
-              visible: row.device !== null
-              text: row.device ? root.glyph(row.device.icon) + "  " + row.device.name : ""
-              color: row.selected ? Theme.background : Theme.text
-              elide: Text.ElideRight
-            }
-
-            MenuLabel {
-              id: detailLabel
-              anchors.right: parent.right
-              anchors.rightMargin: 8
-              anchors.verticalCenter: parent.verticalCenter
-              visible: row.device !== null
-              text: row.device ? root.detail(row.device) : ""
-              color: row.selected ? Theme.background : Theme.muted
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              enabled: row.device !== null
-              onClicked: {
-                root.selected = row.device.address;
-                root.activate(row.device);
-              }
-              onWheel: wheel => root.move(wheel.angleDelta.y > 0 ? -1 : 1)
-            }
-          }
-        }
-
-        MenuLabel {
-          x: 8
-          width: parent.width - 16
-          visible: root.adapter !== null && !root.powered
-          text: "Turned off"
-          color: Theme.muted
-        }
-
-        MenuLabel {
-          x: 8
-          width: parent.width - 16
-          visible: root.status !== ""
-          text: root.status
-          color: Theme.red
-          wrapMode: Text.Wrap
-        }
-
-        MenuLabel {
-          x: 8
-          width: parent.width - 16
-          visible: root.adapter !== null
-          text: "enter (dis)connect/pair · d forget · p power"
-          color: Theme.muted
-          font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
-          wrapMode: Text.Wrap
-        }
-      }
+    HintLabel {
+      visible: root.adapter !== null
+      text: "enter (dis)connect/pair · d forget · p power · esc close"
     }
   }
 }

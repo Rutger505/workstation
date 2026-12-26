@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
@@ -216,7 +215,7 @@ Scope {
           return;
         root.build(JSON.parse(text));
         if (!window.visible) {
-          window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
+          window.screen = Focused.screen;
           window.visible = true;
         }
       }

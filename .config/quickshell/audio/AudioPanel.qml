@@ -1,9 +1,7 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import Quickshell.Wayland
 import qs.common
 
 Scope {
@@ -103,208 +101,156 @@ Scope {
     target: "audio"
 
     function toggle(): void {
-      if (window.visible) {
-        window.visible = false;
-        return;
-      }
-      root.selected = -1;
-      window.screen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null;
-      window.visible = true;
+      window.toggle();
     }
   }
 
-  FontMetrics {
-    id: metrics
-    font.family: Theme.font
-    font.pixelSize: Theme.menuFontSize
-  }
-
-  PanelWindow {
+  PanelOverlay {
     id: window
-    visible: false
-    anchors.top: true
-    anchors.bottom: true
-    anchors.left: true
-    anchors.right: true
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "workstation-audio"
-    color: "transparent"
-    onVisibleChanged: if (visible) keys.forceActiveFocus()
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: window.visible = false
+    name: "audio"
+    columns: 44
+    maxWidth: 0.9
+    onOpening: root.selected = -1
+    onKeyPressed: event => {
+      if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
+        root.move(1);
+      else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
+        root.move(-1);
+      else if (event.key === Qt.Key_W) {
+        window.close();
+        Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.wiremix", "wiremix"]);
+      } else if (!root.current)
+        return;
+      else if (event.key === Qt.Key_Left || event.key === Qt.Key_H)
+        root.stepVolume(root.current, -1);
+      else if (event.key === Qt.Key_Right || event.key === Qt.Key_L)
+        root.stepVolume(root.current, 1);
+      else if (event.key === Qt.Key_M)
+        root.toggleMute(root.current);
+      else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+        root.makeDefault(root.current);
+      else
+        return;
+      event.accepted = true;
     }
 
-    Panel {
-      anchors.centerIn: parent
-      width: Math.min(44 * metrics.averageCharacterWidth + 40, window.width * 0.9)
-      height: content.implicitHeight + 20
+    ListView {
+      id: list
+      readonly property int headerHeight: window.metrics.height + 12
+      readonly property int nodeHeight: 2 * window.metrics.height + 20
+      readonly property int fullHeight: root.rows.reduce((sum, row) => sum + (row.node ? nodeHeight : headerHeight), 0)
+      visible: root.rows.length > 0
+      width: parent.width
+      height: Math.min(fullHeight, window.height * 0.8)
+      clip: true
+      interactive: false
+      model: root.rows
+      currentIndex: root.rows.findIndex(row => row.node === root.current)
+      onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-      MouseArea {
-        anchors.fill: parent
-      }
+      delegate: Rectangle {
+        id: row
+        required property var modelData
+        readonly property PwNode node: modelData.node ?? null
+        readonly property bool selected: node !== null && node === root.current
+        width: ListView.view.width
+        height: node ? list.nodeHeight : list.headerHeight
+        radius: Theme.innerRadius
+        color: selected ? Theme.accent : "transparent"
 
-      Item {
-        id: keys
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
-            root.move(1);
-          else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
-            root.move(-1);
-          else if (event.key === Qt.Key_Escape)
-            window.visible = false;
-          else if (event.key === Qt.Key_W) {
-            window.visible = false;
-            Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.wiremix", "wiremix"]);
-          } else if (!root.current)
-            return;
-          else if (event.key === Qt.Key_Left || event.key === Qt.Key_H)
-            root.stepVolume(root.current, -1);
-          else if (event.key === Qt.Key_Right || event.key === Qt.Key_L)
-            root.stepVolume(root.current, 1);
-          else if (event.key === Qt.Key_M)
-            root.toggleMute(root.current);
-          else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-            root.makeDefault(root.current);
-          else
-            return;
-          event.accepted = true;
+        MenuLabel {
+          x: 8
+          anchors.verticalCenter: parent.verticalCenter
+          visible: !row.node
+          text: row.modelData.header ?? ""
+          color: Theme.accent
+          font.bold: true
         }
-      }
 
-      Column {
-        id: content
-        x: 10
-        y: 10
-        width: parent.width - 20
-        spacing: 6
+        MouseArea {
+          anchors.fill: parent
+          enabled: row.node !== null
+          onClicked: {
+            root.selected = row.node.id;
+            root.makeDefault(row.node);
+          }
+          onWheel: wheel => {
+            root.selected = row.node.id;
+            root.stepVolume(row.node, wheel.angleDelta.y > 0 ? 1 : -1);
+          }
+        }
 
-        ListView {
-          id: list
-          readonly property int headerHeight: metrics.height + 12
-          readonly property int nodeHeight: 2 * metrics.height + 20
-          readonly property int fullHeight: root.rows.reduce((sum, row) => sum + (row.node ? nodeHeight : headerHeight), 0)
-          visible: root.rows.length > 0
-          width: parent.width
-          height: Math.min(fullHeight, window.height * 0.8)
-          clip: true
-          interactive: false
-          model: root.rows
-          currentIndex: root.rows.findIndex(row => row.node === root.current)
-          onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+        MenuLabel {
+          id: icon
+          x: 16
+          y: 6
+          width: 2 * Theme.menuFontSize
+          visible: row.node !== null
+          text: row.node ? root.glyph(row.node) : ""
+          color: row.selected ? Theme.background : row.node?.audio.muted ? Theme.muted : Theme.text
 
-          delegate: Rectangle {
-            id: row
-            required property var modelData
-            readonly property PwNode node: modelData.node ?? null
-            readonly property bool selected: node !== null && node === root.current
-            width: ListView.view.width
-            height: node ? list.nodeHeight : list.headerHeight
-            radius: Theme.innerRadius
-            color: selected ? Theme.background : "transparent"
-
-            MenuLabel {
-              x: 8
-              anchors.verticalCenter: parent.verticalCenter
-              visible: !row.node
-              text: row.modelData.header ?? ""
-              color: Theme.accent
-              font.bold: true
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              enabled: row.node !== null
-              onClicked: {
-                root.selected = row.node.id;
-                root.makeDefault(row.node);
-              }
-              onWheel: wheel => {
-                root.selected = row.node.id;
-                root.stepVolume(row.node, wheel.angleDelta.y > 0 ? 1 : -1);
-              }
-            }
-
-            MenuLabel {
-              id: icon
-              x: 16
-              y: 6
-              width: 2 * Theme.menuFontSize
-              visible: row.node !== null
-              text: row.node ? root.glyph(row.node) : ""
-              color: row.node?.audio.muted ? Theme.muted : row.selected ? Theme.accent : Theme.text
-
-              MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                  root.selected = row.node.id;
-                  root.toggleMute(row.node);
-                }
-              }
-            }
-
-            MenuLabel {
-              anchors.left: icon.right
-              anchors.right: check.left
-              anchors.top: icon.top
-              visible: row.node !== null
-              text: row.node ? root.label(row.node) : ""
-              color: row.selected ? Theme.accent : Theme.text
-              elide: Text.ElideRight
-            }
-
-            MenuLabel {
-              id: check
-              anchors.right: parent.right
-              anchors.rightMargin: 8
-              anchors.top: icon.top
-              width: 2 * Theme.menuFontSize
-              horizontalAlignment: Text.AlignHCenter
-              text: row.node && root.isDefault(row.node) ? "󰄬" : ""
-              color: Theme.green
-            }
-
-            Item {
-              id: volume
-              anchors.left: icon.right
-              anchors.right: parent.right
-              anchors.rightMargin: 8
-              anchors.bottom: parent.bottom
-              anchors.bottomMargin: 6
-              height: metrics.height
-              visible: row.node !== null
-
-              Slider {
-                percent: Math.round((row.node?.audio.volume ?? 0) * 100)
-                muted: row.node?.audio.muted ?? false
-                onMoved: percent => {
-                  root.selected = row.node.id;
-                  root.setVolume(row.node, percent / 100);
-                }
-              }
+          MouseArea {
+            anchors.fill: parent
+            onClicked: {
+              root.selected = row.node.id;
+              root.toggleMute(row.node);
             }
           }
         }
 
         MenuLabel {
-          x: 8
-          visible: root.rows.length === 0
-          text: "No audio devices"
-          color: Theme.muted
+          anchors.left: icon.right
+          anchors.right: check.left
+          anchors.top: icon.top
+          visible: row.node !== null
+          text: row.node ? root.label(row.node) : ""
+          color: row.selected ? Theme.background : Theme.text
+          elide: Text.ElideRight
         }
 
         MenuLabel {
-          x: 8
-          width: parent.width - 16
-          text: "←→ volume · m mute · enter default · w wiremix · esc close"
-          color: Theme.muted
-          font.pixelSize: Math.round(Theme.menuFontSize * 0.85)
-          wrapMode: Text.Wrap
+          id: check
+          anchors.right: parent.right
+          anchors.rightMargin: 8
+          anchors.top: icon.top
+          width: 2 * Theme.menuFontSize
+          horizontalAlignment: Text.AlignHCenter
+          text: row.node && root.isDefault(row.node) ? "󰄬" : ""
+          color: row.selected ? Theme.background : Theme.green
+        }
+
+        Item {
+          id: volume
+          anchors.left: icon.right
+          anchors.right: parent.right
+          anchors.rightMargin: 8
+          anchors.bottom: parent.bottom
+          anchors.bottomMargin: 6
+          height: window.metrics.height
+          visible: row.node !== null
+
+          Slider {
+            percent: Math.round((row.node?.audio.volume ?? 0) * 100)
+            muted: row.node?.audio.muted ?? false
+            onAccent: row.selected
+            onMoved: percent => {
+              root.selected = row.node.id;
+              root.setVolume(row.node, percent / 100);
+            }
+          }
         }
       }
+    }
+
+    MenuLabel {
+      x: 8
+      visible: root.rows.length === 0
+      text: "No audio devices"
+      color: Theme.muted
+    }
+
+    HintLabel {
+      text: "←→ volume · m mute · enter default · w wiremix · esc close"
     }
   }
 }
