@@ -1,0 +1,67 @@
+#!/bin/bash
+# Checks the working tree in a few seconds: shell, Lua, Python, display layout, QML. Also the pre-merge-commit hook
+# of main (every run links it): a failure stops the merge before update-self puts it on the machines.
+set -uo pipefail
+
+here=$(dirname "$(dirname "$(realpath "$0")")")
+if [ "${0##*/}" = pre-merge-commit ]; then
+  [ "$(git symbolic-ref --short -q HEAD)" = main ] || exit 0
+fi
+cd "$here" || exit 1
+
+missing=()
+for tool in shellcheck luac node python3 qs sway grim dbus-run-session; do
+  command -v "$tool" >/dev/null || missing+=("$tool")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+  echo "check: not installed: ${missing[*]}" >&2
+  exit 1
+fi
+
+ln -sfn "../../test/check" "$(git rev-parse --path-format=absolute --git-common-dir)/hooks/pre-merge-commit"
+
+shell_scripts() {
+  local file line
+  while IFS= read -r -d '' file; do
+    [ -f "$file" ] || continue
+    IFS= read -r line 2>/dev/null <"$file"
+    if [[ $line =~ ^\#!.*(bash|/sh)|^\#\ shellcheck\ shell ]]; then
+      printf '%s\0' "$file"
+    fi
+  done < <(git ls-files -z --cached --others --exclude-standard)
+}
+
+# SC2174: install.sh only means the deepest directory with mkdir -p -m
+check_shell() { shell_scripts | xargs -0 -n 20 -P "$(nproc)" shellcheck --severity=warning --exclude=SC2174 --format=gcc; }
+
+check_lua() { git ls-files -z --cached --others --exclude-standard '*.lua' | xargs -0 lua test/globals.lua && lua test/hypr.lua; }
+
+check_python() { python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' bin/workstation-wifi; }
+
+check_layout() { node test/layout.mjs; }
+
+check_qml() { test/panel "$logs/shell.png" launcher toggle; }
+
+check_lock() { CONFIG=lock test/panel "$logs/lock.png"; }
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+checks=(shell lua python layout qml lock)
+declare -A pids
+for check in "${checks[@]}"; do
+  "check_$check" >"$logs/$check" 2>&1 &
+  pids[$check]=$!
+done
+
+failed=()
+for check in "${checks[@]}"; do
+  wait "${pids[$check]}" && continue
+  failed+=("$check")
+  echo "== $check"
+  cat "$logs/$check"
+done
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "check: FAILED: ${failed[*]}" >&2
+  exit 1
+fi
+echo "check: ok (${SECONDS}s)"
