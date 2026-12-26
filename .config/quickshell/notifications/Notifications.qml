@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
+import qs.common
 
 Scope {
   id: root
@@ -21,7 +21,7 @@ Scope {
 
   PanelWindow {
     visible: root.newestFirst.length > 0
-    screen: Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) ?? null
+    screen: Focused.screen
     anchors.top: true
     anchors.right: true
     margins.top: 10
