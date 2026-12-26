@@ -31,7 +31,7 @@ Rectangle {
       id: outline
       readonly property real inset: strokeWidth / 2
       readonly property real arc: root.radius - inset
-      strokeWidth: 2.5
+      strokeWidth: 2
       strokeColor: root.outlineColor
       fillColor: "transparent"
       capStyle: ShapePath.RoundCap

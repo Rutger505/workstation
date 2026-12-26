@@ -83,7 +83,7 @@ What it must do, not how.
 
 ### Top bar
 
-- Top bar of separate bubbles, floating with the same gap as the windows. A percentage (Claude, phone, volume, WiFi, battery, RAM, CPU) also fills the outline of its bubble clockwise. Every module has its own color; grey = off or muted, red or yellow = needs attention.
+- Top bar of separate bubbles, floating with the same side gap as the windows, kept low (30px including the 4px above it). A percentage (Claude, phone, volume, WiFi, battery, RAM, CPU) also fills the outline of its bubble clockwise. Every module has its own color; grey = off or muted, red or yellow = needs attention.
 - Left: the workspaces of all screens, the same on every screen. Only the focused one is highlighted (urgent: red), click to go there.
 - Center: clock as `Wed 18 Nov 10:05` (weekday, date without year, no seconds).
 - Right: now playing, system tray (all background apps: Discord etc.), Claude usage, phone (workstation-connect, grey when not connected, red with a warning sign, click: its menu), desktop on/off (laptop only, over Tailscale), Tailscale (grey when off), network (click: WiFi panel), volume (click: audio panel, right click: mute, scroll: volume), bluetooth (click: Bluetooth panel), CPU, RAM, battery.
