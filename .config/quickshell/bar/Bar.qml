@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import qs.common
 
@@ -14,45 +13,39 @@ Variants {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: Theme.barHeight
+    implicitHeight: Theme.barMargin + Theme.barHeight
     color: "transparent"
 
-    Island {
-      anchors.left: parent.left
-      flushLeft: true
-      anchors.top: parent.top
+    Item {
+      anchors.fill: parent
+      anchors.topMargin: Theme.barMargin
+      anchors.leftMargin: Theme.barMargin
+      anchors.rightMargin: Theme.barMargin
 
       Workspaces {}
-    }
 
-    Island {
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
+      Clock {
+        anchors.horizontalCenter: parent.horizontalCenter
+      }
 
-      Clock {}
-    }
+      Row {
+        anchors.right: parent.right
+        spacing: Theme.barSpacing
 
-    RowLayout {
-      anchors.right: parent.right
-      anchors.top: parent.top
-      spacing: 0
-
-      Island {
         Tray {}
         ScriptModule {
           script: Status.claude
+          tint: Theme.magenta
           colors: ({ high: Theme.yellow })
         }
-      }
-
-      Island {
         ScriptModule {
           script: Status.idle
-          color: Theme.yellow
+          tint: Theme.yellow
           onClicked: Quickshell.execDetached(["workstation-idle-toggle"])
         }
         ScriptModule {
           script: Status.phone
+          tint: Theme.green
           colors: ({
               warning: Theme.red,
               nophone: Theme.muted,
@@ -69,32 +62,36 @@ Variants {
         }
         ScriptModule {
           script: Status.tailscale
+          tint: Theme.cyan
           colors: ({ off: Theme.muted })
         }
         Audio {}
         Bluetooth {}
         ScriptModule {
           script: Status.network
+          tint: Theme.cyan
           colors: ({ disconnected: Theme.muted })
           onClicked: Quickshell.execDetached(["qs", "ipc", "call", "wifi", "toggle"])
         }
-      }
-
-      Island {
-        flushRight: true
-
         ScriptModule {
           script: Status.battery
+          tint: Theme.green
           colors: ({ low: Theme.yellow, critical: Theme.red })
           onClicked: Quickshell.execDetached(["workstation-battery-menu"])
         }
         Module {
-          text: "󰘚 " + SystemStats.memory + "%"
+          icon: "󰘚"
+          text: SystemStats.memory + "%"
+          percent: SystemStats.memory
+          color: Theme.yellow
           tooltip: SystemStats.memoryUsed.toFixed(1) + " / " + SystemStats.memoryTotal.toFixed(1) + " GiB"
           onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
         }
         Module {
-          text: "󰍛 " + SystemStats.cpu + "%"
+          icon: "󰍛"
+          text: SystemStats.cpu + "%"
+          percent: SystemStats.cpu
+          color: Theme.yellow
           onClicked: Quickshell.execDetached(["workstation-launch-or-focus", "--tui", "org.workstation.btop", "btop"])
         }
       }
