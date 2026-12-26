@@ -14,7 +14,7 @@ MouseArea {
   property alias hasTooltip: tip.hasContent
 
   visible: icon.text !== ""
-  implicitWidth: Math.max(height, content.implicitWidth + (label.visible ? 26 : 0))
+  implicitWidth: Math.max(height, content.implicitWidth + (label.visible ? 20 : 0))
   implicitHeight: Theme.barHeight
   hoverEnabled: true
   acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton

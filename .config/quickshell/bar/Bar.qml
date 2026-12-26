@@ -13,12 +13,12 @@ Variants {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: Theme.barMargin + Theme.barHeight
+    implicitHeight: Theme.barTopMargin + Theme.barHeight
     color: "transparent"
 
     Item {
       anchors.fill: parent
-      anchors.topMargin: Theme.barMargin
+      anchors.topMargin: Theme.barTopMargin
       anchors.leftMargin: Theme.barMargin
       anchors.rightMargin: Theme.barMargin
 
