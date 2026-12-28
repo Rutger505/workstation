@@ -172,6 +172,7 @@ Colors and wallpaper in one place (`theme/`), so swapping is cheap: `workstation
 - Text `#dce4f2`, muted `#7a8aad`
 - Accent (active border, focused workspace, selection) blue `#7fa8e8`
 - Red `#d98a96`, green `#9cbfa3`, yellow `#dcc79a`, blue `#94acd6`, magenta `#b9a0d4`, cyan `#8fbfc8`
+- Terminal only (ghostty): bright blue `#6f9cf0`, bright cyan `#7fdcc0`, so paru's `extra` and `aur` are easy to tell apart
 - Wallpaper: a still image (swaybg) on every monitor (new ones too), cropped to fill; no video: distracting and costs battery.
 - One shape: windows, menus, launcher, notifications, tooltips, polkit and the lock screen's password field share the same rounded corners and 2px outline. Only the OSD is a pill.
 - Bar bubbles: same fill as the panels, an outline only for a percentage (the accent outline marks what's active or on top, the bar is always there).
