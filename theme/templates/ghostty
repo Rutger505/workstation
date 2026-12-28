@@ -15,7 +15,7 @@ palette = 8=#{{muted}}
 palette = 9=#{{red}}
 palette = 10=#{{green}}
 palette = 11=#{{yellow}}
-palette = 12=#{{blue}}
+palette = 12=#{{brightblue}}
 palette = 13=#{{magenta}}
-palette = 14=#{{cyan}}
+palette = 14=#{{brightcyan}}
 palette = 15=#{{text}}
