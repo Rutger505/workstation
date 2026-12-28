@@ -7,12 +7,12 @@ import qs.common
 // Keyboard and mouse with the binds of the held modifiers on their keys, shown by hypr/keybinds.lua
 Scope {
   id: root
-  readonly property int unitX: 90
-  readonly property int unitY: 76
-  readonly property int functionRow: 46
+  readonly property int unitX: 72
+  readonly property int unitY: 61
+  readonly property int functionRow: 36
   readonly property int gap: 4
-  readonly property int padding: 24
-  readonly property int fontSize: 12
+  readonly property int padding: 18
+  readonly property int fontSize: 10
   property bool active
   property int modmask
   property var bound: ({})
@@ -151,12 +151,12 @@ Scope {
 
   component CapLabel: Label {
     font.pixelSize: root.fontSize
-    lineHeight: 15
+    lineHeight: 12
     lineHeightMode: Text.FixedHeight
   }
 
   component ActionLabel: CapLabel {
-    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 6; rightMargin: 4; bottomMargin: 5 }
+    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 4; rightMargin: 2; bottomMargin: 3 }
     wrapMode: Text.WordWrap
     maximumLineCount: 3
     elide: Text.ElideRight
@@ -216,8 +216,8 @@ Scope {
             }
 
             CapLabel {
-              x: 6
-              y: key.modelData.half ? (parent.height - height) / 2 : key.modelData.row === 0 ? 4 : 5
+              x: 4
+              y: key.modelData.half ? (parent.height - height) / 2 : 3
               text: key.modelData.text
               color: key.capColor
               font.bold: key.lit || key.held || key.action !== ""
@@ -229,9 +229,9 @@ Scope {
               text: key.action
               color: key.modelData.mod !== 0 ? key.capColor : Theme.text
               font.pixelSize: key.modelData.row === 0 ? root.fontSize - 1 : root.fontSize
-              anchors.leftMargin: key.modelData.row === 0 ? 4 : 6
-              anchors.rightMargin: key.modelData.row === 0 ? 2 : 4
-              anchors.bottomMargin: key.modelData.half ? (key.height - height) / 2 : key.modelData.row === 0 ? 3 : 5
+              anchors.leftMargin: key.modelData.row === 0 ? 3 : 4
+              anchors.rightMargin: key.modelData.row === 0 ? 0 : 2
+              anchors.bottomMargin: key.modelData.half ? (key.height - height) / 2 : key.modelData.row === 0 ? 2 : 3
               horizontalAlignment: key.modelData.half ? Text.AlignRight : Text.AlignLeft
             }
           }
@@ -256,8 +256,8 @@ Scope {
 
               CapLabel {
                 required property var modelData
-                x: modelData.x + 6
-                y: 5
+                x: modelData.x + 4
+                y: 3
                 text: modelData.text
                 color: Qt.lighter(Theme.accent, 1.15)
                 font.bold: true
@@ -272,8 +272,8 @@ Scope {
       Item {
         id: mouse
         anchors { right: parent.right; rightMargin: root.padding; verticalCenter: parent.verticalCenter }
-        width: 150
-        height: 280
+        width: 120
+        height: 216
 
         Repeater {
           model: ["MOUSE:272", "MOUSE:273"]
@@ -285,9 +285,9 @@ Scope {
             readonly property string description: root.bound[modelData] ?? ""
             x: index * (width + root.gap)
             width: (mouse.width - root.gap) / 2
-            height: 118
-            topLeftRadius: index === 0 ? 48 : radius
-            topRightRadius: index === 1 ? 48 : radius
+            height: 91
+            topLeftRadius: index === 0 ? 38 : radius
+            topRightRadius: index === 1 ? 38 : radius
             lit: description !== ""
 
             ActionLabel { text: button.description }
@@ -295,11 +295,11 @@ Scope {
         }
 
         Cap {
-          y: 118 + root.gap
+          y: 91 + root.gap
           width: mouse.width
           height: mouse.height - y
-          bottomLeftRadius: 68
-          bottomRightRadius: 68
+          bottomLeftRadius: 54
+          bottomRightRadius: 54
         }
       }
     }
