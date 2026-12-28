@@ -1,4 +1,4 @@
-import { accessSync, constants, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { accessSync, constants, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { $ } from "bun";
 import { todo } from "./todo.ts";
@@ -42,5 +42,5 @@ export async function fetchKey(what: string, remote: string, local: string): Pro
     return;
   }
   mkdirSync(dirname(local), { recursive: true, mode: 0o700 });
-  await Bun.write(local, `${key}\n`, { mode: 0o600 });
+  writeFileSync(local, `${key}\n`, { mode: 0o600 });
 }

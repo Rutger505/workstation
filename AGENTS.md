@@ -164,6 +164,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 
 - Bun: the shebang's `--no-env-file --config=/dev/null` keeps it from loading `.env` and `bunfig.toml` (with `preload` code) from whatever directory a command runs in.
   `Bun.spawn` starts with the original environment, not with changes to `process.env` (`$` does see them): pass `env: process.env`.
+  `Bun.write` ignores `mode`: `writeFileSync` for secrets and executables (it only sets the mode on a new file).
   Subprocesses get a socket as stdin: `/dev/stdin` can't be opened there, only with a `Buffer` passed to `Bun.spawn`.
   `$` puts a pipe between the command and the terminal (no progress bars, no prompts): `run`.
   `$` runs its own `mkdir`, `rm`, `mv`, `cp`, `cat`, `ls`, `touch` with fewer options: use `node:fs` or `run` for those.

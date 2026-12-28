@@ -1,7 +1,7 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
 // Checks the working tree in a few seconds: types, shell, Lua, display layout, QML. Also the pre-merge-commit hook
 // of main (every run installs it): a failure stops the merge before update-self puts it on the machines.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { $ } from "bun";
 import { repo } from "../src/lib/paths.ts";
@@ -17,7 +17,7 @@ async function installHook(): Promise<void> {
   const hook = `${(await $`git rev-parse --path-format=absolute --git-common-dir`.text()).trim()}/hooks/pre-merge-commit`;
   // It used to be a symlink to test/check: don't write through it
   rmSync(hook, { force: true });
-  await Bun.write(hook, '#!/bin/sh\n[ "$(git symbolic-ref --short -q HEAD)" = main ] || exit 0\nexec test/check\n', { mode: 0o755 });
+  writeFileSync(hook, '#!/bin/sh\n[ "$(git symbolic-ref --short -q HEAD)" = main ] || exit 0\nexec test/check\n', { mode: 0o755 });
 }
 
 async function trackedFiles(...patterns: string[]): Promise<string[]> {
