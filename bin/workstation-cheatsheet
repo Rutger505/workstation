@@ -1,10 +1,1 @@
-#!/bin/bash
-# Super+F1: every bind with its description
-set -euo pipefail
-
-hyprctl -j binds | jq -r '.[] | .description as $description | [
-    ([[64, "SUPER"], [1, "SHIFT"], [4, "CTRL"], [8, "ALT"]][] as [$bit, $name] | select(.modmask / $bit | floor % 2 == 1) | $name),
-    ({"mouse:272": "LMB", "mouse:273": "RMB"}[.key] // .key)
-  ] | "\(join(" "))\t\($description)"' |
-  column -t -s $'\t' |
-  workstation-menu --info || exit 0
+../src/commands/workstation-cheatsheet.ts

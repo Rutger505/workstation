@@ -1,0 +1,3 @@
+#!/bin/sh
+[ "$1" = pre ] && systemctl stop kanata.service
+exit 0

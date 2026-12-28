@@ -3,3 +3,4 @@
 .claude/settings.local.json
 .config/nvim/spell/*.spl
 .claude/skills/synced
+node_modules

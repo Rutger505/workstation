@@ -12,3 +12,8 @@
 ^/test
 ^/theme
 ^/logs
+^/src
+^/node_modules
+^/package\.json
+^/bun\.lock.*
+^/tsconfig\.json

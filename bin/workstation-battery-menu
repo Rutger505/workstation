@@ -1,5 +1,1 @@
-#!/bin/bash
-# Super+Ctrl+P: charger and battery details, laptop only
-details=$(workstation-battery --details)
-[ -n "$details" ] || exit 0
-workstation-menu --info <<<"$details" || true
+../src/commands/workstation-battery-menu.ts

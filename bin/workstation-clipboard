@@ -1,6 +1,1 @@
-#!/bin/bash
-# Super+Ctrl+V: pick from the cliphist history and copy it again
-set -euo pipefail
-
-choice=$(cliphist list | workstation-menu --with-nth 2) || exit 0
-cliphist decode <<<"$choice" | wl-copy
+../src/commands/workstation-clipboard.ts
