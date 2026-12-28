@@ -38,13 +38,13 @@ local directions = {
 }
 for _, d in ipairs(directions) do
   for _, key in ipairs(d.keys) do
-    bind("SUPER + " .. key, "Focus " .. d.name, hl.dsp.focus({ direction = d.direction }))
+    bind("SUPER + " .. key, "Focus window " .. d.name, hl.dsp.focus({ direction = d.direction }))
     bind("SUPER + SHIFT + " .. key, "Move window " .. d.name, hl.dsp.window.move({ direction = d.direction }))
   end
 end
 
 for i = 1, 9 do
-  bind("SUPER + " .. i, "Workspace " .. i, hl.dsp.focus({ workspace = i }))
+  bind("SUPER + " .. i, "Go to workspace " .. i, hl.dsp.focus({ workspace = i }))
   bind("SUPER + SHIFT + " .. i, "Move window to workspace " .. i, hl.dsp.window.move({ workspace = i }))
 end
 local function cycle_floating(next)
@@ -61,8 +61,8 @@ bind("SUPER + mouse:273", "Resize window", keybinds.mouse(hl.dsp.window.resize()
 
 bind("SUPER + ESCAPE", "Power menu", "workstation-power-menu")
 bind("SUPER + F1", "Keybindings", "workstation-cheatsheet")
-bind("SUPER + X", "Dismiss notification", "qs ipc call notifications dismiss")
-bind("SUPER + SHIFT + X", "Dismiss all notifications", "qs ipc call notifications dismissAll")
+bind("SUPER + X", "Dismiss alert", "qs ipc call notifications dismiss")
+bind("SUPER + SHIFT + X", "Dismiss all alerts", "qs ipc call notifications dismissAll")
 
 -- Hyprland merges a held Super into the injected keys and runs Super + letter binds, so type after it's released
 local function type_clipboard()
