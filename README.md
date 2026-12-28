@@ -114,6 +114,7 @@ What it must do, not how.
 - Menus (power, battery, clipboard, emoji, cheat sheet): shell picker centered on the focused monitor, type to filter, arrows or Ctrl+J/K, Enter picks, Esc cancels.
   - Clipboard history shows images as thumbnails. Images over 5 MB (cliphist's limit) are kept as JPEG, scaled down to 2560 px if needed; pasting right after copying still gives the original.
 - Default browser: Zen (links, http/https, HTML files).
+  - Desktop: loads all pinned and essential tabs of every space after startup, one at a time, and holds the next one while the tab in front is loading. Laptop: they load when opened.
 - Theme: fresh, see Theme.
 
 ### Keybindings
