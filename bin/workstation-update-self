@@ -125,6 +125,9 @@ try "reloading user units failed" systemctl --user daemon-reload
 if ! git diff --quiet "$old" "$new" -- .config/quickshell; then
   try "restarting quickshell failed" systemctl --user try-restart quickshell.service
 fi
+if ! git diff --quiet "$old" "$new" -- bin/workstation-update-listen; then
+  try "restarting the push listener failed" systemctl --user try-restart workstation-update-listen.service
+fi
 if ! git diff --quiet "$old" "$new" -- theme bin/workstation-theme; then
   try "rendering the theme failed" bin/workstation-theme
 fi
