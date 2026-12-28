@@ -1,0 +1,1 @@
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="tailscale0", RUN+="/usr/bin/tc qdisc replace dev tailscale0 root fq maxrate 25mbit"

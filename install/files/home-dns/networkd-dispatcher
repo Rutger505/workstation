@@ -1,0 +1,27 @@
+#!/bin/bash
+network=$(networkctl status "$IFACE" --json=short | jq -r .NetworkFile)
+[[ $network == /* ]] || exit 0
+dropin=/run/systemd/network/${network##*/}.d/home-dns.conf
+
+if workstation-home-network "$IFACE"; then
+  [[ -f $dropin ]] && exit 0
+  mkdir -p "${dropin%/*}"
+  cat >"$dropin" <<'CONF'
+[Network]
+DNS=192.168.178.205
+DNS=192.168.178.206
+
+[DHCPv4]
+UseDNS=no
+
+[DHCPv6]
+UseDNS=no
+
+[IPv6AcceptRA]
+UseDNS=no
+CONF
+else
+  [[ -f $dropin ]] || exit 0
+  rm "$dropin"
+fi
+networkctl reload

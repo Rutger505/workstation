@@ -1,0 +1,2 @@
+#!/bin/bash
+[[ ${KERNELDESTINATION:-$1} == */vmlinuz-linux-omarchy* ]] || exec /usr/lib/initcpio/post/sbctl "$@"

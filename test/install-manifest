@@ -1,6 +1,0 @@
-#!/bin/bash
-# Checksums of everything install.sh applies: install.sh saves them, test/vm and bin/workstation-update-self compare them to spot a pending run
-set -euo pipefail
-
-cd "$(dirname "$(realpath "$0")")/.."
-find install.sh install system -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
