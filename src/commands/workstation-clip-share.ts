@@ -3,6 +3,7 @@
 import { mkdirSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { $ } from "bun";
+import { copy } from "../lib/clipboard.ts";
 import { readText } from "../lib/files.ts";
 import { configDir, home } from "../lib/paths.ts";
 import { succeeds } from "../lib/shell.ts";
@@ -63,7 +64,7 @@ async function upload(clip: string): Promise<string> {
 
 try {
   const url = await upload(await saveReplay());
-  await $`wl-copy < ${Buffer.from(url)}`;
+  await copy(url);
   await $`notify-send ${"Clip geüpload"} ${"URL gekopieerd naar klembord"}`;
 } catch (error) {
   console.error(error);

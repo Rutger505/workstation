@@ -2,6 +2,7 @@
 // Super+Ctrl+C: photo without preview, shutter sound or flash; the first frames are dropped so auto-exposure settles
 import { mkdirSync, readdirSync } from "node:fs";
 import { $ } from "bun";
+import { copy } from "../lib/clipboard.ts";
 import { readText, timestamp } from "../lib/files.ts";
 import { home } from "../lib/paths.ts";
 import { launchApp } from "../lib/shell.ts";
@@ -35,5 +36,5 @@ const dir = `${home}/Pictures/Webcam`;
 mkdirSync(dir, { recursive: true });
 const file = `${dir}/${timestamp()}.jpg`;
 await $`ffmpeg -hide_banner -loglevel error -f v4l2 ${input} -i ${camera} -vf ${"select=gte(n\\,10)"} -frames:v 1 -q:v 2 ${file}`;
-await $`wl-copy --type image/jpeg < ${Bun.file(file)}`;
+await copy(await Bun.file(file).bytes(), "--type", "image/jpeg");
 launchApp("imv", file);

@@ -9,5 +9,12 @@ const dir = `${home}/Pictures/Screenshots`;
 mkdirSync(dir, { recursive: true });
 const region = await output($`slurp`);
 if (region !== "") {
-  await $`grim -g ${region} - | satty --filename - --output-filename ${`${dir}/%Y-%m-%d_%H-%M-%S.png`} --copy-command wl-copy --actions-on-enter save-to-clipboard,save-to-file,exit`;
+  const image = await $`grim -g ${region} -`.quiet();
+  // Not $: satty's wl-copy keeps the output open long after satty closed
+  await Bun.spawn([
+    "satty", "--filename", "-",
+    "--output-filename", `${dir}/%Y-%m-%d_%H-%M-%S.png`,
+    "--copy-command", "wl-copy",
+    "--actions-on-enter", "save-to-clipboard,save-to-file,exit",
+  ], { stdin: image.stdout, stdout: "inherit", stderr: "inherit" }).exited;
 }
