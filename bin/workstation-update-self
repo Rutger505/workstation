@@ -1,12 +1,12 @@
 #!/bin/bash
-# On pushes (workstation-update-listen), local commits (.path) and every 15 minutes (.timer): push local commits, fast-forward to upstream, restow.
+# On pushes (workstation-update-listen), local commits (.path) and every 15 minutes (.timer): push local commits, fast-forward to upstream, apply.
 # Packages and install scripts only change on the next install.sh run.
 # Failures notify every quarter for as long as they last, a pending install.sh run every hour.
 
 cd "$(dirname "$(realpath "$0")")/.." || exit 1
 state_dir=$HOME/.local/state/workstation
-# Makes the next run restow even without new commits
-failed=$state_dir/sync-failed
+# Last commit applied completely: also covers commits this script didn't merge itself (pull, merge by hand) and retries a failed run
+applied=$state_dir/applied
 mkdir -p "$state_dir"
 
 # At most once per clock period, so a push between two timer runs neither repeats the notification nor delays the next one
@@ -30,7 +30,6 @@ remind() {
 
 fail() {
   echo "$1: $2"
-  touch "$failed"
   remind sync 900 "Workstation sync: $1" "$2"
   exit 1
 }
@@ -106,24 +105,29 @@ if [ -n "$(git rev-list '@{upstream}..@')" ]; then
   try_remote "push failed" git push --quiet
 fi
 
-if git diff --quiet @ '@{upstream}' && [ ! -f "$failed" ]; then
+try "fast-forward failed" git merge --quiet --ff-only '@{upstream}'
+
+new=$(git rev-parse @)
+if [ "$(cat "$applied" 2>/dev/null)" = "$new" ]; then
+  rm -f "$state_dir/notified-sync"
   remind_install
   exit 0
 fi
+# Nothing recorded, or a commit that is gone: everything counts as changed
+old=$(git rev-parse --verify --quiet "$(cat "$applied" 2>/dev/null)^{commit}") || old=$(git hash-object -t tree /dev/null)
 
-old=$(git rev-parse @)
-try "fast-forward failed" git merge --quiet --ff-only '@{upstream}'
 try "stow failed" bin/workstation-stow --adopt
 # The tree was clean, so this only undoes what --adopt pulled in, like apps' own default configs
 git checkout -- .
 # Before the theme: it restarts wallpaper.service, which must run the new unit file
 try "reloading user units failed" systemctl --user daemon-reload
-# qs reloads on the merge, before stow links new files, and then doesn't notice them
-if ! git diff --quiet --diff-filter=A "$old" @ -- .config/quickshell; then
+# qs reloads by itself on the merge, but that misses files stow links later and fails on a file's first inline component
+if ! git diff --quiet "$old" "$new" -- .config/quickshell; then
   try "restarting quickshell failed" systemctl --user try-restart quickshell.service
 fi
-if ! git diff --quiet "$old" @ -- theme bin/workstation-theme; then
+if ! git diff --quiet "$old" "$new" -- theme bin/workstation-theme; then
   try "rendering the theme failed" bin/workstation-theme
 fi
-rm -f "$failed" "$state_dir/notified-sync"
+echo "$new" >"$applied"
+rm -f "$state_dir/notified-sync"
 remind_install
