@@ -16,7 +16,7 @@ Scope {
   readonly property var shown: items.filter(item => words.every(word => item.search.includes(word)))
   readonly property int rowHeight: window.metrics.height + 12
   readonly property int imageHeight: 80
-  readonly property int iconSize: Math.round(Theme.menuFontSize * 2.5)
+  readonly property int iconSize: Math.round(Theme.menuFontSize * 2)
   readonly property int iconWidth: Math.round(iconSize * 1.3)
   readonly property int textRowHeight: icons ? iconWidth + 4 : rowHeight
   readonly property int listHeight: items.reduce((sum, item) => sum + (item.imageId ? imageHeight : textRowHeight), 0)
