@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { $ } from "bun";
@@ -240,7 +240,7 @@ async function fetchIso(): Promise<void> {
   console.log(`downloading ${isoUrl}/archlinux-x86_64.iso`);
   await $`curl -fL --progress-bar ${isoUrl}/archlinux-x86_64.iso -o ${iso}.part`;
   if (!(await hasChecksum(`${iso}.part`, checksum))) die("ISO checksum mismatch");
-  await $`mv ${iso}.part ${iso}`;
+  renameSync(`${iso}.part`, iso);
 }
 
 type Json = Record<string, any>;

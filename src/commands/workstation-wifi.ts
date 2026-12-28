@@ -249,6 +249,8 @@ const wifi = new Wifi();
 await wifi.start();
 
 for await (const line of console) {
+  // Bun ends with an empty line when stdin closes
+  if (line === "") continue;
   emit({ error: "" });
   // Not awaited: connecting takes as long as the user needs for the password, which comes in here too
   void wifi.handle(JSON.parse(line) as Command);

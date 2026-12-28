@@ -27,7 +27,7 @@ export async function setupRepos(): Promise<void> {
     await run`sudo pacman -Sy --needed --noconfirm kernel-modules-hook`;
     await run`sudo pacman -Su --noconfirm`;
   }
-  await run`sudo pacman -S --needed --noconfirm paru`;
+  if (!Bun.which("paru")) await run`sudo pacman -S --needed --noconfirm paru`;
 }
 
 /** Refreshing the lists always comes with an upgrade: Arch doesn't support new packages on top of older libraries */

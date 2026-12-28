@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { $ } from "bun";
 import { configDir, dataDir, home, repo } from "../src/lib/paths.ts";
 import { readText } from "../src/lib/files.ts";
+import { run } from "../src/lib/shell.ts";
 import { distroId, installPackages, removePackages, setupRepos } from "./lib/distro.ts";
 import { writeSystemFile } from "./lib/files.ts";
 import { installedManifest, manifest } from "./lib/manifest.ts";
@@ -54,7 +55,7 @@ async function selectOptionalGroups(): Promise<string[]> {
 async function linkConfigs(): Promise<void> {
   // Missing directories get folded into a symlink to the repo, and apps write keys, credentials and unit links into these
   const dirs = [".ssh", ".claude", ".local/bin", ".local/share/applications", ".config/systemd/user"];
-  await $`mkdir -p -m 700 ${dirs.map((dir) => `${home}/${dir}`)}`;
+  await run`mkdir -p -m 700 ${dirs.map((dir) => `${home}/${dir}`)}`;
   await $`${repo}/bin/workstation-stow`;
 }
 
@@ -86,7 +87,8 @@ async function runStep(path: string): Promise<void> {
 
 const start = performance.now();
 await setupRepos();
-await installPackages(["fzf", "stow", "git"]);
+const needed = ["fzf", "stow", "git"];
+if (!needed.every((tool) => Bun.which(tool))) await installPackages(needed);
 await linkConfigs();
 const groups = await selectOptionalGroups();
 

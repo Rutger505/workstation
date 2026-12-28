@@ -165,6 +165,7 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 - Bun: the shebang's `--no-env-file --config=/dev/null` keeps it from loading `.env` and `bunfig.toml` (with `preload` code) from whatever directory a command runs in.
   Subprocesses get a socket as stdin: `/dev/stdin` can't be opened there, only with a `Buffer` passed to `Bun.spawn`.
   `$` puts a pipe between the command and the terminal (no progress bars, no prompts): `run`.
+  `$` runs its own `mkdir`, `rm`, `mv`, `cp`, `cat`, `ls`, `touch` with fewer options: use `node:fs` or `run` for those.
   Never `process.execve`: it leaks an ignored SIGPIPE into the program.
 - Dropping a package from the lists doesn't uninstall it: `packages-removed.lst` when something else takes over its job.
 - Lock screen: `qs -c lock` doesn't work next to a root `shell.qml` (hence `-p`); qs rejects imports outside the config dir (hence the `lock/common` symlink).
