@@ -13,11 +13,12 @@ anything = setmetatable({}, {
   __call = function() return anything end,
 })
 
-local connected, bound = {}, {}
+local connected, bound, disabled = {}, {}, {}
 local function fake_hl()
   bound = {}
   return setmetatable({
     get_monitors = function() return connected end,
+    monitor = function(spec) disabled[spec.output] = spec.disabled end,
     get_active_monitor = function() return connected[1] end,
     get_active_workspace = function() return nil end,
     get_workspace = function() return nil end,
@@ -102,6 +103,31 @@ test("a workspace of a disconnected monitor falls back to the default", function
 end)
 test("a monitor never ends up without a workspace", function()
   expect(owners({ a, b }, "1 Screen B\n"), "B B B B B B B B A")
+end)
+
+local function enabled_after_toggle()
+  require("monitors").toggle_only("C")
+  local names = {}
+  for _, screen in ipairs(connected) do
+    if not disabled[screen.name] then
+      names[#names + 1] = screen.name
+    end
+  end
+  return table.concat(names, " ")
+end
+test("TV mode leaves one screen on and restores the others, also after a reload", function()
+  connected = { a, b, c }
+  reload()
+  expect(enabled_after_toggle(), "C")
+  reload()
+  expect(enabled_after_toggle(), "A B C")
+end)
+test("TV mode switches a screen that was off back off", function()
+  connected = { a, b, c }
+  reload()
+  require("monitors").configure("C", { choice = "disable" })
+  expect(enabled_after_toggle(), "C")
+  expect(enabled_after_toggle(), "A B")
 end)
 
 os.execute("rm -r '" .. state .. "'")

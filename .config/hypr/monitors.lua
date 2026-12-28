@@ -2,7 +2,7 @@
 -- Host files call set() with their monitors in order; monitor 1 gets workspace 1, ..., the last one the rest up to 9.
 -- Other monitors are asked about once (workstation-monitors). The answer and what the display panel changes are kept
 -- per monitor and reapplied on every connect, in state files with lines "<value> <description>":
--- monitors (choice), monitor-scales, monitor-modes, monitor-mirrors (output it copies), monitor-workspaces (a line per workspace moved off its default),
+-- monitors (choice), monitor-before-only (choice toggle_only goes back to), monitor-scales, monitor-modes, monitor-mirrors (output it copies), monitor-workspaces (a line per workspace moved off its default),
 -- monitor-layouts ("<x>x<y>@<scale>" per monitor for every combination of monitors that was arranged; with the scale,
 -- because the positions only fit together at that one).
 
@@ -245,6 +245,22 @@ function M.configure(output, settings)
     save_layout(settings.layout)
   end
   M.apply()
+end
+
+-- TV mode: only this output, and back to what it was
+function M.toggle_only(output)
+  local monitor = connected(output)
+  if not monitor then
+    hl.exec_cmd("notify-send 'Displays' '" .. output .. " is not connected'")
+    return
+  end
+  local choice = saved_by_monitor("monitors")[key(monitor)]
+  if choice == "only" then
+    M.configure(output, { choice = saved_by_monitor("monitor-before-only")[key(monitor)] or "extend" })
+  else
+    save_for_monitor("monitor-before-only", key(monitor), choice or "extend")
+    M.configure(output, { choice = "only" })
+  end
 end
 
 -- Not saved: lasts until the config reloads (workstation-dgpu-run)
