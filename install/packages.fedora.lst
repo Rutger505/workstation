@@ -16,6 +16,7 @@ onlyoffice-desktopeditors
 pipewire-pulseaudio
 pkgconf-pkg-config
 python3-gobject-base
+ShellCheck
 wget2-wget
 yq
 zen-browser
