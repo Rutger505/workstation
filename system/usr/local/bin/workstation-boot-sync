@@ -40,7 +40,7 @@ sync() {
   local cmdline=() arg resume="" snapshots="" snap num hash date description options
   read -ra cmdline </etc/kernel/cmdline
 
-  # Laptop: resume from hibernate.arch.sh's swapfile, whose offset changes if it's recreated
+  # Laptop: resume from hibernate.arch.ts's swapfile, whose offset changes if it's recreated
   if [ -f /swap/swapfile ]; then
     resume=" resume=UUID=$(findmnt -no UUID -T /swap/swapfile) resume_offset=$(btrfs inspect-internal map-swapfile -r /swap/swapfile)"
     # suspend-then-hibernate needs an RTC wakeup from s2idle to hibernate on time

@@ -25,7 +25,7 @@ Run from the TTY right after the install, the browser sign-ins adapt: Tailscale 
 ## Testing
 
 `test/vm` runs a headless QEMU/KVM test VM (UEFI via OVMF, Secure Boot in setup mode, TPM 2.0 via swtpm); Hyprland renders in software (llvmpipe), so no GPU is needed.
-Distros: `arch` (btrfs + systemd-boot, like the desktop) and `arch-luks` (same with LUKS root, like the laptop). Host needs qemu, edk2-ovmf, swtpm, socat, sshpass, jq.
+Distros: `arch` (btrfs + systemd-boot, like the desktop) and `arch-luks` (same with LUKS root, like the laptop). Host needs bun, qemu, edk2-ovmf, swtpm, sshpass.
 `VM_GUI=1` opens an SDL window per guest output (guest GPU via virgl on the host's Mesa OpenGL; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs.
 
 ```bash
