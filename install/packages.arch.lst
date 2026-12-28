@@ -24,6 +24,7 @@ pipewire-pulse
 pkgconf
 prettier
 python-gobject
+shellcheck
 snap-pac
 ttf-jetbrains-mono-nerd
 visual-studio-code-bin

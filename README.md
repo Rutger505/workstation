@@ -44,7 +44,7 @@ What it must do, not how.
 
 ### System
 
-- Arch AUR helper: paru (not yay).
+- Arch AUR helper: paru (not yay), search results reversed: most relevant at the bottom.
 - Btrfs root with snapshots.
   - Automatic snapshot once a week; always keep at least one that is a week or older.
   - Snapshot around every package update, keep the last 5. Separate from the weekly ones: failed-update retries only rotate among themselves (Omarchy's "retention of 5" problem: 3 retries = 3 snapshots, useful old ones gone).
