@@ -16,9 +16,16 @@ remind() {
     return
   fi
   # Headless, or Quickshell isn't up yet: try again next run
-  busctl --user status org.freedesktop.Notifications &>/dev/null || return
+  if ! busctl --user status org.freedesktop.Notifications &>/dev/null; then
+    echo "No notification daemon, not shown: $title"
+    return 0
+  fi
   body=$(sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$body")
-  notify-send -a workstation -t 30000 -- "$title" "$body" && printf '%s' "$title" >"$marker"
+  if notify-send -a workstation -t 30000 -- "$title" "$body"; then
+    printf '%s' "$title" >"$marker"
+  else
+    echo "Notification failed: $title"
+  fi
 }
 
 fail() {
