@@ -10,12 +10,16 @@ Scope {
   property string prompt
   property bool info
   property int withNth: 1
+  property bool icons
   property var items: []
   readonly property var words: search.text.toLowerCase().split(" ").filter(word => word !== "")
   readonly property var shown: items.filter(item => words.every(word => item.search.includes(word)))
   readonly property int rowHeight: window.metrics.height + 12
   readonly property int imageHeight: 80
-  readonly property int listHeight: items.reduce((sum, item) => sum + (item.imageId ? imageHeight : rowHeight), 0)
+  readonly property int iconSize: Math.round(Theme.menuFontSize * 2.5)
+  readonly property int iconWidth: Math.round(iconSize * 1.3)
+  readonly property int textRowHeight: icons ? iconWidth + 4 : rowHeight
+  readonly property int listHeight: items.reduce((sum, item) => sum + (item.imageId ? imageHeight : textRowHeight), 0)
   readonly property int longest: items.reduce((max, item) => Math.max(max, item.display.length), 0)
 
   // The script blocks reading its FIFO: a line selects, closing it empty cancels. A second menu cancels the first.
@@ -53,15 +57,16 @@ Scope {
 
   Component.onDestruction: finish(null)
 
-  // qs ipc call menu open ITEMS_FILE RESULT_FIFO PROMPT INFO WITH_NTH
+  // qs ipc call menu open ITEMS_FILE RESULT_FIFO PROMPT INFO WITH_NTH ICONS
   IpcHandler {
     target: "menu"
 
-    function open(items: string, result: string, prompt: string, info: bool, withNth: int): void {
+    function open(items: string, result: string, prompt: string, info: bool, withNth: int, icons: bool): void {
       root.finish(null);
       root.prompt = prompt;
       root.info = info;
       root.withNth = withNth;
+      root.icons = icons;
       root.result = result;
       file.path = items;
     }
@@ -75,8 +80,10 @@ Scope {
       root.items = text().split("\n").filter(line => line !== "").map(line => {
         const image = line.match(/^(\d+)\t\[\[ binary data (.*) (\S+ \d+x\d+) \]\]$/); // from cliphist
         const imageId = image?.[1] ?? "";
-        const display = image ? `${image[3]}, ${image[2]}` : line.split("\t").slice(root.withNth - 1).join("\t");
-        return { line, display, imageId, search: display.toLowerCase() };
+        const text = image ? `${image[3]}, ${image[2]}` : line.split("\t").slice(root.withNth - 1).join("\t");
+        const icon = root.icons ? text.split(" ", 1)[0] : "";
+        const display = root.icons ? text.slice(icon.length + 1) : text;
+        return { line, display, icon, imageId, search: text.toLowerCase() };
       });
       search.text = "";
       window.open();
@@ -142,7 +149,7 @@ Scope {
         required property int index
         readonly property bool selected: !root.info && ListView.isCurrentItem
         width: ListView.view.width
-        height: modelData.imageId ? root.imageHeight : root.rowHeight
+        height: modelData.imageId ? root.imageHeight : root.textRowHeight
         radius: Theme.innerRadius
         color: selected ? Theme.accent : "transparent"
 
@@ -170,7 +177,19 @@ Scope {
         }
 
         MenuLabel {
-          x: thumbnail.visible ? thumbnail.x + thumbnail.width + 8 : 8
+          id: icon
+          x: 8
+          visible: root.icons
+          width: root.iconWidth
+          anchors.verticalCenter: parent.verticalCenter
+          horizontalAlignment: Text.AlignHCenter
+          text: row.modelData.icon
+          font.pixelSize: root.iconSize
+          color: row.selected ? Theme.background : Theme.text
+        }
+
+        MenuLabel {
+          x: thumbnail.visible ? thumbnail.x + thumbnail.width + 8 : icon.visible ? icon.x + icon.width + 8 : 8
           width: parent.width - x - 8
           anchors.verticalCenter: parent.verticalCenter
           textFormat: Text.StyledText
