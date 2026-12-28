@@ -77,7 +77,7 @@ What it must do, not how.
 - Tiling for everything, including apps Omarchy floats (Bitwarden etc.). Floating only for real pop-ups/dialogs. Never the scrolling layout.
 - No keybindings for theme switching, wallpaper cycling or other ricing; one fixed look.
 - Left-hand app launching: every app/tool shortcut reachable with the left hand only, so the right hand stays on the mouse. See Keybindings.
-- Keyboard-first apps where possible (e.g. fastui instead of Spotify).
+- Keyboard-first apps where possible (e.g. fastify instead of Spotify).
 - Font: JetBrainsMono NL Nerd Font (no ligatures).
 - Menus, launcher and panels: text 15% larger than the bar, large launcher icons, as narrow as their content allows (no wide, empty boxes).
 
@@ -141,7 +141,7 @@ Apps (Super+Shift):
 - B: browser (Zen)
 - F: file manager (yazi)
 - D: Discord
-- S: fastui (was Super+Shift+M, right hand)
+- S: fastify (was Super+Shift+M, right hand)
 - W: Bitwarden
 - G: Steam
 - Rare apps (Snapchat webapp, Firefox, ...) via launcher only.
