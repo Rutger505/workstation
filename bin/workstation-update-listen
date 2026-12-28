@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pushes to GitHub arrive via ntfy (repo webhook); "open" also covers boot, resume and pushes missed while disconnected.
+# Pushes to GitHub arrive via our own ntfy (repo webhook, server: kubernetes-infrastructure 8-ntfy); "open" also covers boot, resume and pushes missed while disconnected.
 # ntfy sends a keepalive every ~45s, so a silent read timeout means a dead connection: exit and let systemd restart.
 # Process substitution: unlike a pipe, bash does not wait for a curl stuck on that dead connection.
 
@@ -9,4 +9,4 @@ while IFS= read -r -t 120 line; do
   case $line in
     *'"event":"open"'* | *'"event":"message"'*) systemctl --user start --no-block workstation-update-self.service ;;
   esac
-done < <(curl -sN "https://ntfy.sh/$topic/json")
+done < <(curl -sN "https://ntfy.rutgerpronk.com/$topic/json")

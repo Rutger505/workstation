@@ -140,6 +140,9 @@ async function apply(commit: string): Promise<void> {
   if (await changed(".config/quickshell")) {
     await must("restarting quickshell failed", $`systemctl --user try-restart quickshell.service`);
   }
+  if (await changed("bin/workstation-update-listen")) {
+    await must("restarting the push listener failed", $`systemctl --user try-restart workstation-update-listen.service`);
+  }
   if (await changed("theme", "src/commands/workstation-theme.ts")) {
     await must("rendering the theme failed", $`bin/workstation-theme`);
   }

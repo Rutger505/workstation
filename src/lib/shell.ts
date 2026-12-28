@@ -48,6 +48,6 @@ export async function run(strings: TemplateStringsArray, ...values: (string | st
     }
   });
   flush();
-  const exitCode = await Bun.spawn(command, { stdio: ["inherit", "inherit", "inherit"] }).exited;
+  const exitCode = await Bun.spawn(command, { env: process.env, stdio: ["inherit", "inherit", "inherit"] }).exited;
   if (exitCode !== 0) throw new Error(`${command.slice(0, 4).join(" ")} failed (exit ${exitCode})`);
 }
