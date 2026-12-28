@@ -12,6 +12,7 @@ Scope {
   readonly property int functionRow: 36
   readonly property int gap: 4
   readonly property int padding: 18
+  readonly property int mouseGap: 48
   readonly property int fontSize: 10
   property bool active
   property int modmask
@@ -177,7 +178,7 @@ Scope {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
       anchors.bottomMargin: 32
-      width: root.keyboardWidth + mouse.width + 3 * root.padding
+      width: root.keyboardWidth + mouse.width + root.mouseGap + 2 * root.padding
       height: root.keyboardHeight + 2 * root.padding
       transformOrigin: Item.Bottom
       scale: Math.min(Theme.textScale, (window.width - 2 * Theme.barMargin) / width)
