@@ -151,6 +151,7 @@ System tools (Super+Ctrl):
 - A: audio panel
 - T: btop
 - D: display panel
+- F: TV mode, only the TV (HDMI) on and all workspaces there; again: all screens back (desktop only)
 - I: toggle idle inhibit (laptop only; no dim, no suspend while locked)
 - P: battery menu (laptop only): charger W/V/A, time to full/left
 - S: screenshot region (Print stays as alias)
