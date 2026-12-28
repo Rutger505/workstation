@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # Own session bus: the notification server would register on this machine's real one
-[[ -n ${PANEL_BUS:-} ]] || PANEL_BUS=1 exec dbus-run-session -- "$0" "$@"
+[[ -n ${PANEL_BUS:-} ]] || PANEL_BUS=1 exec dbus-run-session --config-file="$(realpath "$(dirname "$0")")/panel-bus.conf" -- "$0" "$@"
 
 [[ $# -ge 1 ]] || { sed -n '3,4p' "$0" | sed 's/^# *//'; exit 1; }
 out=$(realpath -m "$1")
