@@ -23,4 +23,7 @@ async function setup(): Promise<void> {
   // Tailscale's routing table is looked up before main, so an accepted LAN route sends a machine's own LAN
   // traffic through the subnet router. Only the laptop leaves home (tailscale.ts), the desktop never accepts it.
   if (!isLaptop()) await $`tailscale set --accept-routes=false`;
+  // Tailscale's firewall rules drop all of 100.64.0.0/10 from other interfaces, which includes NetBird's DNS server
+  // on this machine. ufw filters tailscale0 instead: the groups open their own ports.
+  await $`tailscale set --netfilter-mode=off`;
 }
