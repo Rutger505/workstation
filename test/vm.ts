@@ -364,8 +364,8 @@ async function install(): Promise<void> {
     die(`no desktop after the reboot, see test/vm ${distro} shot (VM still running)`);
   }
   const state = await readInstallState();
-  // Only makes the image bigger: downloads and package builds
-  await $`${sshGuest} ${"sudo find /var/cache/pacman/pkg -mindepth 1 -delete; rm -rf ~/.cache/paru; sudo fstrim /"}`;
+  // Only makes the image bigger: downloads and package builds. btrfs trims deleted files after a commit, hence sync
+  await $`${sshGuest} ${"sudo find /var/cache/pacman/pkg -mindepth 1 -delete; rm -rf ~/.cache/paru; sync; sudo fstrim /"}`;
   await powerOff();
 
   rmSync(image.tpm, { recursive: true, force: true });
