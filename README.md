@@ -29,13 +29,13 @@ Distros: `arch` (btrfs + systemd-boot, like the desktop) and `arch-luks` (same w
 `VM_GUI=1` opens an SDL window per guest output (guest GPU via virgl on the host's Mesa OpenGL; a click grabs mouse and keyboard so Super reaches the guest, Ctrl+Alt+G releases), `VM_SCREENS=N` gives the guest N active outputs.
 
 ```bash
-test/vm arch install            # archinstall from the latest ISO (test/archinstall/), snapshot "base"
-test/vm arch up                 # SSH on 127.0.0.1:2222 (arch-luks: 2223, passphrase typed for you)
+test/vm arch install            # system image from scratch: archinstall from the latest ISO (test/archinstall/), then install.sh
+test/vm arch up                 # throwaway layer on that image, SSH on 127.0.0.1:2222 (arch-luks: 2223, passphrase typed for you)
 test/vm arch ssh                # user arch, password arch
 test/vm arch sync               # working tree to the guest, then: test/vm arch ssh '~/.local/share/workstation/install.sh'
 test/vm arch key meta_l-q       # press keys (QEMU key names)
 test/vm arch shot /tmp/s.png    # screenshot
-test/vm arch down               # then: save/restore <name>, reset (= restore base)
+test/vm arch down               # stop, the layer is gone
 ```
 
 ## Wishes
