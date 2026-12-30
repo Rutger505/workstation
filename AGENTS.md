@@ -133,17 +133,17 @@ Arch leads: if Fedora blocks a feature, no hoops; build it for Arch and add it t
 
 ## Test VM
 
-- `test/vm arch|arch-luks install|up|ssh|sync|key|type|mouse|shot|down|save|restore|reset|status`.
+- `test/vm arch|arch-luks install|refresh|up|ssh|sync|key|type|mouse|shot|down|status`.
   `sync` = working tree incl. uncommitted changes → guest `~/.local/share/workstation`.
   Always `down` when done.
-- `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, snapshot `base`; `reset` = `restore base`. archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
-- Snapshots: `base`, `system` (`arch`: part 2 installed, booted once).
-  `sync` alone never applies `install/`, so `system` goes stale (removed packages keep running): `up`, `sync` and `status` end with `last install.sh: <date>` and `STALE` + files when `install.sh`, `install/` or `system/` changed since (`install/lib/manifest.ts`, saved by `install.sh` in `~/.local/state/workstation/installed`).
-  Few changes → `restore system`, `up`, `sync`, `install.sh` (minutes); old packages or doubts → `reset` instead of `restore system`.
-  After either: reboot, check a `shot`, `down`, delete the old `system`, `save system`.
-  Start tests from `restore system`.
-  Delete extras (`qemu-img snapshot -d`), host disk is tight (qcow2 ~2 GB each, ISO 1.3 GB).
-  UEFI vars (`$VM_DIR/<distro>.vars.fd`) and TPM (`$VM_DIR/<distro>.tpm`) aren't in snapshots: they survive `restore base`; `install` resets both.
+- One system image per distro (`$VM_DIR/<distro>.qcow2` + UEFI vars + TPM): this repo installed from scratch.
+  `up` runs on a throwaway layer (`<distro>.layer.*`), `down` deletes it: every test starts clean, nothing in the VM is kept.
+  Guest reboots keep the layer; a guest that powered itself off (hibernate) continues with `up`.
+- `install`: latest ISO (sha256 checked), root SSH via cloud-init seed, archinstall with `test/archinstall/*.json`, `sync`, `install.sh`, reboot, desktop check; only then it replaces the image.
+  Logs `$VM_DIR/<distro>.install.log` (archinstall), `.workstation.log` (`install.sh`). Failed: the VM keeps running to look into, `down` removes it.
+  archinstall's JSON schema changes per release: check it against the ISO's archinstall when `install` breaks.
+- `refresh` = `install` when `install.sh`, `install/` or `system/` changed since (`install/lib/manifest.ts`) or the image is over a week old. The rocky VM runs it nightly for `arch` (housekeeping).
+  `up`, `sync` and `status` end with `last install.sh: <date>`, `STALE` + files when the tree differs: `sync` + `install.sh` in the layer.
 - Guest: user/password arch (passwordless sudo + ufw SSH rule from 10.0.2.2, set by `up`), root locked, 2 GB (`VM_MEM`), systemd-boot + btrfs, ESP 2 GiB.
   `arch-luks`: passphrase arch, typed by `up`.
   Kernel log: `~/.cache/workstation-vm/<distro>.serial.log`; qemu output `$VM_DIR/<distro>.qemu.log`.

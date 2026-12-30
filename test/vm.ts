@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { $ } from "bun";
@@ -11,20 +11,21 @@ import { moveMouse, parseMouse, pressKeys, typeText } from "./lib/input.ts";
 import { patchedSdlDir } from "./lib/qemu-sdl.ts";
 import { Qmp } from "./lib/qmp.ts";
 
+const maxImageDays = 7;
+
 const usage = `Headless test VM for workstation: KVM + OVMF (UEFI, Secure Boot in setup mode) + swtpm TPM 2.0 + Intel IOMMU, no GPU, Hyprland renders in software (llvmpipe); VM_GUI=1 adds a virgl GPU.
 Screen and input via QMP, shell via SSH, serial console in $VM_DIR/<distro>.serial.log.
 
-  test/vm <distro> install          fresh archinstall from the latest ISO, then snapshot "base"
-  test/vm <distro> up               boot (arch-luks: types the passphrase), wait for SSH; up, sync and status end with when install.sh last finished
+  test/vm <distro> install          build the system image from scratch: archinstall from the latest ISO, install.sh from this tree, reboot, check
+  test/vm <distro> refresh          install, only when the image is from another tree or older than ${maxImageDays} days
+  test/vm <distro> up               boot a throwaway layer on the system image, wait for SSH; up, sync and status end with when install.sh last finished
   test/vm <distro> ssh [CMD...]     shell / command in the guest (user arch, key auth, passwordless sudo)
   test/vm <distro> sync             copy the working tree (uncommitted changes too) to ~/.local/share/workstation
   test/vm <distro> shot [FILE]      screenshot as PNG (default $VM_DIR/<distro>.png)
   test/vm <distro> key COMBO...     press keys, QEMU names: meta_l-ret, ctrl-alt-f2, a, spc
   test/vm <distro> type TEXT        type text (a-z, 0-9, space, a few symbols)
   test/vm <distro> mouse ACTION...  move|click|right|up|down X Y (screenshot pixels, up/down = wheel), drag X Y X2 Y2; one screen only
-  test/vm <distro> down             power off (hard after 30s)
-  test/vm <distro> save|restore N   disk snapshot N (VM must be down)
-  test/vm <distro> reset            back to snapshot "base"
+  test/vm <distro> down             stop and throw the layer away; a guest that powered itself off keeps it until then (up continues it)
   test/vm <distro> status
 
 Distros: arch (btrfs, systemd-boot), arch-luks (same, root in LUKS, passphrase arch). fedora: TODO.
@@ -51,7 +52,10 @@ const isoUrl = "https://geo.mirror.pkgbuild.com/iso/latest";
 const ovmf = "/usr/share/edk2/x64";
 
 const file = (name: string): string => `${vmDir}/${distro}.${name}`;
-const disk = file("qcow2");
+/** The only disk that stays: a finished install, never booted itself */
+const image = { disk: file("qcow2"), vars: file("vars.fd"), tpm: file("tpm"), installed: file("installed") };
+/** What the VM runs on: a layer on the image, or a new image while install builds it */
+const layer = { disk: file("layer.qcow2"), vars: file("layer.vars.fd"), tpm: file("layer.tpm") };
 const serial = file("serial.log");
 const pidFile = file("pid");
 const tpmPidFile = file("tpm.pid");
@@ -109,17 +113,26 @@ async function prepareGuest(): Promise<void> {
   await $`${sshGuest} ${"sudo mkdir -p /etc/systemd/system/ufw.service.d && sudo tee /etc/systemd/system/ufw.service.d/test-vm.conf >/dev/null && sudo systemctl daemon-reload"} < ${Buffer.from(allowSsh)}`;
 }
 
+/** When install.sh finished in the guest, then what it applied */
+const readInstallState = (): Promise<string> =>
+  $`${sshGuest} ${'f=~/.local/state/workstation/installed; [ ! -f $f ] || { date -r $f "+%F %H:%M"; cat $f; }'}`.text();
+
+/** Files install.sh applies that differ between that run and this tree */
+async function changedSince(state: string): Promise<string[]> {
+  const applied = state.trim().split("\n").slice(1);
+  const current = (await manifest()).trim().split("\n");
+  return [...new Set([...applied.filter((line) => !current.includes(line)), ...current.filter((line) => !applied.includes(line))]
+    .map((line) => line.split(/\s+/)[1]!))].sort();
+}
+
 /** One line, so it survives `up | tail -1` */
-async function printInstallAge(): Promise<void> {
-  const state = (await $`${sshGuest} ${'f=~/.local/state/workstation/installed; [ ! -f $f ] || { date -r $f "+%F %H:%M"; cat $f; }'}`.text()).trim();
-  if (state === "") {
-    console.log("last install.sh: NONE on record in this VM");
+async function printInstallAge(state: string): Promise<void> {
+  if (state.trim() === "") {
+    console.log("last install.sh: NONE on record");
     return;
   }
-  const [installedAt, ...applied] = state.split("\n");
-  const current = (await manifest()).trim().split("\n");
-  const changed = [...new Set([...applied.filter((line) => !current.includes(line)), ...current.filter((line) => !applied.includes(line))]
-    .map((line) => line.split(/\s+/)[1]!))].sort();
+  const installedAt = state.split("\n")[0];
+  const changed = await changedSince(state);
   console.log(changed.length === 0
     ? `last install.sh: ${installedAt}, up to date with this tree`
     : `last install.sh: ${installedAt}, STALE: ${changed.length} files changed since (${changed.slice(0, 5).join(" ")}), rerun install.sh`);
@@ -163,8 +176,8 @@ async function startVm(...extra: string[]): Promise<void> {
   writeFileSync(serial, "");
   rmSync(pidFile, { force: true });
   stopTpm();
-  mkdirSync(file("tpm"), { recursive: true });
-  await $`swtpm socket --tpm2 --daemon --tpmstate dir=${file("tpm")} --ctrl type=unixio,path=${tpmSocket},terminate --pid file=${tpmPidFile}`;
+  mkdirSync(layer.tpm, { recursive: true });
+  await $`swtpm socket --tpm2 --daemon --tpmstate dir=${layer.tpm} --ctrl type=unixio,path=${tpmSocket},terminate --pid file=${tpmPidFile}`;
 
   const log = openSync(file("qemu.log"), "a");
   Bun.spawn([
@@ -172,8 +185,8 @@ async function startVm(...extra: string[]): Promise<void> {
     "-name", `workstation-${distro}`, "-machine", "q35,accel=kvm,smm=on", "-cpu", "host", "-smp", env.VM_CPUS || "2", "-m", env.VM_MEM || "2048",
     "-global", "driver=cfi.pflash01,property=secure,value=on", "-device", "intel-iommu",
     "-drive", `if=pflash,format=raw,readonly=on,file=${ovmf}/OVMF_CODE.secboot.4m.fd`,
-    "-drive", `if=pflash,format=raw,file=${file("vars.fd")}`,
-    "-drive", `file=${disk},format=qcow2,if=virtio,discard=unmap`,
+    "-drive", `if=pflash,format=raw,file=${layer.vars}`,
+    "-drive", `file=${layer.disk},format=qcow2,if=virtio,discard=unmap`,
     ...display.args,
     "-audiodev", `${display.audio},id=snd0`, "-device", "ich9-intel-hda", "-device", "hda-duplex,audiodev=snd0",
     "-chardev", `socket,id=chrtpm,path=${tpmSocket}`, "-tpmdev", "emulator,id=tpm0,chardev=chrtpm", "-device", "tpm-tis,tpmdev=tpm0",
@@ -195,12 +208,24 @@ async function startVm(...extra: string[]): Promise<void> {
   die(`qemu didn't start, see ${file("qemu.log")}`);
 }
 
-async function waitDown(seconds: number): Promise<void> {
+async function quit(): Promise<void> {
+  await withQmp((qmp) => qmp.run({ execute: "quit" }));
+  await cleanUpStopped(10);
+}
+
+/** A disk that becomes the image must be unmounted cleanly */
+async function waitPoweredOff(seconds: number): Promise<void> {
+  if (!(await stopped(seconds))) die(`${distro} didn't power off in ${seconds}s, see test/vm ${distro} shot`);
+  await cleanUpStopped(0);
+}
+
+async function stopped(seconds: number): Promise<boolean> {
   for (let attempt = 0; attempt < seconds * 5 && isRunning(); attempt++) await Bun.sleep(200);
-  if (isRunning()) {
-    await withQmp((qmp) => qmp.run({ execute: "quit" }));
-    await Bun.sleep(1000);
-  }
+  return !isRunning();
+}
+
+async function cleanUpStopped(seconds: number): Promise<void> {
+  if (!(await stopped(seconds))) die(`qemu doesn't stop (pid ${readText(pidFile)})`);
   for (const path of [pidFile, file("qmp")]) rmSync(path, { force: true });
   stopTpm();
 }
@@ -222,6 +247,22 @@ async function unlock(): Promise<void> {
     if (await waitFor(20, logged("BTRFS info (device dm-0)"))) return;
   }
   die(`LUKS unlock failed, see ${serial} and test/vm ${distro} shot`);
+}
+
+async function boot(): Promise<void> {
+  await startVm();
+  console.log(`booting ${distro}`);
+  if (luks) {
+    console.log("waiting for the LUKS prompt");
+    await unlock();
+  }
+  console.log(`waiting for SSH on port ${port}`);
+  if (!(await waitFor(180, () => succeeds($`${sshPassword} true`)))) die("no SSH after 3 minutes");
+  await prepareGuest();
+}
+
+function discardLayer(): void {
+  for (const path of Object.values(layer)) rmSync(path, { recursive: true, force: true });
 }
 
 // Installation
@@ -266,12 +307,12 @@ async function archinstallConfig(): Promise<Json> {
   return config;
 }
 
-async function install(): Promise<void> {
-  mustBeDown();
+/** Plain Arch on an empty disk */
+async function installDistro(): Promise<void> {
   await fetchIso();
-  for (const path of [disk, file("vars.fd"), file("tpm")]) rmSync(path, { recursive: true, force: true });
-  await $`qemu-img create -q -f qcow2 ${disk} ${diskGib}G`;
-  copyFileSync(`${ovmf}/OVMF_VARS.4m.fd`, file("vars.fd"));
+  discardLayer();
+  await $`qemu-img create -q -f qcow2 ${layer.disk} ${diskGib}G`;
+  copyFileSync(`${ovmf}/OVMF_VARS.4m.fd`, layer.vars);
 
   const seed = mkdtempSync(`${tmpdir()}/workstation-seed.`);
   process.on("exit", () => rmSync(seed, { recursive: true, force: true }));
@@ -294,9 +335,55 @@ async function install(): Promise<void> {
     { stdio: ["ignore", output, output] });
   if (await archinstall.exited !== 0) die(`archinstall failed, see ${log} (live ISO still running)`);
   await $`${sshLive} poweroff`.nothrow().quiet();
-  await waitDown(60);
-  await $`qemu-img snapshot -c base ${disk}`;
-  console.log(`installed, snapshot base: test/vm ${distro} up`);
+  await waitPoweredOff(60);
+}
+
+async function powerOff(): Promise<void> {
+  await $`${sshGuest} sudo systemctl poweroff`.nothrow().quiet();
+  await waitPoweredOff(120);
+}
+
+async function installWorkstation(): Promise<void> {
+  await sync();
+  const log = file("workstation.log");
+  console.log(`running install.sh, output in ${log}`);
+  const output = openSync(log, "w");
+  const run = Bun.spawn([...sshGuest, "~/.local/share/workstation/install.sh"], { stdio: ["ignore", output, output] });
+  if (await run.exited !== 0) die(`install.sh failed, see ${log} (VM still running)`);
+}
+
+/** The old image stays until the new one has booted into a working session */
+async function install(): Promise<void> {
+  mustBeDown();
+  await installDistro();
+  await boot();
+  await installWorkstation();
+  await powerOff();
+  await boot();
+  if (!(await waitFor(90, () => succeeds($`${sshGuest} ${"hyprctl -i 0 version && systemctl --user is-active quickshell"}`)))) {
+    die(`no desktop after the reboot, see test/vm ${distro} shot (VM still running)`);
+  }
+  const state = await readInstallState();
+  // Only makes the image bigger: downloads and package builds
+  await $`${sshGuest} ${"sudo find /var/cache/pacman/pkg -mindepth 1 -delete; rm -rf ~/.cache/paru; sudo fstrim /"}`;
+  await powerOff();
+
+  rmSync(image.tpm, { recursive: true, force: true });
+  for (const part of ["tpm", "vars", "disk"] as const) renameSync(layer[part], image[part]);
+  writeFileSync(image.installed, state);
+  console.log(`system image ready (${(statSync(image.disk).blocks * 512 / 2 ** 30).toFixed(1)} GiB): test/vm ${distro} up`);
+}
+
+async function refresh(): Promise<void> {
+  const state = readText(image.installed);
+  const ageDays = existsSync(image.disk) && state !== "" ? (Date.now() - statSync(image.installed).mtimeMs) / 86_400_000 : Infinity;
+  const changed = state === "" ? [] : await changedSince(state);
+  if (ageDays < maxImageDays && changed.length === 0) {
+    console.log("system image is up to date");
+    return;
+  }
+  console.log(`rebuilding the system image: ${ageDays === Infinity ? "none yet" : `${ageDays.toFixed(1)} days old, ${changed.length} files changed`}`);
+  await install();
 }
 
 // Commands
@@ -304,20 +391,19 @@ async function install(): Promise<void> {
 async function up(): Promise<void> {
   if (isRunning()) {
     console.log(`${distro} already running (ssh port ${port})`);
-    return printInstallAge();
+    return printInstallAge(await readInstallState());
   }
-  if (!existsSync(disk)) die(`no disk, run: test/vm ${distro} install`);
-  await startVm();
-  console.log(`booting ${distro}`);
-  if (luks) {
-    console.log("waiting for the LUKS prompt");
-    await unlock();
+  if (existsSync(layer.disk)) {
+    console.log("continuing the layer of the last run, test/vm down first for a clean one");
+  } else {
+    if (!existsSync(image.disk)) die(`no system image, run: test/vm ${distro} install`);
+    copyFileSync(image.vars, layer.vars);
+    cpSync(image.tpm, layer.tpm, { recursive: true });
+    await $`qemu-img create -q -f qcow2 -b ${image.disk} -F qcow2 ${layer.disk}`;
   }
-  console.log(`waiting for SSH on port ${port}`);
-  if (!(await waitFor(180, () => succeeds($`${sshPassword} true`)))) die("no SSH after 3 minutes");
-  await prepareGuest();
+  await boot();
   console.log(`up: test/vm ${distro} ssh`);
-  await printInstallAge();
+  await printInstallAge(await readInstallState());
 }
 
 async function shot(): Promise<void> {
@@ -329,34 +415,21 @@ async function shot(): Promise<void> {
 }
 
 async function down(): Promise<void> {
-  if (!isRunning()) {
-    console.log(`${distro} not running`);
-    return;
-  }
-  await withQmp((qmp) => qmp.run({ execute: "system_powerdown" }));
-  await waitDown(30);
-  console.log(`${distro} down`);
-}
-
-async function snapshot(flag: "-c" | "-a", name: string | undefined): Promise<void> {
-  if (!name) die(`${command} needs a snapshot name`);
-  mustBeDown();
-  await $`qemu-img snapshot ${flag} ${name!} ${disk}`;
-  console.log(`${command} ${name} done`);
+  if (isRunning()) await quit();
+  discardLayer();
+  console.log(`${distro} down, layer gone`);
 }
 
 async function status(): Promise<void> {
   const running = isRunning();
   console.log(running ? `${distro} running (pid ${readText(pidFile)}, ssh port ${port})` : `${distro} down`);
-  if (existsSync(disk)) {
-    const rows = (await $`qemu-img snapshot -U -l ${disk}`.text()).trim().split("\n").slice(2);
-    for (const row of rows) console.log(`snapshot: ${row.trim().split(/\s+/)[1]}`);
-  }
-  if (running) await printInstallAge();
+  if (!running && existsSync(layer.disk)) console.log("a layer of the last run is left: up continues it, down removes it");
+  await printInstallAge(running ? await readInstallState() : readText(image.installed));
 }
 
 const commands: Record<string, () => Promise<void>> = {
   install,
+  refresh,
   up,
   ssh: async () => {
     const ssh = Bun.spawn([...sshGuest, ...args], { stdio: ["inherit", "inherit", "inherit"] });
@@ -364,7 +437,7 @@ const commands: Record<string, () => Promise<void>> = {
   },
   sync: async () => {
     await sync();
-    await printInstallAge();
+    await printInstallAge(await readInstallState());
   },
   shot,
   key: () => withQmp(async (qmp) => {
@@ -373,9 +446,6 @@ const commands: Record<string, () => Promise<void>> = {
   type: () => withQmp((qmp) => typeText(qmp, args.join(" "))),
   mouse: () => withQmp((qmp) => moveMouse(qmp, parseMouse(args))),
   down,
-  save: () => snapshot("-c", args[0]),
-  restore: () => snapshot("-a", args[0]),
-  reset: () => snapshot("-a", "base"),
   status,
 };
 
