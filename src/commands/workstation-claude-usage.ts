@@ -19,7 +19,8 @@ async function refreshCache(accessToken: string): Promise<void> {
       headers: { Authorization: `Bearer ${accessToken}`, "anthropic-beta": "oauth-2025-04-20" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.ok) await Bun.write(cache, `${await response.text()}\n`);
+    // Refused (rate limit, outage): rewriting the old numbers postpones the next try like a success does
+    await Bun.write(cache, `${response.ok ? await response.text() : readText(cache)}\n`);
   } catch {
     // Offline: the old numbers stay
   }
@@ -35,7 +36,7 @@ function describe(name: string, limit: Limit | null): { percent: number; line: s
 const credentials = readText(`${home}/.claude/.credentials.json`);
 if (credentials === "") process.exit(0);
 
-if (ageOf(cache) >= 5 * 60_000 || readText(cache) === "") {
+if (ageOf(cache) >= 5 * 60_000) {
   const { accessToken, expiresAt = 0 } = JSON.parse(credentials).claudeAiOauth ?? {};
   if (expiresAt < Date.now()) rmSync(cache, { force: true });
   else await refreshCache(accessToken);
