@@ -90,7 +90,7 @@ What it must do, not how.
 - Battery always visible: percentage and time left, watts on hover. Time left in hours with one decimal (`3.4h`), in minutes below one hour (`45m`). Hidden on machines without a battery.
 - Battery while charging: time until full instead of time left (same format).
 - Battery menu (Super+Ctrl+P, laptop only): charger watts, volts and amps (e.g. `65W 20V 3.25A`), not in the bar. Charger values are what USB-C PD negotiated; if the laptop doesn't expose them, fall back to what goes into the battery.
-- Claude usage: Claude subscription limits (weekly %, on hover also the 5h session and the reset times; yellow when either is at 90% or more), replaces Omarchy's agent usage panel (Super+Ctrl+U).
+- Claude usage: Claude subscription limits (weekly %, on hover also the 5h session and the reset times; yellow when either is at 90% or more), replaces Omarchy's agent usage panel (Super+Ctrl+U). Without a fresh answer the last numbers stay, grey, with their time on hover. An expired token is refreshed automatically through Claude Code; as long as that fails: yellow with a warning sign. Logged out: red with a warning sign. Click: refresh now, or log in when logged out.
 - Rendered by a Quickshell shell (#3) that also takes over notifications, polkit, OSD, menus and the lock screen: features over memory (~200 MB).
 
 ### Rest

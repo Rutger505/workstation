@@ -1,55 +1,61 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
 // Claude subscription limits (5h session, week) as bar JSON, from the endpoint behind Claude Code's /usage.
-// Borrows Claude Code's OAuth token but never refreshes it: refresh tokens rotate, so that would log Claude Code out.
-// Nothing when not logged in or the token expired (Claude Code refreshes it on its next run).
-import { rmSync } from "node:fs";
+// Borrows Claude Code's OAuth token and lets Claude Code itself refresh an expired one: refresh tokens rotate, and it
+// locks and saves them. Never refresh here, that would log Claude Code out.
+// --refresh (click on the module): try now, or open the login when logged out. Nothing when never logged in.
+import { mkdirSync } from "node:fs";
+import { type Login, usageStatus } from "../lib/claude-usage.ts";
 import { ageOf, readText } from "../lib/files.ts";
-import { home, runtimeDir } from "../lib/paths.ts";
+import { home, runtimeDir, stateDir } from "../lib/paths.ts";
+import { launchApp } from "../lib/shell.ts";
 
-interface Limit {
-  utilization?: number;
-  resets_at?: string;
+const credentials = `${home}/.claude/.credentials.json`;
+const cache = `${stateDir}/workstation/claude-usage.json`;
+// The last attempt the server answered, whatever the answer; no answer (offline) is tried again on the next run
+const tried = `${runtimeDir}/workstation-claude-usage.tried`;
+
+const oauth = () => JSON.parse(readText(credentials) || "{}").claudeAiOauth;
+
+function loginState(): Login {
+  const { refreshToken, expiresAt = 0 } = oauth() ?? {};
+  if (!refreshToken) return "loggedout";
+  return expiresAt > Date.now() ? "valid" : "expired";
 }
 
-const cache = `${runtimeDir}/workstation-claude-usage.json`;
+const request = (path: string, headers = {}) =>
+  fetch(`https://api.anthropic.com${path}`, { headers, signal: AbortSignal.timeout(10_000) });
 
-async function refreshCache(accessToken: string): Promise<void> {
+async function refresh(): Promise<void> {
   try {
-    const response = await fetch("https://api.anthropic.com/api/oauth/usage", {
-      headers: { Authorization: `Bearer ${accessToken}`, "anthropic-beta": "oauth-2025-04-20" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    // Refused (rate limit, outage): rewriting the old numbers postpones the next try like a success does
-    await Bun.write(cache, `${response.ok ? await response.text() : readText(cache)}\n`);
+    if (loginState() === "expired") {
+      await request("/");
+      // Refreshes the token first, never reaches the model. Not `claude auth status`: that only does so on a new config
+      await Bun.spawn(["claude", "-p", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "", "/usage"],
+        { stdio: ["ignore", "ignore", "ignore"], timeout: 60_000 }).exited;
+    }
+    if (loginState() === "valid") {
+      const response = await request("/api/oauth/usage",
+        { Authorization: `Bearer ${oauth().accessToken}`, "anthropic-beta": "oauth-2025-04-20" });
+      if (response.ok) {
+        mkdirSync(`${stateDir}/workstation`, { recursive: true });
+        await Bun.write(cache, `${await response.text()}\n`);
+      }
+    }
+    await Bun.write(tried, "\n");
   } catch {
     // Offline: the old numbers stay
   }
 }
 
-function describe(name: string, limit: Limit | null): { percent: number; line: string } {
-  const percent = Math.round(limit?.utilization ?? 0);
-  const resets = limit?.resets_at && new Date(limit.resets_at)
-    .toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).replace(",", "");
-  return { percent, line: `${name} ${percent}%${resets ? `, resets ${resets}` : ""}` };
-}
+if (!oauth()) process.exit(0);
 
-const credentials = readText(`${home}/.claude/.credentials.json`);
-if (credentials === "") process.exit(0);
+const force = process.argv[2] === "--refresh";
+if (force && loginState() === "loggedout") launchApp("ghostty", "-e", "claude", "auth", "login");
 
-if (ageOf(cache) >= 5 * 60_000) {
-  const { accessToken, expiresAt = 0 } = JSON.parse(credentials).claudeAiOauth ?? {};
-  if (expiresAt < Date.now()) rmSync(cache, { force: true });
-  else await refreshCache(accessToken);
-}
+// New credentials (login, refresh by a running Claude Code) end the wait
+const due = ageOf(tried) >= 5 * 60_000 || ageOf(credentials) < ageOf(tried);
+if (loginState() !== "loggedout" && (force || due)) await refresh();
 
 const usage = readText(cache);
-if (usage === "") process.exit(0);
-
-const limits = JSON.parse(usage) as { five_hour: Limit | null; seven_day: Limit | null };
-const session = describe("Session", limits.five_hour);
-const week = describe("Week", limits.seven_day);
-console.log(JSON.stringify({
-  text: `󰚩 ${week.percent}%`,
-  tooltip: `Claude usage\n${session.line}\n${week.line}`,
-  class: Math.max(session.percent, week.percent) >= 90 ? "high" : "",
-}));
+const status = usageStatus(loginState(), usage ? JSON.parse(usage) : null, ageOf(cache));
+if (status) console.log(JSON.stringify(status));

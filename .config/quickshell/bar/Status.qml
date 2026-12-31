@@ -33,6 +33,16 @@ Singleton {
     interval: 30
   }
 
+  function refreshClaude() {
+    claudeRefresh.running = true;
+  }
+
+  Process {
+    id: claudeRefresh
+    command: ["workstation-claude-usage", "--refresh"]
+    onExited: root.claude.refresh()
+  }
+
   // qs ipc call bar refresh idle
   IpcHandler {
     target: "bar"

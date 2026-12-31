@@ -36,7 +36,13 @@ Variants {
         ScriptModule {
           script: Status.claude
           tint: Theme.magenta
-          colors: ({ high: Theme.yellow })
+          colors: ({
+              loggedout: Theme.red,
+              expired: Theme.yellow,
+              stale: Theme.muted,
+              high: Theme.yellow
+            })
+          onClicked: Status.refreshClaude()
         }
         ScriptModule {
           script: Status.idle
