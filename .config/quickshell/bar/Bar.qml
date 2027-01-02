@@ -36,7 +36,11 @@ Variants {
         ScriptModule {
           script: Status.claude
           tint: Theme.magenta
-          colors: ({ high: Theme.yellow })
+          colors: ({ loggedout: Theme.red, high: Theme.yellow })
+          onClicked: {
+            if (script.classes.includes("loggedout"))
+              Quickshell.execDetached(["uwsm", "app", "--", "ghostty", "-e", "claude", "auth", "login"]);
+          }
         }
         ScriptModule {
           script: Status.idle

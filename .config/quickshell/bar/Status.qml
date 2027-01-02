@@ -7,7 +7,7 @@ Singleton {
   id: root
   readonly property Script claude: Script {
     command: ["workstation-claude-usage"]
-    interval: 300
+    interval: 30
   }
   readonly property Script tailscale: Script {
     command: ["workstation-tailscale-status"]
