@@ -1,3 +1,4 @@
+user_pref("browser.search.suggest.enabled", true);
 user_pref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
 user_pref("browser.urlbar.showSearchSuggestionsFirst", true);
 user_pref("general.autoScroll", true);
