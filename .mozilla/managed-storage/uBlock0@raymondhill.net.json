@@ -1,0 +1,8 @@
+{
+  "name": "uBlock0@raymondhill.net",
+  "description": "uBlock Origin settings",
+  "type": "storage",
+  "data": {
+    "userSettings": [["prefetchingDisabled", "false"]]
+  }
+}
