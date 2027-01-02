@@ -15,6 +15,7 @@ const realDirs = [
   ".config/systemd/user/app-steam@autostart.service.d",
   ".config/systemd/user/hypridle.service.d",
   ".config/systemd/user/onedrive.service.d",
+  ".mozilla/managed-storage",
 ];
 
 for (const dir of realDirs.map((path) => `${home}/${path}`)) {
